@@ -6,10 +6,10 @@ domain: D.AGT.WF
 type: guideline
 roles: [orchestrator, reviewer]
 stage: [build, verify, operate]
-status: draft
-version: 1.1.0
-updated: 2026-11-27
-reviewed: 2026-11-27
+status: adopted
+version: 1.1.1
+updated: 2026-11-29
+reviewed: 2026-11-29
 review_by: 2027-05-27
 related: [BP-0032, BP-0036, BP-0038, BP-0059, BP-0069, BP-0042]
 superseded_by: null

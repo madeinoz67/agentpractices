@@ -6,10 +6,10 @@ domain: D.MAS.HND
 type: pattern
 roles: [orchestrator, planner]
 stage: [plan, build, verify]
-status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
+status: adopted
+version: 1.0.2
+updated: 2026-11-29
+reviewed: 2026-11-29
 review_by: 2027-05-27
 related: [BP-0049, BP-0042, BP-0003, BP-0002, BP-0008, BP-0013, BP-0036, BP-0041]
 sources:
