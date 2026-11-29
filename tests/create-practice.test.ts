@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { loadTaxonomy, dirOf as repoDirOf } from '../scripts/lib/taxonomy';
 import {
   addMonths, changelogWith, dirOf, fileSlug, flatten, issueBody, overlap, parseArgs, practiceMarkdown, prefillUrl,
-  rankSimilar, validateDraft, versionWarning, vocabFromYaml, type Draft,
+  rankSimilar, utcDay, validateDraft, versionWarning, vocabFromYaml, type Draft,
 } from '../plugins/create-practice/skills/create-practice/scripts/practice';
 
 const ROOT = join(import.meta.dir, '..');
@@ -156,6 +156,30 @@ describe('scaffold end to end on a copy of the repo', () => {
   test('versionWarning is silent without a repository manifest or a known own version', () => {
     expect(versionWarning(null, repo)).toBeNull();
     expect(versionWarning('0.2.1', repo)).toBeNull();
+  });
+
+  test('writes the UTC day, so a time zone away from UTC cannot fail the check', () => {
+    const before = new Date().toISOString().slice(0, 10);
+    const r = Bun.spawnSync(['bun', SCRIPT, 'scaffold', '--repo', repo, '--id', 'BP-0999', ...base], {
+      stdout: 'pipe', stderr: 'pipe', env: { ...process.env, TZ: 'Pacific/Kiritimati' },
+    });
+    expect(r.stderr.toString()).toBe('');
+    const after = new Date().toISOString().slice(0, 10);
+    const out = JSON.parse(r.stdout.toString());
+    const page = readFileSync(join(repo, out.file), 'utf8');
+    const reviewed = page.match(/^reviewed: (\d{4}-\d{2}-\d{2})$/m)?.[1];
+    expect([before, after]).toContain(reviewed as string);
+  });
+
+  test('utcDay takes the UTC date, not the local date', () => {
+    expect(utcDay(new Date('2026-11-27T16:23:00Z'))).toBe('2026-11-27');
+    expect(utcDay(new Date('2026-11-28T00:23:00Z'))).toBe('2026-11-28');
+  });
+
+  test('addMonths stays in UTC and clamps to the last day of the target month', () => {
+    expect(addMonths('2026-11-27', 6)).toBe('2027-05-27');
+    expect(addMonths('2026-08-31', 1)).toBe('2026-09-30');
+    expect(addMonths('2026-01-31', 1)).toBe('2026-02-28');
   });
 
   test('refuses an ID already in use', () => {

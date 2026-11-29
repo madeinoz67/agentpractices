@@ -4,6 +4,7 @@ description: Propose and write a new best practice for the agentpractices.dev co
 compatibility: Requires Bun 1.0 or later to run scripts/practice.ts. Filing issues and pull requests uses the GitHub CLI (gh) when it is available.
 metadata:
   version: 0.2.2
+  version: 0.2.2
 ---
 
 # Create a practice

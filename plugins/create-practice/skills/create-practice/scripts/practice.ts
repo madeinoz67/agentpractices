@@ -206,13 +206,16 @@ export function prefillUrl(d: Draft, v: Vocab): string {
 
 // ---------- scaffold ----------
 
-export const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** The UTC day. One day source for the scaffold and `bun run check`, so a time zone cannot split them. */
+export const utcDay = (d: Date) => d.toISOString().slice(0, 10);
 
 export function addMonths(day: string, months: number): string {
   const [y, m, d] = day.split('-').map(Number);
-  const t = new Date(y, m - 1 + months, 1);
-  const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
-  return isoDay(new Date(t.getFullYear(), t.getMonth(), Math.min(d, last)));
+  const target = new Date(Date.UTC(y, m - 1 + months, 1));
+  const ty = target.getUTCFullYear();
+  const tm = target.getUTCMonth();
+  const last = new Date(Date.UTC(ty, tm + 1, 0)).getUTCDate();
+  return `${ty}-${String(tm + 1).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`;
 }
 
 /** Short file slug from a title, cut at a word boundary. */
@@ -367,7 +370,7 @@ async function main(argv: string[]) {
       if (!folder) throw new Error(`unknown domain ${domain}; add it to taxonomy/domains.yaml first`);
       const o: ScaffoldOpts = {
         id, domain, title: need(a, 'title'), description: need(a, 'description'), type: need(a, 'type'),
-        roles: list(a.roles), stage: list(a.stage), related: list(a.related), today: isoDay(new Date()), fast: a.fast === true,
+        roles: list(a.roles), stage: list(a.stage), related: list(a.related), today: utcDay(new Date()), fast: a.fast === true,
       };
       const errs = validateDraft({ ...o, problem: 'x', rules: '1. **MUST** x', domain }, v).filter((e) => !e.startsWith('title must not'));
       if (errs.length) throw new Error(errs.join('; '));
