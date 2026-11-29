@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- create-practice 0.2.2: the scaffold warns when the running plugin is older than the clone it writes into, naming both versions, so a stale install cannot silently write a page the repository check rejects. The install page now says to update the plugin after the repository changes (#85).
 - BP-0109 Derive displayed status from the record (D.MAS.HND, draft) (#109).
 - BP-0003 1.0.2, BP-0048 1.0.2, BP-0084 1.0.2, BP-0100 1.0.1, BP-0101 1.0.1, BP-0102 1.1.1: status draft to adopted after the delivery pipeline enforced each one in production (#111).
 - `catalog.json`'s `generated` is now the source commit's time, not the build's wall clock, and the build job has its own `pages-build-*` concurrency group with `cancel-in-progress: true`. A scheduled build that checked out an older commit can no longer deploy after a newer build, and if it did its old timestamp would lose to the newer cached copy. Agent contract rule 6 now says a metadata-only commit moves `generated` and the daily star-count refresh does not (#27).

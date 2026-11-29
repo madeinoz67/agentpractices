@@ -3,7 +3,7 @@ name: create-practice
 description: Propose and write a new best practice for the agentpractices.dev corpus (madeinoz67/agentpractices) — duplicate search, domain choice from the taxonomy, MUST/SHOULD/MAY rules, the Propose a practice issue, then, once the owner assigns a BP-NNNN ID, the practice page, CHANGELOG line, bun run verify and a pull request. USE WHEN someone wants to add, propose, contribute, draft or write up a practice, turn a lesson learned or a postmortem into a practice, or implement an accepted practice issue, even if they only say "this should be a best practice". NOT FOR applying existing practices to a task (use agentpractices), changing a published practice's rules, or reporting a bad rule.
 compatibility: Requires Bun 1.0 or later to run scripts/practice.ts. Filing issues and pull requests uses the GitHub CLI (gh) when it is available.
 metadata:
-  version: 0.2.0
+  version: 0.2.2
 ---
 
 # Create a practice

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { loadTaxonomy, dirOf as repoDirOf } from '../scripts/lib/taxonomy';
 import {
   addMonths, changelogWith, dirOf, fileSlug, flatten, issueBody, overlap, parseArgs, practiceMarkdown, prefillUrl,
-  rankSimilar, validateDraft, vocabFromYaml, type Draft,
+  rankSimilar, validateDraft, versionWarning, vocabFromYaml, type Draft,
 } from '../plugins/create-practice/skills/create-practice/scripts/practice';
 
 const ROOT = join(import.meta.dir, '..');
@@ -144,6 +144,20 @@ describe('scaffold end to end on a copy of the repo', () => {
     expect(existsSync(join(repo, out.file))).toBe(true);
     expect(readFileSync(join(repo, 'CHANGELOG.md'), 'utf8')).toContain('- BP-0999 Pin MCP server versions (D.AGT.TOOL, draft) (#47).');
   });
+  test('warns when the running plugin is older than the repository it scaffolds into', () => {
+    mkdirSync(join(repo, 'plugins/create-practice/.claude-plugin'), { recursive: true });
+    writeFileSync(join(repo, 'plugins/create-practice/.claude-plugin/plugin.json'), JSON.stringify({ version: '9.9.9' }));
+    const r = run('--id', 'BP-0999', '--issue', '47', ...base);
+    expect(r.exitCode).toBe(0);
+    expect(r.stderr.toString()).toContain('running against a repository at 9.9.9');
+    expect(JSON.parse(r.stdout.toString()).version_warning).toContain('9.9.9');
+  });
+
+  test('versionWarning is silent without a repository manifest or a known own version', () => {
+    expect(versionWarning(null, repo)).toBeNull();
+    expect(versionWarning('0.2.1', repo)).toBeNull();
+  });
+
   test('refuses an ID already in use', () => {
     const r = run('--id', 'BP-0062', ...base);
     expect(r.exitCode).toBe(1);

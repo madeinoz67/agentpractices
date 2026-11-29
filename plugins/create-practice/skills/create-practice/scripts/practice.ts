@@ -17,6 +17,27 @@ const DEFAULT_BASE = 'https://agentpractices.dev/';
 export const REPO_URL = 'https://github.com/madeinoz67/agentpractices';
 const MAX_URL = 7500;
 
+/** This installed copy's plugin manifest, three levels up from scripts/. */
+export const OWN_MANIFEST = join(import.meta.dir, '..', '..', '..', '.claude-plugin', 'plugin.json');
+
+export function pluginVersion(manifestPath: string): string | null {
+  try {
+    const v = (JSON.parse(readFileSync(manifestPath, 'utf8')) as { version?: unknown }).version;
+    return typeof v === 'string' ? v : null;
+  } catch { return null; }
+}
+
+/**
+ * Warn when the running skill is older than the repository it scaffolds into. A stale install is how
+ * issue #85 happened: it wrote a source entry with no `note`, which the repository check rejects.
+ */
+export function versionWarning(own: string | null, repo: string): string | null {
+  if (!own) return null;
+  const inRepo = pluginVersion(join(repo, 'plugins/create-practice/.claude-plugin/plugin.json'));
+  if (!inRepo || inRepo === own) return null;
+  return `create-practice ${own} is running against a repository at ${inRepo}. Update the plugin before you scaffold, or the page may fail the repository check: /plugin update create-practice`;
+}
+
 // ---------- taxonomy ----------
 
 export interface Domain { id: string; label: string; definition?: string; status?: string; scope_note?: string; children: Domain[] }
@@ -364,7 +385,12 @@ async function main(argv: string[]) {
       const line = `- ${id} ${o.title} (${domain}, draft)${issue}.`;
       const cl = join(repo, 'CHANGELOG.md');
       writeFileSync(cl, changelogWith(readFileSync(cl, 'utf8'), line));
-      return say({ file: relative(repo, file), changelog_line: line, review_by: addMonths(o.today, o.fast ? 3 : 6), todo: 'replace every TODO, then run bun run verify' });
+      const warn = versionWarning(pluginVersion(OWN_MANIFEST), repo);
+      if (warn) console.error(warn);
+      return say({
+        file: relative(repo, file), changelog_line: line, review_by: addMonths(o.today, o.fast ? 3 : 6),
+        todo: 'replace every TODO, then run bun run verify', ...(warn ? { version_warning: warn } : {}),
+      });
     }
     default:
       throw new Error(USAGE);
