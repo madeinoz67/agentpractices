@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- BP-0111 1.2.0: add rule 11 on attaching the gates to the harness pre-tool and post-tool events, and rule 12 on separating well-formed, shape, truth and permitted checks (#134).
 - BP-0121 Validate a shared model with real questions, people and agents (D.KNO.ONT, draft) (#130).
 - BP-0120 Make every declared control fail closed (D.SEC.PRV, draft) (#129).
 - BP-0119 Change a shared model through staged, reviewed transitions (D.KNO.ONT, draft) (#128).

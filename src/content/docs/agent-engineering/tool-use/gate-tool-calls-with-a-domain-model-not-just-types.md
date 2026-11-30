@@ -7,7 +7,7 @@ type: guideline
 roles: [implementer, planner]
 stage: [build, operate]
 status: draft
-version: 1.1.0
+version: 1.2.0
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-05-30
@@ -31,7 +31,16 @@ sources:
     note: "Declarative argument validation with types, required fields, ranges and allowed values, the input gate in rule 1."
   - title: "Tool use with Claude"
     url: "https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview"
-    note: "The client runs the tool and returns its result to the model; the loop is application code, which is where both gates belong."
+    note: "The client runs the tool and returns its result to the model, so the loop is code the application controls, which is where both gates belong."
+  - title: "Claude Code hooks"
+    url: "https://platform.claude.com/docs/en/claude-code/hooks"
+    note: "PreToolUse and PostToolUse fire around every tool call, the harness events rule 11 attaches the two gates to."
+  - title: "SPARQL 1.1 Query Language"
+    url: "https://www.w3.org/TR/sparql11-query/"
+    note: "Querying the store to ask whether a claim is true, the third check in the ladder rule 12 requires."
+  - title: "ODRL Information Model"
+    url: "https://www.w3.org/TR/odrl-model/"
+    note: "Declaring permissions, prohibitions and duties, the permitted check in rule 12 that a schema cannot make."
 ---
 
 A probabilistic model proposes a tool call from arguments that look plausible. A schema check catches a malformed call, but not a well-formed one that is wrong for the domain: a second refund on an order already refunded, a payout addressed to a support account instead of the buyer, an order status invented as free text because no allowed set was enforced. Application code that runs the call and appends the result to the conversation accepts all three, and the loop carries on reasoning over facts the business would never permit.
@@ -50,6 +59,8 @@ The failure is not the model's reasoning. It is that nothing between the tool an
 8. **SHOULD** keep the constraint set bounded to the violations with a known cost, and reuse an existing vocabulary ([BP-0025](/knowledge-modelling/semantics-metadata/use-standard-metadata-vocabularies/)) rather than modelling the whole domain. The constraints do not need to describe the business; they need to forbid what the loop must not do.
 9. **MUST** test the validator itself: for each constraint, a case it must reject and a valid case it must accept, both kept as regression tests.
 10. **SHOULD** log every rejection with the call, the violated constraint and the outcome, so a recurring violation becomes a new constraint, a tool fix or an environment change ([BP-0103](/agent-engineering/workflow/amend-the-agent-environment-when-the-same-failure-repeats/)).
+11. **SHOULD** attach the input gate to the harness's pre-tool event and the output gate to its post-tool event where the harness fires events around tool calls (for example Claude Code `PreToolUse` and `PostToolUse`), so every call is checked without each tool remembering to ([BP-0021](/agent-engineering/tool-use/use-hooks-for-deterministic-control/)).
+12. **SHOULD** separate the output checks by the question each answers — well formed (schema), fits the declared shape (cardinality, allowed values), true against the store (a query), permitted by policy (rules) — because a green schema check says nothing about the other three.
 
 ## When to apply
 
@@ -64,7 +75,7 @@ The failure is not the model's reasoning. It is that nothing between the tool an
 1. **Name the nouns and the relationships the agent's decisions depend on**, once, with stable names ([BP-0024](/knowledge-modelling/semantics-metadata/define-terms-once/), [BP-0031](/knowledge-modelling/knowledge-graphs/build-agent-knowledge-graphs/)). A constraint cannot name a concept the system has never defined.
 2. **Write the constraints as a closed list.** Each names one failure it prevents: at most one refund per order; buyer and support account are disjoint; status is one of a fixed set; a refund points at an order that exists.
 3. **Split the write tool.** One call reads and prepares the change with no side effect; a second call commits. If the tool cannot be split, it returns a dry-run result and the commit is a separate tool with its own approval ([BP-0069](/agent-engineering/workflow/design-human-approvals-people-read/)).
-4. **Put gate 1 in code** before dispatch, and **gate 2** between the tool result and the append to the context. Both live in the application, not in the prompt.
+4. **Put gate 1 in code** before dispatch, and **gate 2** between the tool result and the append to the context. Both live in the application or in the harness's tool events, never in the prompt.
 5. **On failure, return the violation, not just a boolean.** Let the model repair it; cap the attempts; then escalate to a person with the call, the violation and what was expected.
 6. **Test the validator.** For each constraint, one failing case and one passing case. Add a test for the fail-closed path: a validator that raises must reject, not accept.
 7. **Log rejections and review them.** A violation that recurs is a missing tool, a missing constraint or an environment fault, not bad luck.
@@ -133,6 +144,21 @@ Prompt:   "An order may be refunded at most once."          -> a hope
 Axiom:    :refunded a owl:FunctionalProperty                 -> a rule the validator executes
 Prompt:   "Status is paid, shipped or refunded."             -> a hope
 Axiom:    :Status owl:oneOf (:paid :shipped :refunded)       -> rejects "probably shipped"
+```
+
+The same two gates wired to the harness instead of the tool code, so every call is checked:
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "refund_order", "hooks": [ { "type": "command", "command": "bun ~/gates/validate-args.ts" } ] }
+    ],
+    "PostToolUse": [
+      { "matcher": "refund_order", "hooks": [ { "type": "command", "command": "bun ~/gates/validate-result.ts" } ] }
+    ]
+  }
+}
 ```
 
 ## Anti-patterns
