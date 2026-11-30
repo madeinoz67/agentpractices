@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- BP-0006 1.1.0: R7 add a rule on comparing a person and an agent on the same question set (#131).
+- BP-0074 1.1.0: R2 add the layer test before a team defaults to the mechanism it knows (#131).
+- BP-0024 1.1.0: R6 extend the rule set to the names of model elements (#131).
+- BP-0031 1.1.0: R10, R11 add rules on versioned entities and derived values (#131).
+- BP-0029 1.1.0: R6, R7 add rules on one embedding model and on checking retrieval before generation (#131).
+- BP-0040 1.1.0: R3 add the definition version and the reversal identity to each record (#131).
+- BP-0032 1.1.0: R5 add the rule that every control fails closed (#131).
+- BP-0111 1.1.0: R3, R4 add rules on a governed model and on write skew (#131).
 - BP-0111 Gate tool calls with a domain model, not just types (D.AGT.TOOL, draft) (#119).
 - BP-0110 Sweep open work for stalls instead of trusting assignments (D.MAS.HND, draft) (#115).
 - BP-0110 1.0.1: the introduction states the two stall patterns the practice addresses, instead of recounting a dated incident (#115).

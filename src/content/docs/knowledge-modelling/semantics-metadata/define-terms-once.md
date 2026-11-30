@@ -7,10 +7,10 @@ type: guideline
 roles: [any, planner, implementer]
 stage: [plan, build]
 status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-05-27
+version: 1.1.0
+updated: 2026-11-30
+reviewed: 2026-11-30
+review_by: 2027-05-30
 related: [BP-0025, BP-0026, BP-0004, BP-0009]
 sources:
   - title: W3C SKOS Simple Knowledge Organization System Reference
@@ -27,11 +27,12 @@ sources:
 3. **MUST** define each concept as "a *broader concept* that *distinguishing characteristic*" (genus plus differentia). A definition that restates the label, or uses the term to define itself, does not count.
 4. **MUST** split a word that means two things into two concepts with qualified labels ("Tag (metadata)" and "Tag (instrument)"), and say in each definition which one it is.
 5. **MUST** use the preferred label consistently: in code identifiers, field names, docs, prompts and agent instruction files. Do not vary terms for style.
-6. **MUST NOT** reuse an existing term with a new meaning. Add a new concept, or deprecate the old one with a pointer to its replacement.
-7. **SHOULD** give a scope note where a definition alone leaves doubt ("Includes … Excludes …").
-8. **SHOULD** check new docs, schemas and prompts against the glossary (a linter or review step that flags non-preferred labels).
-9. **SHOULD** publish the glossary machine-readably (SKOS JSON-LD or a plain JSON/YAML with IDs) so agents can resolve terms.
-10. **MAY** link glossary terms to standard vocabularies with explicit mappings ([BP-0026](/knowledge-modelling/semantics-metadata/map-between-vocabularies/)).
+6. **MUST** apply the same discipline to the names of model elements: types as singular concrete nouns that a domain expert recognises, properties qualified by what they measure, links named for the relationship in each direction, and every element described with its meaning and its valid values.
+7. **MUST NOT** reuse an existing term with a new meaning. Add a new concept, or deprecate the old one with a pointer to its replacement.
+8. **SHOULD** give a scope note where a definition alone leaves doubt ("Includes … Excludes …").
+9. **SHOULD** check new docs, schemas and prompts against the glossary (a linter or review step that flags non-preferred labels).
+10. **SHOULD** publish the glossary machine-readably (SKOS JSON-LD or a plain JSON/YAML with IDs) so agents can resolve terms.
+11. **MAY** link glossary terms to standard vocabularies with explicit mappings ([BP-0026](/knowledge-modelling/semantics-metadata/map-between-vocabularies/)).
 
 ## When to apply
 
