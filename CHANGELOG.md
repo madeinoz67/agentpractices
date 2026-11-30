@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- BP-0111 Gate tool calls with a domain model, not just types (D.AGT.TOOL, draft) (#119).
 - BP-0110 Sweep open work for stalls instead of trusting assignments (D.MAS.HND, draft) (#115).
 - BP-0110 1.0.1: the introduction states the two stall patterns the practice addresses, instead of recounting a dated incident (#115).
 - create-practice 0.2.2: the scaffold compares the running plugin version with the clone's and warns when they differ, naming the side to update, so a stale install cannot silently write a page the repository check rejects. The install page now says to update the plugin after the repository changes (#85).
