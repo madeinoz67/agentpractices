@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- BP-0121 Validate a shared model with real questions, people and agents (D.KNO.ONT, draft) (#130).
+- BP-0120 Make every declared control fail closed (D.SEC.PRV, draft) (#129).
+- BP-0119 Change a shared model through staged, reviewed transitions (D.KNO.ONT, draft) (#128).
+- BP-0118 Model an AI-derived value with its provenance in one shape (D.KNO.SEM, draft) (#127).
+- BP-0117 Abstract a shared shape with an interface and make consumers target it (D.KNO.ONT, draft) (#126).
+- BP-0116 Recognise the anti-patterns that break a shared model (D.KNO.ONT, draft) (#125).
+- BP-0115 Design writes as named business operations, not field edits (D.KNO.ONT, draft) (#124).
+- BP-0114 Store each fact once and derive the rest (D.KNO.ONT, draft) (#123).
+- BP-0113 Make a shared model navigable by name, alias and description (D.KNO.ONT, draft) (#122).
+- BP-0112 Model the domain, not the source systems (D.KNO.ONT, draft) (#121).
 - BP-0006 1.1.0: R7 add a rule on comparing a person and an agent on the same question set (#131).
 - BP-0074 1.1.0: R2 add the layer test before a team defaults to the mechanism it knows (#131).
 - BP-0024 1.1.0: R6 extend the rule set to the names of model elements (#131).
