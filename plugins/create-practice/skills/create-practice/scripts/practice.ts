@@ -27,15 +27,36 @@ export function pluginVersion(manifestPath: string): string | null {
   } catch { return null; }
 }
 
+/** Numeric compare of dotted versions: -1, 0 or 1; null when either side is not numeric. */
+export function compareVersions(a: string, b: string): number | null {
+  const parts = (v: string) => v.split('.').map((x) => (/^\d+$/.test(x) ? Number(x) : NaN));
+  const pa = parts(a);
+  const pb = parts(b);
+  if (!pa.length || !pb.length || pa.some(Number.isNaN) || pb.some(Number.isNaN)) return null;
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d) return d < 0 ? -1 : 1;
+  }
+  return 0;
+}
+
 /**
- * Warn when the running skill is older than the repository it scaffolds into. A stale install is how
- * issue #85 happened: it wrote a source entry with no `note`, which the repository check rejects.
+ * Warn when the running skill and the repository it scaffolds into carry different versions, naming
+ * whichever side is behind. A stale install is how issue #85 happened: it wrote a source entry with
+ * no `note`, which the repository check rejects.
  */
 export function versionWarning(own: string | null, repo: string): string | null {
   if (!own) return null;
   const inRepo = pluginVersion(join(repo, 'plugins/create-practice/.claude-plugin/plugin.json'));
   if (!inRepo || inRepo === own) return null;
-  return `create-practice ${own} is running against a repository at ${inRepo}. Update the plugin before you scaffold, or the page may fail the repository check: /plugin update create-practice`;
+  switch (compareVersions(own, inRepo)) {
+    case -1:
+      return `create-practice ${own} is older than the repository at ${inRepo}. Update the plugin before you scaffold, or the page may fail the repository check: /plugin update create-practice`;
+    case 1:
+      return `create-practice ${own} is newer than the repository at ${inRepo}. Update the clone before you scaffold (git pull), or the page may fail the repository check`;
+    default:
+      return `create-practice ${own} and the repository at ${inRepo} carry different versions. Bring both to the same version before you scaffold: /plugin update create-practice`;
+  }
 }
 
 // ---------- taxonomy ----------

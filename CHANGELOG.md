@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- create-practice 0.2.2: the scaffold warns when the running plugin is older than the clone it writes into, naming both versions, so a stale install cannot silently write a page the repository check rejects. The install page now says to update the plugin after the repository changes (#85).
+- create-practice 0.2.2: the scaffold compares the running plugin version with the clone's and warns when they differ, naming the side to update, so a stale install cannot silently write a page the repository check rejects. The install page now says to update the plugin after the repository changes (#85).
 - create-practice 0.2.1: the scaffold writes `updated`, `reviewed` and `review_by` from the UTC day, the same day source `bun run check` compares against, so a contributor in a time zone ahead of UTC can no longer get a page rejected as dated in the future. `addMonths` now computes in UTC and clamps to the target month's last day (#108).
 - BP-0109 Derive displayed status from the record (D.MAS.HND, draft) (#109).
 - BP-0003 1.0.2, BP-0048 1.0.2, BP-0084 1.0.2, BP-0100 1.0.1, BP-0101 1.0.1, BP-0102 1.1.1: status draft to adopted after the delivery pipeline enforced each one in production (#111).

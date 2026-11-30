@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadTaxonomy, dirOf as repoDirOf } from '../scripts/lib/taxonomy';
 import {
-  addMonths, changelogWith, dirOf, fileSlug, flatten, issueBody, overlap, parseArgs, practiceMarkdown, prefillUrl,
-  rankSimilar, utcDay, validateDraft, versionWarning, vocabFromYaml, type Draft,
+  addMonths, changelogWith, compareVersions, dirOf, fileSlug, flatten, issueBody, overlap, OWN_MANIFEST, parseArgs,
+  pluginVersion, practiceMarkdown, prefillUrl, rankSimilar, utcDay, validateDraft, versionWarning, vocabFromYaml, type Draft,
 } from '../plugins/create-practice/skills/create-practice/scripts/practice';
 
 const ROOT = join(import.meta.dir, '..');
@@ -144,13 +144,44 @@ describe('scaffold end to end on a copy of the repo', () => {
     expect(existsSync(join(repo, out.file))).toBe(true);
     expect(readFileSync(join(repo, 'CHANGELOG.md'), 'utf8')).toContain('- BP-0999 Pin MCP server versions (D.AGT.TOOL, draft) (#47).');
   });
-  test('warns when the running plugin is older than the repository it scaffolds into', () => {
+  const withRepoVersion = (version: string) => {
     mkdirSync(join(repo, 'plugins/create-practice/.claude-plugin'), { recursive: true });
-    writeFileSync(join(repo, 'plugins/create-practice/.claude-plugin/plugin.json'), JSON.stringify({ version: '9.9.9' }));
+    writeFileSync(join(repo, 'plugins/create-practice/.claude-plugin/plugin.json'), JSON.stringify({ version }));
+  };
+
+  test('warns when the running plugin is older than the repository it scaffolds into', () => {
+    withRepoVersion('9.9.9');
     const r = run('--id', 'BP-0999', '--issue', '47', ...base);
     expect(r.exitCode).toBe(0);
-    expect(r.stderr.toString()).toContain('running against a repository at 9.9.9');
+    expect(r.stderr.toString()).toContain('is older than the repository at 9.9.9');
     expect(JSON.parse(r.stdout.toString()).version_warning).toContain('9.9.9');
+  });
+
+  test('warns that the clone, not the plugin, is behind when the plugin is newer', () => {
+    expect(versionWarning('0.2.2', repo)).toBeNull(); // no manifest yet
+    withRepoVersion('0.0.1');
+    const own = pluginVersion(OWN_MANIFEST)!;
+    const warning = versionWarning(own, repo)!;
+    expect(warning).toContain(`is newer than the repository at 0.0.1`);
+    expect(warning).toContain('git pull');
+    expect(warning).not.toContain('/plugin update');
+  });
+
+  test('warns without naming a side when a version is not numeric', () => {
+    withRepoVersion('next');
+    const warning = versionWarning('0.2.2', repo)!;
+    expect(warning).toContain('carry different versions');
+    expect(warning).not.toContain('is older');
+    expect(warning).not.toContain('is newer');
+  });
+
+  test('compareVersions orders dotted versions numerically and rejects non-numeric ones', () => {
+    expect(compareVersions('0.2.2', '0.2.2')).toBe(0);
+    expect(compareVersions('0.2.1', '0.2.2')).toBe(-1);
+    expect(compareVersions('0.2.10', '0.2.9')).toBe(1);
+    expect(compareVersions('1.0', '1.0.0')).toBe(0);
+    expect(compareVersions('0.2.2', 'next')).toBeNull();
+    expect(compareVersions('', '1.0.0')).toBeNull();
   });
 
   test('versionWarning is silent without a repository manifest or a known own version', () => {
@@ -217,6 +248,9 @@ describe('create-practice packaging', () => {
     expect(plugin.name).toBe('create-practice');
   });
   test('plugin and skill versions agree', () => expect(plugin.version).toBe(/^\s+version:\s*(\S+)$/m.exec(fm)![1]));
+  test('skill frontmatter declares one version, so no parser has to choose between duplicates', () => {
+    expect(fm.match(/^\s+version:\s*\S+\s*$/gm) ?? []).toHaveLength(1);
+  });
   test('skill frontmatter is valid', () => {
     expect(/^name:\s*create-practice$/m.test(fm)).toBe(true);
     const desc = /^description:\s*(.+)$/m.exec(fm)![1];

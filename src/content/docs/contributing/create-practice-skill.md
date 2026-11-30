@@ -24,7 +24,7 @@ The `create-practice` plugin takes a person or an agent through [Add a practice]
 
 It is a separate plugin from `agentpractices`, which applies practices to a task. Install `create-practice` only where you write practices. It needs Bun; `gh` is used when it is installed.
 
-Update the plugin after the repository changes. `/plugin update create-practice` pulls the current scaffold, and the scaffold warns when its own version is behind the clone it writes into, because an older copy can write a page the repository check rejects.
+Update the plugin after the repository changes. `/plugin update create-practice` pulls the current scaffold. The scaffold compares its own version with the clone's and warns when they differ, naming the side to update, because a mismatch can write a page the repository check rejects.
 
 ## What it does
 
