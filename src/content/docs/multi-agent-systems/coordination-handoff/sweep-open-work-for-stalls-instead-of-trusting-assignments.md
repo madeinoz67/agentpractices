@@ -7,7 +7,7 @@ type: guideline
 roles: [orchestrator, planner]
 stage: [build, operate]
 status: draft
-version: 1.0.0
+version: 1.0.1
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-05-30
@@ -22,7 +22,7 @@ sources:
     note: "Alert on a symptom with a declared threshold and suppress duplicates, the pattern rules 4 and 5 follow for stall alerts."
 ---
 
-A pipeline looks busy when every item has an owner. It is not busy. An assignee, an owner label or a claim records the last handoff, not present activity, so the pipeline reads as moving while nothing moves. On 2026-11-29 a delivery pipeline had two stalls of the same shape in one hour. A pull request stayed in draft for 48 minutes after the pull request it waited on had merged, with every check green, and no event told its owner to continue. A second issue kept its coder label after its first step merged, so the next owner was never told to start the remaining scope. Neither stall was a failure of the work. Both were advancement waiting on a person to notice.
+A pipeline looks busy when every item has an owner. It is not busy. An assignee, an owner label or a claim records the last handoff, not present activity, so the pipeline reads as moving while nothing moves. Two stalls follow from treating that record as activity: a dependent item stays blocked after the work it waited on has merged, with every check green and no event telling its owner to continue; and an item keeps its stage owner's label after a partial landing, so the next owner is never told to start the remaining scope. Neither stall is a failure of the work. Both are advancement waiting on a person to notice.
 
 Assignment fields do not prevent this, because they answer "who touched this last" and the question that matters is "what should happen next, and has it happened". The rules below make that second question a scheduled computation over the durable record, compare it with the recorded owner, and raise one alert when the two disagree for longer than a declared threshold.
 
