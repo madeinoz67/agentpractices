@@ -7,10 +7,10 @@ type: guideline
 roles: [planner, implementer]
 stage: [plan, build]
 status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-02-27
+version: 1.1.0
+updated: 2026-11-30
+reviewed: 2026-11-30
+review_by: 2027-02-28
 related: [BP-0018, BP-0019, BP-0030, BP-0055, BP-0073, BP-0021, BP-0015, BP-0017, BP-0062]
 sources:
   - title: "Anthropic Engineering — Equipping agents for the real world with Agent Skills"
@@ -42,20 +42,21 @@ sources:
    | A rule that must hold every time (block, require, format, log) | **Hook or permission rule** | Deterministic; not left to the model ([BP-0021](/agent-engineering/tool-use/use-hooks-for-deterministic-control/)) |
    | A few facts every task in the project needs | **AGENTS.md / CLAUDE.md** | Always loaded; keep it short ([BP-0015](/agent-engineering/instructions-prompting/write-an-agents-md/)) |
 
-2. **MUST NOT** use a skill to grant access (credentials or tokens in skill files) or an MCP server to deliver a long procedure as tool descriptions. Each mechanism carries the part it is good at.
-3. **MUST NOT** rely on a skill or instruction for something that must never be skipped; put that in a hook, a permission rule or the server's own authorization.
+2. **MUST** apply the layer test before defaulting to the mechanism the team knows best: ask who starts the step, how current the result must be, and whether the step needs judgement. A step a person starts and judges belongs in a tool or action; a rule that must always hold belongs in a hook; a change computed from stable inputs belongs upstream in the pipeline; a reaction to an event belongs in a trigger. A mechanism used for every problem reaches its limit early and is hard to debug.
+3. **MUST NOT** use a skill to grant access (credentials or tokens in skill files) or an MCP server to deliver a long procedure as tool descriptions. Each mechanism carries the part it is good at.
+4. **MUST NOT** rely on a skill or instruction for something that must never be skipped; put that in a hook, a permission rule or the server's own authorization.
 
 ### Combine them
 
-4. **SHOULD** pair them: the MCP server provides the governed actions; a skill teaches when and how to use them well (which tool first, which arguments, what to check after). A skill can also bundle a wrapper script for the common read paths and leave writes to the governed server.
-5. **SHOULD**, when you publish an MCP server, ship its usage skills with it using the MCP Skills extension (`io.modelcontextprotocol/skills`, SEP-2640, final since September 2026), so clients that support it discover the instructions together with the tools. Keep the same skills installable as plain Agent Skills for clients that do not.
-6. **MUST** keep one source of truth when the same know-how is served several ways (a repository skill, a skill served over MCP, a plugin): generate the others from it ([BP-0017](/agent-engineering/instructions-prompting/one-source-of-truth-for-agent-instructions/)).
+5. **SHOULD** pair them: the MCP server provides the governed actions; a skill teaches when and how to use them well (which tool first, which arguments, what to check after). A skill can also bundle a wrapper script for the common read paths and leave writes to the governed server.
+6. **SHOULD**, when you publish an MCP server, ship its usage skills with it using the MCP Skills extension (`io.modelcontextprotocol/skills`, SEP-2640, final since September 2026), so clients that support it discover the instructions together with the tools. Keep the same skills installable as plain Agent Skills for clients that do not.
+7. **MUST** keep one source of truth when the same know-how is served several ways (a repository skill, a skill served over MCP, a plugin): generate the others from it ([BP-0017](/agent-engineering/instructions-prompting/one-source-of-truth-for-agent-instructions/)).
 
 ### Cost and safety
 
-7. **SHOULD** compare context cost: a skill costs its description until used; a connected MCP server costs its tool definitions unless the client defers loading them, and every result passes through the model; a script's output can be filtered before it does.
-8. **MUST** apply the same supply-chain rules to both: skills contain instructions and code that run with the agent's permissions, MCP servers run code and hold credentials. Review, pin and scope both ([BP-0044](/security-safety/supply-chain/vet-and-pin-agent-dependencies/), [BP-0023](/agent-engineering/tool-use/use-mcp-servers-safely/)).
-9. **MUST** treat skills fetched from an MCP server as untrusted until reviewed, like any instructions from outside ([BP-0005](/security-safety/prompt-injection-untrusted-input/treat-observed-content-as-data/)).
+8. **SHOULD** compare context cost: a skill costs its description until used; a connected MCP server costs its tool definitions unless the client defers loading them, and every result passes through the model; a script's output can be filtered before it does.
+9. **MUST** apply the same supply-chain rules to both: skills contain instructions and code that run with the agent's permissions, MCP servers run code and hold credentials. Review, pin and scope both ([BP-0044](/security-safety/supply-chain/vet-and-pin-agent-dependencies/), [BP-0023](/agent-engineering/tool-use/use-mcp-servers-safely/)).
+10. **MUST** treat skills fetched from an MCP server as untrusted until reviewed, like any instructions from outside ([BP-0005](/security-safety/prompt-injection-untrusted-input/treat-observed-content-as-data/)).
 
 ## When to apply
 

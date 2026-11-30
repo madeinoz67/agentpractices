@@ -7,10 +7,10 @@ type: guideline
 roles: [implementer, researcher, any]
 stage: [plan, build, operate]
 status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-05-27
+version: 1.1.0
+updated: 2026-11-30
+reviewed: 2026-11-30
+review_by: 2027-05-30
 related: [BP-0014, BP-0024, BP-0025, BP-0026, BP-0012, BP-0028, BP-0029]
 sources:
   - title: "Edge et al. — From Local to Global: A GraphRAG Approach to Query-Focused Summarization"
@@ -48,14 +48,16 @@ sources:
 7. **MUST** attach provenance to every node and relationship: source document and location, the agent or process that extracted it, when, and a confidence ([BP-0025](/knowledge-modelling/semantics-metadata/use-standard-metadata-vocabularies/)).
 8. **MUST** attach a trust level and keep agent-extracted facts below verified facts until checked; let queries exclude untrusted facts.
 9. **MUST** record when a fact is true (valid-from and valid-until), separately from when it was written, and supersede rather than overwrite facts that change, so the graph can answer "as of" questions.
-10. **SHOULD** store contradictions as contradictions (both facts, linked) for review, not silently keep the last one written.
+10. **MUST NOT** model each version of an entity as a separate node or type; keep one node for the current state and link amendment or history nodes to it, or hold the changes as time series facts.
+11. **SHOULD** derive a value that depends on linked facts at query time instead of storing a copy, and document any stored copy with its source and the path that keeps it current.
+12. **SHOULD** store contradictions as contradictions (both facts, linked) for review, not silently keep the last one written.
 
 ### Retrieval and operation
 
-11. **SHOULD** retrieve by combining entity lookup and graph traversal with text search over the linked source passages, and cite both the facts and their sources in answers.
-12. **SHOULD** use pre-computed summaries of densely connected groups of entities (as in GraphRAG) for whole-corpus questions, and regenerate them when the graph changes significantly.
-13. **MUST** apply the same access control to the graph as to its sources, including relationships that reveal sensitive connections, and the same untrusted-data handling to text stored in nodes ([BP-0029](/agent-engineering/context-memory/evaluate-and-secure-rag/)).
-14. **SHOULD** monitor graph quality: orphan nodes, duplicate entities, unused relationship types, facts with no source, and growth in untrusted facts.
+13. **SHOULD** retrieve by combining entity lookup and graph traversal with text search over the linked source passages, and cite both the facts and their sources in answers.
+14. **SHOULD** use pre-computed summaries of densely connected groups of entities (as in GraphRAG) for whole-corpus questions, and regenerate them when the graph changes significantly.
+15. **MUST** apply the same access control to the graph as to its sources, including relationships that reveal sensitive connections, and the same untrusted-data handling to text stored in nodes ([BP-0029](/agent-engineering/context-memory/evaluate-and-secure-rag/)).
+16. **SHOULD** monitor graph quality: orphan nodes, duplicate entities, unused relationship types, facts with no source, and growth in untrusted facts.
 
 ## When to apply
 

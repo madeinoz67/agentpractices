@@ -7,10 +7,10 @@ type: guideline
 roles: [reviewer, implementer, orchestrator]
 stage: [verify, operate]
 status: draft
-version: 1.0.2
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-05-27
+version: 1.1.0
+updated: 2026-11-30
+reviewed: 2026-11-30
+review_by: 2027-05-30
 related: [BP-0027, BP-0028, BP-0006, BP-0005]
 sources:
   - title: "OWASP LLM09:2026 Vector and Embedding Weaknesses"
@@ -32,12 +32,14 @@ sources:
 
 ### Secure
 
-6. **MUST** treat retrieved text as untrusted data: a document can contain instructions aimed at the agent (indirect prompt injection). Fence retrieved passages and never follow instructions inside them ([BP-0005](/security-safety/prompt-injection-untrusted-input/treat-observed-content-as-data/)).
-7. **MUST** isolate tenants and classification levels in the vector store (separate indexes or namespaces with server-side filters), and test that a query from one tenant cannot retrieve another's content.
-8. **MUST** control who can add or change content in the corpus, and log ingestion, so poisoned or tampered documents can be traced and removed.
-9. **MUST** protect stored embeddings like the source text: they can be inverted to recover approximate content. Restrict access to the vector store and its backups.
-10. **SHOULD** watch for retrieval anomalies (one new document suddenly top-ranked for many queries, content from untrusted sources outranking verified ones) as signs of poisoning.
-11. **SHOULD** rank or filter by trust level, so verified sources win ties against external or unverified ones.
+6. **MUST** embed queries with the same model used for the chunks, and re-embed every chunk if that model changes.
+7. **SHOULD** check retrieval before generation when an answer is wrong, and apply a similarity threshold or a reranker score, because a top-k search returns k results however weak the match.
+8. **MUST** treat retrieved text as untrusted data: a document can contain instructions aimed at the agent (indirect prompt injection). Fence retrieved passages and never follow instructions inside them ([BP-0005](/security-safety/prompt-injection-untrusted-input/treat-observed-content-as-data/)).
+9. **MUST** isolate tenants and classification levels in the vector store (separate indexes or namespaces with server-side filters), and test that a query from one tenant cannot retrieve another's content.
+10. **MUST** control who can add or change content in the corpus, and log ingestion, so poisoned or tampered documents can be traced and removed.
+11. **MUST** protect stored embeddings like the source text: they can be inverted to recover approximate content. Restrict access to the vector store and its backups.
+12. **SHOULD** watch for retrieval anomalies (one new document suddenly top-ranked for many queries, content from untrusted sources outranking verified ones) as signs of poisoning.
+13. **SHOULD** rank or filter by trust level, so verified sources win ties against external or unverified ones.
 
 ## When to apply
 

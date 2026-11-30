@@ -7,10 +7,10 @@ type: guideline
 roles: [orchestrator, implementer, any]
 stage: [plan, build, operate]
 status: draft
-version: 1.0.2
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-05-27
+version: 1.1.0
+updated: 2026-11-30
+reviewed: 2026-11-30
+review_by: 2027-05-30
 related: [BP-0033, BP-0013, BP-0021, BP-0023, BP-0005]
 sources:
   - title: "OWASP LLM03:2026 Excessive Agency"
@@ -31,16 +31,17 @@ sources:
 
 3. **MUST** give each agent (and each worker in a multi-agent run) its own identity, so every action is attributable and revocable on its own.
 4. **MUST** scope each credential to the resources and operations the task needs (read-only where possible, one project, one bucket, one database schema) and enforce that scope in the downstream system, not in the prompt.
-5. **MUST** act on behalf of a user with that user's own permissions (delegated OAuth with minimum scopes), never with a shared high-privilege service identity.
-6. **MUST** use short-lived credentials that expire with the task or session, and revoke them when the task ends.
-7. **MUST NOT** give agents standing production admin rights. Use just-in-time elevation with approval for the specific action, and drop it afterwards.
+5. **MUST** make every control fail closed: express access as a positive grant, deny when a control value is absent or empty, and test each control with a scoped credential that lacks the attribute.
+6. **MUST** act on behalf of a user with that user's own permissions (delegated OAuth with minimum scopes), never with a shared high-privilege service identity.
+7. **MUST** use short-lived credentials that expire with the task or session, and revoke them when the task ends.
+8. **MUST NOT** give agents standing production admin rights. Use just-in-time elevation with approval for the specific action, and drop it afterwards.
 
 ### Execution and approval
 
-8. **MUST** run agents that execute code or commands in a sandbox: limited filesystem paths, no network or an egress allow-list, no access to credential stores or other users' data.
-9. **MUST** require human approval for high-impact actions — deleting data, changing access, sending external messages, spending money, deploying to production — enforced by the harness or the downstream system, not by instructions alone ([BP-0021](/agent-engineering/tool-use/use-hooks-for-deterministic-control/)).
-10. **SHOULD** rate-limit and cap agent actions (number of changes, spend, messages) so a malfunction or injection has bounded impact.
-11. **SHOULD** log every privileged action with agent identity, user on whose behalf, approval, and outcome, and review access regularly.
+9. **MUST** run agents that execute code or commands in a sandbox: limited filesystem paths, no network or an egress allow-list, no access to credential stores or other users' data.
+10. **MUST** require human approval for high-impact actions — deleting data, changing access, sending external messages, spending money, deploying to production — enforced by the harness or the downstream system, not by instructions alone ([BP-0021](/agent-engineering/tool-use/use-hooks-for-deterministic-control/)).
+11. **SHOULD** rate-limit and cap agent actions (number of changes, spend, messages) so a malfunction or injection has bounded impact.
+12. **SHOULD** log every privileged action with agent identity, user on whose behalf, approval, and outcome, and review access regularly.
 
 ## When to apply
 

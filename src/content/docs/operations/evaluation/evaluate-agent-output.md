@@ -7,10 +7,10 @@ type: guideline
 roles: [reviewer, orchestrator]
 stage: [verify, operate]
 status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-05-27
+version: 1.1.0
+updated: 2026-11-30
+reviewed: 2026-11-30
+review_by: 2027-05-30
 related: [BP-0002]
 ---
 ## Rules
@@ -21,7 +21,8 @@ related: [BP-0002]
 4. **SHOULD** use a reviewer that did not produce the work for high-stakes output.
 5. **SHOULD** grade findings by effect on the person using the output (critical, important, minor), not by how the spec is worded.
 6. **SHOULD** keep a regression set: every real failure becomes a case that is re-run.
-7. **MAY** use a model as judge, but only with a written rubric and spot-checks against human judgement.
+7. **SHOULD** run the same question set through a person who did not build the artefact and through an agent that is not told the path, then compare the two: where the person succeeds and the agent fails, the missing knowledge belongs in the artefact, not in a longer prompt ([BP-0031](/knowledge-modelling/knowledge-graphs/build-agent-knowledge-graphs/)).
+8. **MAY** use a model as judge, but only with a written rubric and spot-checks against human judgement.
 
 ## When to apply
 
