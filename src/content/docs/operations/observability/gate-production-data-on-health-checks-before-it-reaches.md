@@ -7,7 +7,7 @@ type: guideline
 roles: [implementer, reviewer]
 stage: [verify, operate]
 status: draft
-version: 1.0.1
+version: 1.0.2
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-06-01
@@ -27,7 +27,7 @@ sources:
 
 Data reaches consumers because the job exited zero, not because the output is good. A build can complete with the wrong shape, an unexpected volume, or a freshness that has quietly drifted. Consumers then decide on data nobody validated, and the first signal is a wrong number in a report.
 
-The rules below define what good means for each production output, and make a failed check stop the data rather than annotate it.
+Define what good means for each production output, and make a failed check stop the data rather than annotate it.
 
 ## Rules
 

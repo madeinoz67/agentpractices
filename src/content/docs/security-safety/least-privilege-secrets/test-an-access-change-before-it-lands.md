@@ -7,7 +7,7 @@ type: guideline
 roles: [implementer, reviewer, planner]
 stage: [plan, verify, operate]
 status: draft
-version: 2.0.0
+version: 2.0.1
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-06-01
@@ -33,7 +33,7 @@ sources:
 
 Access changes are applied and their effect discovered afterwards. A restrictive control propagates down a pipeline and locks out a downstream team. A policy is reasoned about instead of tested. Nobody notices that metadata still reveals a resource's existence, and the audit record itself is searched with no trace of who searched it.
 
-The rules below make an access change something you exercise before you ship it.
+Make an access change something you exercise before you ship it.
 
 ## Rules
 

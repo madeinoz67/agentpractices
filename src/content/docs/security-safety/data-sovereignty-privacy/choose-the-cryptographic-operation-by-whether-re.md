@@ -8,8 +8,8 @@ roles: [implementer, reviewer, planner]
 stage: [plan, build, operate]
 status: draft
 version: 1.0.0
-updated: 2026-12-01
-reviewed: 2026-12-01
+updated: 2026-11-30
+reviewed: 2026-11-30
 review_by: 2027-06-01
 related: [BP-0067, BP-0033, BP-0063]
 superseded_by: null

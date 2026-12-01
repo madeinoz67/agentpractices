@@ -7,7 +7,7 @@ type: guideline
 roles: [planner, reviewer, orchestrator]
 stage: [plan, build, verify, operate]
 status: draft
-version: 1.1.0
+version: 1.1.1
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-05-30
@@ -32,7 +32,7 @@ sources:
 ---
 A shared model has consumers, and an in-place schema change breaks them without warning. A property is renamed on a Tuesday morning; three applications and two agent tools still use the old name, and nobody knows who owns them. The first evidence of the break is a downstream failure.
 
-The rules below apply change control to the model itself: a branch, a reviewed proposal, a migration that must exist before a breaking change can land, and a stated dependency closure. Data-level what-ifs are staged the same way and merged as one reviewed transaction.
+Apply change control to the model itself: a branch, a reviewed proposal, a migration that must exist before a breaking change can land, and a stated dependency closure. Data-level what-ifs are staged the same way and merged as one reviewed transaction.
 
 ## Rules
 

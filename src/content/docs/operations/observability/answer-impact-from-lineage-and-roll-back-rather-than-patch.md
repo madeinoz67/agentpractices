@@ -7,7 +7,7 @@ type: guideline
 roles: [planner, reviewer, implementer]
 stage: [plan, verify, operate]
 status: draft
-version: 2.0.0
+version: 2.0.1
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-06-01
@@ -27,7 +27,7 @@ sources:
 
 A schema change is made without knowing who consumes the data. A bad build is fixed by editing rows in place, which leaves the history wrong and the incrementality broken. Staleness is discovered by a consumer, not by the system. The organisation then cannot say which version a decision used.
 
-The rules below make impact answerable before the change, and make recovery a matter of restoring a known transaction rather than editing around the damage.
+Make impact answerable before the change, and make recovery a matter of restoring a known transaction rather than editing around the damage.
 
 ## Rules
 

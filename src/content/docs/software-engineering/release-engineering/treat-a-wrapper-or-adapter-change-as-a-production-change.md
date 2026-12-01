@@ -7,9 +7,9 @@ type: guideline
 roles: [implementer, reviewer]
 stage: [verify, operate]
 status: draft
-version: 1.0.0
-updated: 2026-12-01
-reviewed: 2026-12-01
+version: 1.0.1
+updated: 2026-11-30
+reviewed: 2026-11-30
 review_by: 2027-06-01
 related: [BP-0038, BP-0072, BP-0059, BP-0119]
 superseded_by: null
@@ -27,7 +27,7 @@ sources:
 
 The model weights are frozen, so a change to the code that loads and calls the model feels harmless. It is not. The wrapper defines the inference environment, the module and class that is loaded, the argument handling and the failure policy. A wrapper edit can break every caller without touching a single weight.
 
-The rules below put the wrapper under the same change control as the model, and pin the environment so inference runs what training produced.
+Put the wrapper under the same change control as the model, and pin the environment so inference runs what training produced.
 
 ## Rules
 

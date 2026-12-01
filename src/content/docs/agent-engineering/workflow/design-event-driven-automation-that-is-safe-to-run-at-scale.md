@@ -7,9 +7,9 @@ type: guideline
 roles: [planner, implementer, orchestrator]
 stage: [build, operate]
 status: draft
-version: 1.0.0
-updated: 2026-12-01
-reviewed: 2026-12-01
+version: 1.0.1
+updated: 2026-11-30
+reviewed: 2026-11-30
 review_by: 2027-06-01
 related: [BP-0068, BP-0040, BP-0051, BP-0103]
 superseded_by: null
@@ -36,7 +36,7 @@ sources:
 
 An automation that passes testing fails under load. Effects run twice because delivery is at least once. Transient errors are retried forever, and permanent ones are retried too. A cycle loops until somebody notices. Evaluation frequency follows the event, so cost tracks update count rather than decisions. A manual run quietly skips the checks the trigger would have made.
 
-The rules below treat automation as a system with a delivery guarantee, a cost curve and a failure policy, rather than a few conditions and an action.
+Treat automation as a system with a delivery guarantee, a cost curve and a failure policy, rather than a few conditions and an action.
 
 ## Rules
 

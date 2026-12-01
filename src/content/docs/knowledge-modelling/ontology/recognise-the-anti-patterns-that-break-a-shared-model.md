@@ -7,7 +7,7 @@ type: anti-pattern
 roles: [planner, reviewer, any]
 stage: [plan, build, verify]
 status: draft
-version: 1.0.1
+version: 1.0.2
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-05-30
@@ -17,6 +17,9 @@ sources:
   - title: "Palantir Foundry — Ontology design: Anti-patterns"
     url: https://www.palantir.com/docs/foundry/ontology/ontology-anti-patterns/
     note: "All eight rules: each anti-pattern with its causes, indicators, impact table and remedy, including the numeric indicators for action sprawl and the god object"
+  - title: "Palantir Foundry — Ontology design: Best practices"
+    url: https://www.palantir.com/docs/foundry/ontology/ontology-best-practices/
+    note: "The remedies named in each rule, including the composition-over-hierarchy and curate-properties guidance"
 ---
 The same design mistakes recur in shared models. Each one is reasonable when it is made and expensive after the model is large. A team sees them early only when it has a name for each one and knows the indicator that reveals it.
 

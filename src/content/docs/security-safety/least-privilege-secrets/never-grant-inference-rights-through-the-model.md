@@ -7,9 +7,9 @@ type: guideline
 roles: [implementer, reviewer]
 stage: [build, verify, operate]
 status: draft
-version: 1.0.0
-updated: 2026-12-01
-reviewed: 2026-12-01
+version: 1.0.1
+updated: 2026-11-30
+reviewed: 2026-11-30
 review_by: 2027-06-01
 related: [BP-0032, BP-0033, BP-0005, BP-0063]
 superseded_by: null
@@ -27,7 +27,7 @@ sources:
 
 A wrapper that holds a third-party credential lets anyone who can see the wrapper call the upstream service, whatever their own access to that service is. Egress is often open by default. Configuration that is not secret is readable by anyone who can read the model, and text that reaches an upstream prompt is treated as trusted.
 
-The rules below separate access to the wrapper from access to the service, and treat everything leaving the boundary as a decision that needs a policy.
+Separate access to the wrapper from access to the service, and treat everything leaving the boundary as a decision that needs a policy.
 
 ## Rules
 

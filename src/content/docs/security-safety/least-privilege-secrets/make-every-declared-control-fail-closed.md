@@ -7,7 +7,7 @@ type: guideline
 roles: [implementer, reviewer, planner]
 stage: [build, verify, operate]
 status: draft
-version: 1.0.0
+version: 1.0.1
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-05-30
@@ -32,7 +32,7 @@ sources:
 ---
 A control that looks enforced but is not is worse than no control, because a reader treats it as a guarantee. Four shapes recur in shared systems. An access rule written as a negation passes when the caller's credential lacks the attribute. A control value that is "required" accepts an empty value, and an empty value often means everyone. A constraint is declared that the store does not enforce. A read-time row or column filter does not travel with exported data.
 
-The rules below make every control admit only what it explicitly allows, deny on the missing case, and describe itself honestly.
+Make every control admit only what it explicitly allows, deny on the missing case, and describe itself honestly.
 
 ## Rules
 

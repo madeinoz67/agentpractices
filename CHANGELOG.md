@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- BP-0112 1.0.2: vary the intro wording and, where missing, name the source (#161).
+- BP-0114 1.0.1: vary the intro wording and, where missing, name the source (#161).
+- BP-0116 1.0.2: vary the intro wording and, where missing, name the source (#161).
+- BP-0119 1.1.1: vary the intro wording and, where missing, name the source (#161).
+- BP-0120 1.0.1: vary the intro wording and, where missing, name the source (#161).
+- BP-0123 1.0.1: vary the intro wording and, where missing, name the source (#161).
+- BP-0124 2.0.1: vary the intro wording and, where missing, name the source (#161).
+- BP-0125 1.0.2: vary the intro wording and, where missing, name the source (#161).
+- BP-0127 1.0.1: vary the intro wording and, where missing, name the source (#161).
+- BP-0128 1.0.1: vary the intro wording and, where missing, name the source (#161).
+- BP-0129 1.0.1: vary the intro wording and, where missing, name the source (#161).
+- BP-0130 1.0.1: vary the intro wording and, where missing, name the source (#161).
+- BP-0131 1.0.1: vary the intro wording and, where missing, name the source (#161).
+- BP-0132 1.0.2: vary the intro wording and, where missing, name the source (#161).
+- BP-0133 2.0.1: vary the intro wording and, where missing, name the source (#161).
+- BP-0135 2.0.1: vary the intro wording and, where missing, name the source (#161).
+- BP-0137 1.0.1: vary the intro wording and, where missing, name the source (#161).
 - BP-0133 2.0.0: remove the staleness rule duplicated by BP-0051 R5 (#159).
 - BP-0135 2.0.0: remove the allow-only rule duplicated by BP-0120 R1 (#159).
 - BP-0134 2.0.0: narrow rule 2 and remove rule 3, both duplicated by BP-0120 R4 (#159).
