@@ -7,6 +7,18 @@
 - BP-0002 1.1.0: R8 add the rule that a plan gate applies to structural or irreversible work (#149).
 - BP-0060 1.1.0: R7 add the rule that a retired artefact is archived, not deleted (#149).
 - BP-0051 1.1.0: R5 add the rule that freshness and unavailable state are shown where consumers read the artefact (#149).
+- BP-0133 Answer impact from lineage, and roll back rather than patch (D.OPS.OBS, draft) (#147).
+- BP-0132 Gate production data on health checks before it reaches consumers (D.OPS.OBS, draft) (#146).
+- BP-0131 Make every pipeline safe to rerun (D.SWE.REL, draft) (#145).
+- BP-0130 Never grant inference rights through the model (D.SEC.PRV, draft) (#144).
+- BP-0129 Treat a wrapper or adapter change as a production change (D.SWE.REL, draft) (#143).
+- BP-0128 Give a model or tool a typed contract and enforce it where the data lands (D.SWE.API, draft) (#142).
+- BP-0127 Bind every model metric to its model and data versions (D.OPS.EVL, draft) (#141).
+- BP-0126 Release a model like a pull request (D.SWE.REL, draft) (#140).
+- BP-0125 Keep approval, merge and deploy as separate gates (D.SWE.REL, draft) (#139).
+- BP-0124 Give an embedded agent only the state and tools it needs (D.AGT.TOOL, draft) (#138).
+- BP-0123 Design event-driven automation that is safe to run at scale (D.AGT.WF, draft) (#137).
+- BP-0122 Build the decision, not the dashboard (D.SWE.UI, draft) (#136).
 - BP-0111 1.2.0: add rule 11 on attaching the gates to the harness pre-tool and post-tool events, and rule 12 on separating well-formed, shape, truth and permitted checks (#134).
 - BP-0121 Validate a shared model with real questions, people and agents (D.KNO.ONT, draft) (#130).
 - BP-0120 Make every declared control fail closed (D.SEC.PRV, draft) (#129).
