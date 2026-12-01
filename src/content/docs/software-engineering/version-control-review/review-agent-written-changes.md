@@ -10,7 +10,7 @@ status: draft
 version: 1.0.2
 updated: 2026-11-27
 reviewed: 2026-11-27
-review_by: 2027-05-27
+review_by: 2027-11-27
 related: [BP-0034, BP-0038, BP-0006, BP-0005]
 sources:
   - title: OWASP Top 10 for LLM Applications 2026

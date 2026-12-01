@@ -10,7 +10,7 @@ status: draft
 version: 1.1.0
 updated: 2026-11-30
 reviewed: 2026-11-30
-review_by: 2027-05-30
+review_by: 2027-11-30
 related: [BP-0014, BP-0024, BP-0025, BP-0026, BP-0012, BP-0028, BP-0029]
 sources:
   - title: "Edge et al. — From Local to Global: A GraphRAG Approach to Query-Focused Summarization"

@@ -10,7 +10,7 @@ status: draft
 version: 1.0.1
 updated: 2026-11-27
 reviewed: 2026-11-27
-review_by: 2027-05-27
+review_by: 2027-11-27
 related: [BP-0080, BP-0081, BP-0077, BP-0005, BP-0052, BP-0067, BP-0033, BP-0064, BP-0040, BP-0059]
 sources:
   - title: "FIRST — Traffic Light Protocol (TLP) 2.0"

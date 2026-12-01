@@ -10,7 +10,7 @@ status: draft
 version: 1.0.2
 updated: 2026-11-27
 reviewed: 2026-11-27
-review_by: 2027-05-27
+review_by: 2027-11-27
 related: [BP-0057, BP-0048, BP-0008, BP-0037, BP-0006, BP-0024, BP-0009, BP-0085]
 sources:
   - title: "GitHub Spec Kit — spec-driven development"

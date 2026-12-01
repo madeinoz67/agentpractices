@@ -10,7 +10,7 @@ status: draft
 version: 1.0.1
 updated: 2026-11-27
 reviewed: 2026-11-27
-review_by: 2027-02-27
+review_by: 2027-11-27
 related: [BP-0077, BP-0069, BP-0064, BP-0005, BP-0062, BP-0063, BP-0040, BP-0070, BP-0060, BP-0052, BP-0050, BP-0078]
 sources:
   - title: "NIST — CSF 2.0 released (six functions)"

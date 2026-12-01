@@ -10,7 +10,7 @@ status: adopted
 version: 1.0.1
 updated: 2026-11-29
 reviewed: 2026-11-29
-review_by: 2027-05-27
+review_by: 2027-11-29
 related: [BP-0003, BP-0005, BP-0042, BP-0048, BP-0051, BP-0069, BP-0096]
 superseded_by: null
 sources:

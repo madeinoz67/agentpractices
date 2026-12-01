@@ -10,7 +10,7 @@ status: draft
 version: 1.1.1
 updated: 2026-11-27
 reviewed: 2026-11-27
-review_by: 2027-05-27
+review_by: 2027-11-27
 related: [BP-0056, BP-0059, BP-0067, BP-0051, BP-0065, BP-0033, BP-0052]
 sources:
   - title: "Microsoft Learn — File types supported by the Microsoft Information Protection SDK"

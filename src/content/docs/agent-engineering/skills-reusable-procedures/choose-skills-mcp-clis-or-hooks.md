@@ -10,7 +10,7 @@ status: draft
 version: 1.1.0
 updated: 2026-11-30
 reviewed: 2026-11-30
-review_by: 2027-02-28
+review_by: 2027-11-30
 related: [BP-0018, BP-0019, BP-0030, BP-0055, BP-0073, BP-0021, BP-0015, BP-0017, BP-0062]
 sources:
   - title: "Anthropic Engineering — Equipping agents for the real world with Agent Skills"

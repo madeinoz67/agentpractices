@@ -10,7 +10,7 @@ status: draft
 version: 1.1.1
 updated: 2026-11-30
 reviewed: 2026-11-30
-review_by: 2027-05-30
+review_by: 2027-11-30
 related: [BP-0068, BP-0048, BP-0061, BP-0005, BP-0021, BP-0040, BP-0064, BP-0057]
 sources:
   - title: "Claude blog — Auto mode is now the default in Claude Code (approval data)"

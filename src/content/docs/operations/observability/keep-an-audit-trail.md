@@ -10,7 +10,7 @@ status: draft
 version: 1.3.0
 updated: 2026-11-30
 reviewed: 2026-11-30
-review_by: 2027-05-30
+review_by: 2027-11-30
 related: [BP-0039, BP-0032, BP-0021, BP-0023, BP-0013]
 sources:
   - title: "OWASP LLM03:2026 Excessive Agency"

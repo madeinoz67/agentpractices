@@ -10,7 +10,7 @@ status: adopted
 version: 1.0.2
 updated: 2026-11-29
 reviewed: 2026-11-29
-review_by: 2027-05-27
+review_by: 2027-11-29
 related: [BP-0050, BP-0051, BP-0040, BP-0021, BP-0078, BP-0059, BP-0065, BP-0011]
 sources:
   - title: "Laban et al. — LLMs get lost in multi-turn conversation (ICLR 2026)"

@@ -10,7 +10,7 @@ status: draft
 version: 1.0.2
 updated: 2026-11-27
 reviewed: 2026-11-27
-review_by: 2027-05-27
+review_by: 2027-11-27
 related: [BP-0003]
 sources:
   - title: "OWASP LLM01:2026 Prompt Injection"

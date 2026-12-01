@@ -10,7 +10,7 @@ status: draft
 version: 2.1.1
 updated: 2026-11-27
 reviewed: 2026-11-27
-review_by: 2027-05-27
+review_by: 2027-11-27
 related: [BP-0004, BP-0007, BP-0072]
 sources:
   - title: W3C SKOS Reference

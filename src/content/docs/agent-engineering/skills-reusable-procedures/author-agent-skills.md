@@ -10,7 +10,7 @@ status: draft
 version: 1.2.0
 updated: 2026-11-27
 reviewed: 2026-11-27
-review_by: 2027-05-27
+review_by: 2027-11-27
 related: [BP-0019, BP-0016, BP-0007, BP-0006]
 sources:
   - title: Agent Skills specification

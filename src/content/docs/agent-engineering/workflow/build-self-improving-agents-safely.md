@@ -10,7 +10,7 @@ status: draft
 version: 1.0.1
 updated: 2026-11-27
 reviewed: 2026-11-27
-review_by: 2027-02-27
+review_by: 2027-11-27
 related: [BP-0065, BP-0050, BP-0012, BP-0018, BP-0029, BP-0059, BP-0062, BP-0069, BP-0078, BP-0040]
 sources:
   - title: "Zhang et al. — Darwin Gödel Machine, open-ended evolution of self-improving agents (ICLR 2026)"

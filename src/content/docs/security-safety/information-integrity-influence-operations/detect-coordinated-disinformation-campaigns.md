@@ -10,7 +10,7 @@ status: draft
 version: 1.0.1
 updated: 2026-11-27
 reviewed: 2026-11-27
-review_by: 2027-05-27
+review_by: 2027-11-27
 related: [BP-0080, BP-0005, BP-0029, BP-0027, BP-0052, BP-0069, BP-0040, BP-0067, BP-0077]
 sources:
   - title: "Carnegie Endowment (Pamment) — The EU's role in fighting disinformation, ABCDE framework"

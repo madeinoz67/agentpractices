@@ -10,7 +10,7 @@ status: draft
 version: 1.1.1
 updated: 2026-11-27
 reviewed: 2026-11-27
-review_by: 2027-02-27
+review_by: 2027-11-27
 related: [BP-0001, BP-0055, BP-0022, BP-0023, BP-0062, BP-0071, BP-0044, BP-0063, BP-0005, BP-0014, BP-0085, BP-0090, BP-0091]
 sources:
   - title: "MCP specification 2026-07-28 — changelog"

@@ -7,10 +7,10 @@ type: guideline
 roles: [planner, implementer, reviewer]
 stage: [plan, build, operate]
 status: draft
-version: 1.0.0
+version: 2.0.0
 updated: 2026-12-01
 reviewed: 2026-12-01
-review_by: 2027-06-01
+review_by: 2027-12-01
 related: [BP-0031, BP-0118, BP-0028]
 superseded_by: null
 sources:
@@ -28,7 +28,7 @@ Provenance is what turns retrieval into evidence: where a fact came from, which 
 
 ## Rules
 
-1. **MUST** record where each fact or snippet came from, and store an authority level that reflects provenance rather than popularity alone.
+1. **MUST** record where each fact or snippet came from, and store an authority level that weights provenance above usage and freshness.
 2. **MUST** resolve conflicting evidence by authority, with curated or certified sources above extracted or inferred ones, rather than by recency or similarity.
 3. **MUST** cite the sources an answer used, and name the conflicting source when authority resolved a disagreement.
 4. **MUST** treat the metadata and examples an agent retrieves as first-order accuracy inputs, curated and tested like code.

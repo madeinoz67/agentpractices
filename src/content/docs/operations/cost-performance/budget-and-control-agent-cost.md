@@ -10,7 +10,7 @@ status: draft
 version: 1.1.0
 updated: 2026-11-27
 reviewed: 2026-11-27
-review_by: 2027-05-27
+review_by: 2027-11-27
 related: [BP-0039, BP-0011, BP-0028, BP-0008, BP-0006]
 sources:
   - title: "Claude Platform docs — Prompt caching"
