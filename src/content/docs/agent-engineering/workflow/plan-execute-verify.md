@@ -7,10 +7,10 @@ type: pattern
 roles: [any]
 stage: [plan, build, verify]
 status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-05-27
+version: 1.1.0
+updated: 2026-11-30
+reviewed: 2026-11-30
+review_by: 2027-05-30
 related: [BP-0003, BP-0006, BP-0008, BP-0010]
 sources:
   - title: "Anthropic — Building effective agents"
@@ -26,7 +26,8 @@ sources:
 5. **SHOULD** break work into steps small enough that a failed step is cheap to redo.
 6. **SHOULD** record decisions made without the requester (assumptions, deviations from the plan) where the requester will see them.
 7. **SHOULD** stop and ask only for irreversible actions, security-sensitive actions, or genuine ambiguity that changes the outcome.
-8. **MAY** skip the written plan for single-step tasks.
+8. **SHOULD** require a plan and an approval before a structural or irreversible change, and act directly on routine, reversible work, so the gate is spent where it matters.
+9. **MAY** skip the written plan for single-step tasks.
 
 ## When to apply
 

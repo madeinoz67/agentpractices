@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- BP-0040 1.2.0: R4 add the rule that a record survives its own revert, and that automated activity is labelled (#149).
+- BP-0038 1.1.0: R4 add the rule that a mock or dry run is not production evidence (#149).
+- BP-0002 1.1.0: R8 add the rule that a plan gate applies to structural or irreversible work (#149).
+- BP-0060 1.1.0: R7 add the rule that a retired artefact is archived, not deleted (#149).
+- BP-0051 1.1.0: R5 add the rule that freshness and unavailable state are shown where consumers read the artefact (#149).
 - BP-0111 1.2.0: add rule 11 on attaching the gates to the harness pre-tool and post-tool events, and rule 12 on separating well-formed, shape, truth and permitted checks (#134).
 - BP-0121 Validate a shared model with real questions, people and agents (D.KNO.ONT, draft) (#130).
 - BP-0120 Make every declared control fail closed (D.SEC.PRV, draft) (#129).

@@ -7,10 +7,10 @@ type: guideline
 roles: [orchestrator, implementer]
 stage: [build, operate]
 status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-05-27
+version: 1.1.0
+updated: 2026-11-30
+reviewed: 2026-11-30
+review_by: 2027-05-30
 related: [BP-0039, BP-0048, BP-0050, BP-0049, BP-0041, BP-0040]
 sources:
   - title: OpenTelemetry GenAI semantic conventions
@@ -30,7 +30,8 @@ Run-level tracing ([BP-0039](/operations/observability/trace-agent-runs/)) shows
 
 ### Measure the workflow
 
-5. **MUST** measure, per workflow type:
+5. **SHOULD** surface freshness, staleness and unavailable state on the artefact its consumers read, not only in a monitoring console.
+6. **MUST** measure, per workflow type:
 
    | Metric | Why |
    | --- | --- |
@@ -41,18 +42,18 @@ Run-level tracing ([BP-0039](/operations/observability/trace-agent-runs/)) shows
    | Review findings by severity; rework (units reopened) | Quality escaping the execute phase |
    | Tokens and cost per completed unit and per workflow, by role, model and effort | Whether the role table pays off ([BP-0049](/agent-engineering/workflow/match-model-and-effort-to-the-role/)) |
 
-6. **SHOULD** count cost per *completed* unit, so failed attempts and retries are included rather than hidden ([BP-0041](/operations/cost-performance/budget-and-control-agent-cost/)).
+7. **SHOULD** count cost per *completed* unit, so failed attempts and retries are included rather than hidden ([BP-0041](/operations/cost-performance/budget-and-control-agent-cost/)).
 
 ### Catch trouble early
 
-7. **MUST** emit a heartbeat from long-running units and alert on: no progress for a set time, the same tool call repeated, attempts above the retry cap, budget or time above the stop condition, and workers left running after the workflow ends.
-8. **MUST** make alerts actionable: route them to the workflow owner with the workflow ID, failing unit and a trace link.
-9. **SHOULD** show drift signals beside workflow metrics: served model, effort and golden-set results ([BP-0050](/operations/evaluation/detect-model-drift/)), so a quality drop can be traced to a model change rather than guessed at.
+8. **MUST** emit a heartbeat from long-running units and alert on: no progress for a set time, the same tool call repeated, attempts above the retry cap, budget or time above the stop condition, and workers left running after the workflow ends.
+9. **MUST** make alerts actionable: route them to the workflow owner with the workflow ID, failing unit and a trace link.
+10. **SHOULD** show drift signals beside workflow metrics: served model, effort and golden-set results ([BP-0050](/operations/evaluation/detect-model-drift/)), so a quality drop can be traced to a model change rather than guessed at.
 
 ### Close the loop
 
-10. **SHOULD** review the numbers on a regular cadence (for example weekly): most-failing phases, most expensive roles, escalation hotspots. Change briefs, model or effort, or the workflow shape, and record the change.
-11. **SHOULD** keep the audit trail separate from telemetry: traces may be sampled; actions with side effects are always recorded ([BP-0040](/operations/observability/keep-an-audit-trail/)).
+11. **SHOULD** review the numbers on a regular cadence (for example weekly): most-failing phases, most expensive roles, escalation hotspots. Change briefs, model or effort, or the workflow shape, and record the change.
+12. **SHOULD** keep the audit trail separate from telemetry: traces may be sampled; actions with side effects are always recorded ([BP-0040](/operations/observability/keep-an-audit-trail/)).
 
 ## When to apply
 
