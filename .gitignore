@@ -1,3 +1,6 @@
+# iCloud and similar sync duplicates ("<name> 2.<ext>"); check.ts rejects them too.
+* 2.*
+
 .superpowers/
 node_modules/
 dist/
