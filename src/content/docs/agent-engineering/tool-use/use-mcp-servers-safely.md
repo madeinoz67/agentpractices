@@ -10,7 +10,7 @@ status: draft
 version: 1.0.1
 updated: 2026-11-27
 reviewed: 2026-11-27
-review_by: 2027-05-27
+review_by: 2027-11-27
 related: [BP-0022, BP-0005, BP-0021, BP-0011, BP-0010]
 sources:
   - title: "Claude Code docs — Connect Claude Code to tools via MCP"

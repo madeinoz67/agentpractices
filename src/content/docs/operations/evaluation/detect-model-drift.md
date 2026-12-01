@@ -10,7 +10,7 @@ status: draft
 version: 1.0.1
 updated: 2026-11-27
 reviewed: 2026-11-27
-review_by: 2027-05-27
+review_by: 2027-11-27
 related: [BP-0006, BP-0051, BP-0039, BP-0046, BP-0049, BP-0044]
 sources:
   - title: "Claude Platform docs — Model IDs and versions"

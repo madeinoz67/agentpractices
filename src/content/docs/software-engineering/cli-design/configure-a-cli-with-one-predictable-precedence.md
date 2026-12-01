@@ -10,7 +10,7 @@ status: draft
 version: 1.0.1
 updated: 2026-11-27
 reviewed: 2026-11-27
-review_by: 2027-05-27
+review_by: 2027-11-27
 related: [BP-0001, BP-0033, BP-0055]
 superseded_by: null
 sources:

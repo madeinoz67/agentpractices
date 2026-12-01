@@ -10,7 +10,7 @@ status: draft
 version: 1.0.1
 updated: 2026-11-27
 reviewed: 2026-11-27
-review_by: 2027-05-27
+review_by: 2027-11-27
 related: [BP-0015, BP-0017, BP-0012, BP-0005]
 sources:
   - title: "Claude Code docs — How Claude remembers your project"

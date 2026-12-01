@@ -10,7 +10,7 @@ status: draft
 version: 1.0.1
 updated: 2026-11-27
 reviewed: 2026-11-27
-review_by: 2027-05-27
+review_by: 2027-11-27
 related: [BP-0075, BP-0036, BP-0069, BP-0032, BP-0021, BP-0059]
 sources:
   - title: "GitHub Docs — Available rules for rulesets"

@@ -7,10 +7,10 @@ type: guideline
 roles: [implementer, planner, reviewer]
 stage: [plan, build, operate]
 status: draft
-version: 1.0.0
+version: 2.0.0
 updated: 2026-12-01
 reviewed: 2026-12-01
-review_by: 2027-06-01
+review_by: 2027-12-01
 related: [BP-0062, BP-0032, BP-0125]
 superseded_by: null
 sources:
@@ -29,8 +29,8 @@ A manifest answers the question before deployment: what the agent depends on, wh
 ## Rules
 
 1. **MUST** declare every model, tool, memory store and external resource the agent depends on in one machine-readable manifest, kept in version control.
-2. **MUST** grant the agent access only to the resources the manifest declares.
-3. **MUST** grant a tool's transitive dependencies explicitly, because the declaration covers direct resources only.
+2. **MUST** grant the agent access to the resources the manifest declares, plus the dependencies those resources require, and **MUST NOT** grant anything else.
+3. **MUST** record each dependency granted beyond the declaration in the same authority record, so the reachable set is never wider than what has been reviewed.
 4. **MUST** fail the deployment closed when a required grant cannot be applied, and leave the previous version serving.
 5. **MUST** review the manifest as the authority record whenever the agent's capabilities change.
 

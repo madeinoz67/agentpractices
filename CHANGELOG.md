@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Corpus: review_by is now 12 months after reviewed on every practice, replacing the 6-month and 3-month defaults (#176).
+- BP-0139 2.0.0: resolve the contradiction between granting only what is declared and granting transitive dependencies (#176).
+- BP-0141 2.0.0: fail closed on a broken policy, not on an absent one (#176).
+- BP-0143 2.0.0: weight provenance above usage rather than excluding popularity (#176).
+- BP-0140 1.1.0: promote the exhaustion alert to a rule (#176).
 - BP-0134 3.0.0: narrow the tag rule, add deny-by-default and owner-above restrictions (#174).
 - BP-0135 3.1.0: add the bypass test and the coercion test (#174).
 - BP-0130 2.0.0: narrow the entitlement rule to the fronting case and require network plus authorization (#174).

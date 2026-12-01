@@ -10,7 +10,7 @@ status: adopted
 version: 1.0.2
 updated: 2026-11-29
 reviewed: 2026-11-29
-review_by: 2027-05-27
+review_by: 2027-11-29
 related: [BP-0049, BP-0042, BP-0003, BP-0002, BP-0008, BP-0013, BP-0036, BP-0041]
 sources:
   - title: "Anthropic — Building effective agents"

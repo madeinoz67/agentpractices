@@ -7,10 +7,10 @@ type: guideline
 roles: [implementer, orchestrator]
 stage: [build, operate]
 status: draft
-version: 1.0.0
+version: 1.1.0
 updated: 2026-12-01
 reviewed: 2026-12-01
-review_by: 2027-06-01
+review_by: 2027-12-01
 related: [BP-0123, BP-0048, BP-0102]
 superseded_by: null
 sources:
@@ -32,6 +32,7 @@ Durability is the precondition for every retry and idempotency rule: a run that 
 2. **MUST** bound every wait with a deadline that ends in a timeout, not in a loop.
 3. **MUST** own retries with backoff, because the model or tool API does not retry for you.
 4. **SHOULD** record the resume point, so a retried run does not repeat a side effect it already performed.
+5. **SHOULD** alert when a run exhausts its deadline or retry cap, so a stalled run surfaces before a person notices by its absence.
 
 ## When to apply
 

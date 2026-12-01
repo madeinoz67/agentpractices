@@ -10,7 +10,7 @@ status: draft
 version: 1.0.1
 updated: 2026-11-27
 reviewed: 2026-11-27
-review_by: 2027-05-27
+review_by: 2027-11-27
 related: [BP-0004, BP-0024, BP-0026, BP-0025, BP-0014, BP-0062]
 sources:
   - title: "National Archives of Australia — Classifying information (functions, activities, transactions)"

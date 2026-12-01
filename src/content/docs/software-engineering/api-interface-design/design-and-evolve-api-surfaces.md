@@ -10,7 +10,7 @@ status: draft
 version: 1.1.0
 updated: 2026-11-30
 reviewed: 2026-11-30
-review_by: 2027-05-30
+review_by: 2027-11-30
 related: [BP-0001, BP-0055, BP-0058, BP-0037, BP-0034, BP-0043, BP-0024]
 sources:
   - title: OpenAPI Specification v3.2.0

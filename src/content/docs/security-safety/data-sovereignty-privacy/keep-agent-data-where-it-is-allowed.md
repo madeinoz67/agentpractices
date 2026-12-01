@@ -10,7 +10,7 @@ status: draft
 version: 1.0.1
 updated: 2026-11-27
 reviewed: 2026-11-27
-review_by: 2027-05-27
+review_by: 2027-11-27
 related: [BP-0046, BP-0033, BP-0012, BP-0031, BP-0039, BP-0040, BP-0060, BP-0061, BP-0064, BP-0049]
 sources:
   - title: "OAIC — APP 8 Cross-border disclosure of personal information"

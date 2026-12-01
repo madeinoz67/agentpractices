@@ -7,10 +7,10 @@ type: guideline
 roles: [implementer, reviewer, planner]
 stage: [build, verify, operate]
 status: draft
-version: 1.0.0
+version: 2.0.0
 updated: 2026-12-01
 reviewed: 2026-12-01
-review_by: 2027-06-01
+review_by: 2027-12-01
 related: [BP-0130, BP-0032, BP-0069, BP-0120]
 superseded_by: null
 sources:
@@ -30,7 +30,7 @@ Two boundaries, not one: who may act, and what the interaction is allowed to do.
 
 1. **MUST** separate the authorization decision (may this principal call the service) from the content policy (what requests and responses are allowed).
 2. **MUST** evaluate the content policy against the request, the response and the caller, not against the caller alone.
-3. **MUST** fail closed when the policy is missing, misconfigured or errors.
+3. **MUST** fail closed when an attached policy is misconfigured or errors.
 4. **SHOULD** run a new content policy in log-only mode before enforcing it, and record what it would have decided.
 5. **MUST** require a person to approve a destructive tool call that the policy allows, rather than letting the model be the only gate.
 

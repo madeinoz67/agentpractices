@@ -10,7 +10,7 @@ status: draft
 version: 1.0.1
 updated: 2026-11-27
 reviewed: 2026-11-27
-review_by: 2027-05-27
+review_by: 2027-11-27
 related: [BP-0027, BP-0029, BP-0010, BP-0011]
 sources:
   - title: "Anthropic — Introducing Contextual Retrieval"

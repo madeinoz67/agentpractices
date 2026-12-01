@@ -10,7 +10,7 @@ status: draft
 version: 1.2.0
 updated: 2026-11-30
 reviewed: 2026-11-30
-review_by: 2027-05-30
+review_by: 2027-11-30
 related: [BP-0025, BP-0026, BP-0004, BP-0009]
 sources:
   - title: W3C SKOS Simple Knowledge Organization System Reference

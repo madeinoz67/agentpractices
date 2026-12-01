@@ -10,7 +10,7 @@ status: draft
 version: 1.1.0
 updated: 2026-11-30
 reviewed: 2026-11-30
-review_by: 2027-05-30
+review_by: 2027-11-30
 related: [BP-0032, BP-0021, BP-0040, BP-0053, BP-0012, BP-0013, BP-0031, BP-0046, BP-0059]
 sources:
   - title: "CISA — #StopRansomware Guide"

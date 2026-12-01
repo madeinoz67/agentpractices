@@ -10,7 +10,7 @@ status: draft
 version: 1.1.0
 updated: 2026-11-30
 reviewed: 2026-11-30
-review_by: 2027-05-30
+review_by: 2027-11-30
 related: [BP-0039, BP-0048, BP-0050, BP-0049, BP-0041, BP-0040]
 sources:
   - title: OpenTelemetry GenAI semantic conventions

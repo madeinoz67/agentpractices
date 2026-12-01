@@ -10,7 +10,7 @@ status: draft
 version: 1.0.1
 updated: 2026-11-27
 reviewed: 2026-11-27
-review_by: 2027-05-27
+review_by: 2027-11-27
 related: [BP-0018, BP-0019, BP-0002, BP-0008]
 sources:
   - title: "Claude Platform docs — Skill authoring best practices (workflows and feedback loops)"

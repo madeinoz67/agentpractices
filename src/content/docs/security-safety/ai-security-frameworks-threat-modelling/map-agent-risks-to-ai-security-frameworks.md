@@ -10,7 +10,7 @@ status: draft
 version: 1.1.1
 updated: 2026-11-27
 reviewed: 2026-11-27
-review_by: 2027-02-27
+review_by: 2027-11-27
 related: [BP-0005, BP-0032, BP-0044, BP-0053, BP-0061, BP-0069, BP-0070, BP-0075, BP-0040, BP-0051]
 sources:
   - title: "NIST — AI Risk Management Framework (AI RMF 1.0, Generative AI Profile NIST AI 600-1)"

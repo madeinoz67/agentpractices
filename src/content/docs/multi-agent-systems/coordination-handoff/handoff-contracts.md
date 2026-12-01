@@ -10,7 +10,7 @@ status: adopted
 version: 1.0.2
 updated: 2026-11-29
 reviewed: 2026-11-29
-review_by: 2027-05-27
+review_by: 2027-11-29
 related: [BP-0002, BP-0005]
 ---
 ## Rules

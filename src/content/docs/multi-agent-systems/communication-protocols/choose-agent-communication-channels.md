@@ -10,7 +10,7 @@ status: draft
 version: 1.0.1
 updated: 2026-11-27
 reviewed: 2026-11-27
-review_by: 2027-05-27
+review_by: 2027-11-27
 related: [BP-0043, BP-0003, BP-0005, BP-0013, BP-0040, BP-0048, BP-0051, BP-0033]
 sources:
   - title: "Claude Code docs — Channels (push events into a running session)"

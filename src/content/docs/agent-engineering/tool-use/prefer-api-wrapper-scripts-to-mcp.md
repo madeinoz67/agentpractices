@@ -10,7 +10,7 @@ status: draft
 version: 1.0.1
 updated: 2026-11-27
 reviewed: 2026-11-27
-review_by: 2027-05-27
+review_by: 2027-11-27
 related: [BP-0022, BP-0023, BP-0001, BP-0018, BP-0032, BP-0033, BP-0005, BP-0041]
 sources:
   - title: "Anthropic Engineering — Code execution with MCP"

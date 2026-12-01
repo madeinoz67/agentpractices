@@ -10,7 +10,7 @@ status: draft
 version: 1.0.1
 updated: 2026-11-27
 reviewed: 2026-11-27
-review_by: 2027-05-27
+review_by: 2027-11-27
 related: [BP-0052, BP-0003, BP-0048, BP-0043, BP-0012, BP-0031, BP-0029, BP-0051]
 sources:
   - title: "Singh & Pawar — The Hallucination Snowball: error propagation in multi-agent LLM pipelines (ICML 2026)"

@@ -10,7 +10,7 @@ status: draft
 version: 1.0.1
 updated: 2026-11-27
 reviewed: 2026-11-27
-review_by: 2027-05-27
+review_by: 2027-11-27
 related: [BP-0032, BP-0042, BP-0022, BP-0023, BP-0049, BP-0055, BP-0035, BP-0021]
 sources:
   - title: "Claude Code docs — Subagents"

@@ -10,7 +10,7 @@ status: draft
 version: 1.0.2
 updated: 2026-11-27
 reviewed: 2026-11-27
-review_by: 2027-05-27
+review_by: 2027-11-27
 related: [BP-0040, BP-0039, BP-0032, BP-0033, BP-0005]
 sources:
   - title: "IAPS — Detecting Offensive Cyber Agents: A Detection-in-Depth Approach (arXiv 2605.21956)"

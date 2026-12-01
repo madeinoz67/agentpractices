@@ -10,7 +10,7 @@ status: draft
 version: 1.0.1
 updated: 2026-11-27
 reviewed: 2026-11-27
-review_by: 2027-05-27
+review_by: 2027-11-27
 related: [BP-0044, BP-0005, BP-0032, BP-0033, BP-0036, BP-0034, BP-0062, BP-0053, BP-0063]
 sources:
   - title: "Aikido Security — PromptPwnd: prompt injection in GitHub Actions using AI agents"
