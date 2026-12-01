@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- BP-0138 Choose the cryptographic operation by whether re-identification must be possible (D.SEC.DAT, draft) (#155).
+- BP-0137 Find sensitive data by scanning, and prove its removal by re-scanning (D.SEC.DAT, draft) (#154).
+- BP-0136 Record the purpose when an action is sensitive (D.SEC.DAT, draft) (#153).
+- BP-0135 Test an access change before it lands (D.SEC.PRV, draft) (#152).
+- BP-0134 Choose an access control that travels with the data (D.SEC.DAT, draft) (#151).
 - BP-0040 1.2.0: R4 add the rule that a record survives its own revert, and that automated activity is labelled (#149).
 - BP-0038 1.1.0: R4 add the rule that a mock or dry run is not production evidence (#149).
 - BP-0002 1.1.0: R8 add the rule that a plan gate applies to structural or irreversible work (#149).
