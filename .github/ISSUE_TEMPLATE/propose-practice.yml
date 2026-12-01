@@ -52,6 +52,7 @@ body:
         - D.SWE.VCS — Version Control & Review
         - D.SWE.REL — Release Engineering
         - D.SWE.QLT — Code Quality & Comments
+        - D.SWE.APP — Application Design
         - D.SWE.UI — UI & Design Systems
         - D.SEC — Security & Safety
         - D.SEC.INJ — Prompt Injection & Untrusted Input

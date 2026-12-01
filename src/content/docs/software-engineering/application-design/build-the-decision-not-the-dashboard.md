@@ -2,12 +2,12 @@
 title: Build the decision, not the dashboard
 description: Turn a read-only idea into an operational surface that names the decision, shows only what it needs, and records what was decided.
 id: BP-0122
-domain: D.SWE.UI
+domain: D.SWE.APP
 type: guideline
 roles: [planner, implementer]
 stage: [plan, build]
 status: draft
-version: 1.1.0
+version: 1.2.0
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-06-01

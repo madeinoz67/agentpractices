@@ -19,6 +19,7 @@
 - BP-0133 2.0.1: vary the intro wording and, where missing, name the source (#161).
 - BP-0135 2.0.1: vary the intro wording and, where missing, name the source (#161).
 - BP-0137 1.0.1: vary the intro wording and, where missing, name the source (#161).
+- BP-0122 1.2.0: moved to the new D.SWE.APP Application Design concept; taxonomy 0.11.0 adds the concept (#163).
 - BP-0133 2.0.0: remove the staleness rule duplicated by BP-0051 R5 (#159).
 - BP-0135 2.0.0: remove the allow-only rule duplicated by BP-0120 R1 (#159).
 - BP-0134 2.0.0: narrow rule 2 and remove rule 3, both duplicated by BP-0120 R4 (#159).
