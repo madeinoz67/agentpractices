@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- BP-0134 3.0.0: narrow the tag rule, add deny-by-default and owner-above restrictions (#174).
+- BP-0135 3.1.0: add the bypass test and the coercion test (#174).
+- BP-0130 2.0.0: narrow the entitlement rule to the fronting case and require network plus authorization (#174).
+- BP-0032 1.3.0: add replace-not-add delegation and initiating-versus-authorizing identity (#174).
+- BP-0069 1.1.1: name the approval cache as an anti-pattern (#174).
+- BP-0129 1.0.2: name unreviewed prompt edits through a UI as an anti-pattern (#174).
+- BP-0143 Rank knowledge by provenance and disclose what answered (D.KNO.ONT, draft) (#173).
+- BP-0142 Declare data-quality expectations with a failure action (D.SWE.TST, draft) (#172).
+- BP-0141 Separate whether a principal may act from how the interaction proceeds (D.SEC.PRV, draft) (#171).
+- BP-0140 Make agent runs durable and bound every wait (D.AGT.WF, draft) (#170).
+- BP-0139 Declare an agent's resources and grant only what is declared (D.AGT.TOOL, draft) (#169).
 - BP-0135 3.0.0: remove the two audit rules duplicated by BP-0040 R5, with their steps and sources (#167).
 - BP-0134 2.0.1: add the missing checklist item, point the procedure at BP-0120, fix the source-note rule numbers (#167).
 - BP-0136 2.0.1: remove the procedure step for the reviewer rule moved to BP-0069, fix the note (#167).
@@ -21,7 +32,7 @@
 - BP-0125 1.0.2: vary the intro wording and, where missing, name the source (#161).
 - BP-0127 1.0.1: vary the intro wording and, where missing, name the source (#161).
 - BP-0128 1.0.1: vary the intro wording and, where missing, name the source (#161).
-- BP-0129 1.0.1: vary the intro wording and, where missing, name the source (#161).
+- BP-0129 1.0.2: vary the intro wording and, where missing, name the source (#161).
 - BP-0130 1.0.1: vary the intro wording and, where missing, name the source (#161).
 - BP-0131 1.0.1: vary the intro wording and, where missing, name the source (#161).
 - BP-0132 1.0.2: vary the intro wording and, where missing, name the source (#161).

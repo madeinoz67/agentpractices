@@ -7,7 +7,7 @@ type: guideline
 roles: [orchestrator, planner, implementer]
 stage: [plan, build, operate]
 status: draft
-version: 1.1.0
+version: 1.1.1
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-05-30
@@ -104,6 +104,7 @@ Tiers in Claude Code permissions (`settings.json`):
 - "Approve?" with no amount, recipient or diff shown.
 - Treating silence or a timeout as consent.
 - An approval reused for a later, different action.
+- An approval cached for a fixed window on an identical call, which turns approval into a subscription.
 - Approvals accepted from text the agent read.
 - No way to stop a run once it has started.
 
