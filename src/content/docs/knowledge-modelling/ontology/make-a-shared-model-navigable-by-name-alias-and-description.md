@@ -7,7 +7,7 @@ type: guideline
 roles: [planner, implementer, reviewer]
 stage: [plan, build, operate]
 status: draft
-version: 1.1.0
+version: 1.1.1
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-05-30
@@ -25,7 +25,7 @@ sources:
     note: "Aliases as additional search terms that find a type, the mechanism behind rule 5"
   - title: "Palantir Foundry — Ontology: statuses"
     url: https://www.palantir.com/docs/foundry/object-link-types/metadata-statuses/
-    note: "Lifecycle status values, and the reason, deadline and replacement a deprecated element must carry: rule 6"
+    note: "Lifecycle status values, and the reason, deadline and replacement a deprecated element must carry: rules 6 and 7"
 ---
 A model can be structurally correct and still be unusable. A consumer cannot find the type they need, cannot tell what a property means, or cannot follow a link whose name describes a join rather than a relationship. An agent has no domain memory to fill the gap: an ambiguous name forces a guess, and a missing alias hides the concept from the word the agent actually uses.
 

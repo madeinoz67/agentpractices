@@ -7,7 +7,7 @@ type: guideline
 roles: [planner, reviewer, implementer]
 stage: [plan, verify, operate]
 status: draft
-version: 2.0.0
+version: 2.0.1
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-06-01
@@ -16,7 +16,7 @@ superseded_by: null
 sources:
   - title: Palantir Foundry — Privacy and civil liberties in practice
     url: https://www.palantir.com/docs/foundry/privacy-civil-liberties/pcl-in-practice/
-    note: Define permitted purposes before granting access, reassess when a purpose ends or changes, minimise to the purpose, and require review that can change the outcome (rules 1-3 and 5)
+    note: Define permitted purposes before granting access, reassess when a purpose ends or changes, and minimise to the purpose (rules 1-3)
   - title: Palantir Foundry — Checkpoints overview
     url: https://www.palantir.com/docs/foundry/checkpoints/overview/
     note: A prompt for justification at a sensitive interaction, recorded with timestamp, user, justification, type and associated data (rule 4)
@@ -50,7 +50,6 @@ Purpose is what makes an access grant reviewable. The rules below put it before 
 2. Decide what the purpose requires, and collect and keep no more.
 3. Treat a new recipient, field or use as a new review, not an extension of the old one.
 4. Ask for a justification at the point of a sensitive action and record it with who, what and which data.
-5. Check that the reviewer can change the outcome; if not, stop calling it review.
 6. Review recorded purposes on a cadence, and retire access whose purpose has ended.
 
 ## Examples

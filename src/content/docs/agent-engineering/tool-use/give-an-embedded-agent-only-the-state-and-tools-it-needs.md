@@ -7,7 +7,7 @@ type: guideline
 roles: [implementer, planner]
 stage: [build, operate]
 status: draft
-version: 2.0.1
+version: 2.0.2
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-06-01
@@ -50,7 +50,7 @@ Scope the agent the way a good API scopes a caller: the smallest tool set, an ex
 3. Write a one-line description for each state item; treat it as prompt text because it becomes prompt text.
 4. Pin the agent configuration to a published version, and show reasoning where the decision matters.
 5. Add a deterministic path for each step whose output is uncertain.
-6. Start with the narrowest context that works and widen it only when evidence shows the agent needs more.
+6. Add one state item at a time, and add the next only when a recorded failure shows it was needed.
 
 ## Examples
 

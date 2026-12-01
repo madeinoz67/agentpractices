@@ -7,7 +7,7 @@ type: guideline
 roles: [implementer, reviewer, planner]
 stage: [plan, build, operate]
 status: draft
-version: 1.0.0
+version: 1.1.0
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-06-01
@@ -16,13 +16,13 @@ superseded_by: null
 sources:
   - title: "Palantir Foundry — Cipher: getting started"
     url: https://www.palantir.com/docs/foundry/cipher/getting-started/
-    note: Hashing versus encryption, deterministic versus probabilistic algorithms, the key-exposing licence grade, and rate limits (rules 1, 2, 3 and 5)
+    note: Hashing versus encryption, deterministic versus probabilistic algorithms, the key-exposing licence grade, and rate limits (rules 1 to 3 and 6)
   - title: "Palantir Foundry — Cipher: apply operations"
     url: https://www.palantir.com/docs/foundry/cipher/apply-operations/
-    note: Preview shows placeholder values, not real output (rule 6)
+    note: Preview shows placeholder values, not real output (rule 7)
   - title: "Palantir Foundry — Cipher: marketplace"
     url: https://www.palantir.com/docs/foundry/cipher/cipher-marketplace/
-    note: A packaged channel keeps its algorithm and generates a new key at install (rule 4)
+    note: A packaged channel keeps its algorithm and generates a new key at install (rule 5)
 ---
 
 Hashing and encryption are used interchangeably, so a value that must be recoverable is hashed and cannot be recovered, or a value that should never be recovered is encrypted and can be. Deterministic encryption is chosen for convenience where probabilistic was required. A packaged artefact ships with a live key, and a preview is trusted to show what the operation produced.
@@ -32,11 +32,12 @@ The choice is not a matter of taste. It is decided by whether the original value
 ## Rules
 
 1. **MUST** choose hashing when the original value must never be recovered, and encryption when it must be recoverable under permission.
-2. **MUST** use deterministic encryption only where joins or aggregation on the ciphertext demand it, and **SHOULD** prefer probabilistic encryption for low-cardinality or well-known data.
-3. **MUST** treat key access as a graded capability and state which grade exposes raw keys to the user.
-4. **MUST** generate the key when an artefact is installed or deployed, and **MUST NOT** distribute an artefact that carries a live key.
-5. **MUST** rate-limit and audit per-value decryption, and keep bulk cryptographic work off the interactive path.
-6. **MUST NOT** rely on a preview to show the real output of a cryptographic operation.
+2. **MUST** use deterministic encryption only where joins or aggregation on the ciphertext demand it.
+3. **SHOULD** prefer probabilistic encryption for low-cardinality or well-known data.
+4. **MUST** treat key access as a graded capability and state which grade exposes raw keys to the user.
+5. **MUST** generate the key when an artefact is installed or deployed, and **MUST NOT** distribute an artefact that carries a live key.
+6. **MUST** rate-limit and audit per-value decryption, and keep bulk cryptographic work off the interactive path.
+7. **MUST NOT** rely on a preview to show the real output of a cryptographic operation.
 
 ## When to apply
 

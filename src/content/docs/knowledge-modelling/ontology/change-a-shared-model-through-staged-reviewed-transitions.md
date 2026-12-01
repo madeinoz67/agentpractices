@@ -7,7 +7,7 @@ type: guideline
 roles: [planner, reviewer, orchestrator]
 stage: [plan, build, verify, operate]
 status: draft
-version: 1.1.1
+version: 1.1.2
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-05-30
@@ -16,19 +16,19 @@ superseded_by: null
 sources:
   - title: "Palantir Foundry — Ontologies: branching the ontology"
     url: https://www.palantir.com/docs/foundry/ontologies/branching-ontology/
-    note: "Branches, protected resources, proposals, and the approval-authority distinction that means a reviewer list is not the gate: rules 1 and 3"
+    note: "Branches, protected resources, proposals, and the approval-authority distinction that means a reviewer list is not the gate: rules 1, 2 and 4"
   - title: "Palantir Foundry — Ontologies: review ontology proposals"
     url: https://www.palantir.com/docs/foundry/ontologies/review-ontology-proposals/
-    note: "A proposal as the pull-request equivalent for model changes: rule 1"
+    note: "A proposal as the pull-request equivalent for model changes: rules 1 and 2"
   - title: "Palantir Foundry — Object edits: schema migrations"
     url: https://www.palantir.com/docs/foundry/object-edits/schema-migrations/
-    note: "Saving is blocked until a migration is defined for a breaking change: rule 2"
+    note: "Saving is blocked until a migration is defined for a breaking change: rule 3"
   - title: "Palantir Foundry — Ontology Manager: restore changes"
     url: https://www.palantir.com/docs/foundry/ontology-manager/restore-changes/
-    note: "Per-resource version history, and what restoring one entry reverts: rule 6"
+    note: "Per-resource version history, and what restoring one entry reverts: rule 7"
   - title: "Palantir Foundry — Ontology: scenarios and merge"
     url: https://www.palantir.com/docs/foundry/ontology/overview-ontology-scenario/
-    note: "A sandbox that stages edits and merges them as one transaction, with looser criteria inside the sandbox: rule 7"
+    note: "A sandbox that stages edits and merges them as one transaction, with looser criteria inside the sandbox: rule 8"
 ---
 A shared model has consumers, and an in-place schema change breaks them without warning. A property is renamed on a Tuesday morning; three applications and two agent tools still use the old name, and nobody knows who owns them. The first evidence of the break is a downstream failure.
 
