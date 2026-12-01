@@ -7,7 +7,7 @@ type: guideline
 roles: [planner, reviewer, implementer]
 stage: [plan, verify, operate]
 status: draft
-version: 2.0.1
+version: 2.0.2
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-06-01
@@ -20,9 +20,6 @@ sources:
   - title: "Palantir Foundry — Data lineage: overview"
     url: https://www.palantir.com/docs/foundry/data-lineage/overview/
     note: Lineage as the record of what a change affects (rules 1 and 2)
-  - title: "Palantir Foundry — Data lineage: stale datasets"
-    url: https://www.palantir.com/docs/foundry/data-lineage/stale-datasets/
-    note: Staleness as a property of the artefact (rule 6)
 ---
 
 A schema change is made without knowing who consumes the data. A bad build is fixed by editing rows in place, which leaves the history wrong and the incrementality broken. Staleness is discovered by a consumer, not by the system. The organisation then cannot say which version a decision used.
@@ -51,7 +48,6 @@ Make impact answerable before the change, and make recovery a matter of restorin
 3. Roll a bad build back to a known transaction instead of patching data.
 4. Preserve incrementality through the rollback, or force a deliberate snapshot when no earlier transaction exists.
 5. Never leave a partial rollback: complete it, or complete the snapshot first.
-6. Surface staleness on the artefact itself, where its consumers look.
 
 ## Examples
 

@@ -7,7 +7,7 @@ type: guideline
 roles: [implementer, reviewer, planner]
 stage: [plan, verify, operate]
 status: draft
-version: 2.0.1
+version: 3.0.0
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-06-01
@@ -23,12 +23,6 @@ sources:
   - title: Palantir Foundry — Classification-based access controls
     url: https://www.palantir.com/docs/foundry/security/classification-based-access-controls/
     note: Classification can hide data while the dataset's existence and metadata stay visible (rule 3)
-  - title: Palantir Foundry — Monitor audit logs
-    url: https://www.palantir.com/docs/foundry/security/monitor-audit-logs/
-    note: Intent-level categories remove the need to know service or event names (rule 6)
-  - title: Palantir Foundry — Audit Explorer overview
-    url: https://www.palantir.com/docs/foundry/security/audit-explorer-overview/
-    note: Searching the audit record is itself logged (rule 5)
 ---
 
 Access changes are applied and their effect discovered afterwards. A restrictive control propagates down a pipeline and locks out a downstream team. A policy is reasoned about instead of tested. Nobody notices that metadata still reveals a resource's existence, and the audit record itself is searched with no trace of who searched it.
@@ -40,8 +34,6 @@ Make an access change something you exercise before you ship it.
 1. **MUST** simulate the blast radius before applying or removing a control that propagates, and name the consumers it will reach.
 2. **MUST** test each access decision with an emulated reduced identity, not by reasoning from the policy.
 3. **MUST** decide discoverability separately from data access, because metadata and the existence of a resource can remain visible when the data itself is not.
-4. **MUST** log every search and export of the audit record, so that use of the audit data is itself auditable.
-5. **SHOULD** keep audit categories at the level of intent rather than product or event name, so an analyst can search behaviour without knowing the system's architecture.
 
 ## When to apply
 
@@ -56,8 +48,6 @@ Make an access change something you exercise before you ship it.
 2. Simulate the change and record the blast radius before applying it.
 3. Test the decision with an emulated reduced identity rather than reading the policy.
 4. Decide separately whether the resource's existence and metadata should be visible.
-5. Express every rule as an allow rule, and remove any negation.
-6. Confirm that searching and exporting the audit record is itself logged.
 
 ## Examples
 
@@ -71,11 +61,10 @@ A policy is reviewed on paper and looks correct. An emulated session with only t
 - Applying a propagating control without a blast-radius check.
 - Treating metadata visibility as covered by data access.
 - A negation over a group or attribute ([BP-0120](/security-safety/least-privilege-secrets/make-every-declared-control-fail-closed/)).
-- Audit searches that leave no trace.
+- Audit searches that leave no trace ([BP-0040](/operations/observability/keep-an-audit-trail/) owns the audit-of-audit rule).
 
 ## Checklist
 
 - [ ] Blast radius is simulated and recorded
 - [ ] Decisions are tested with an emulated reduced identity
 - [ ] Discoverability is decided separately from access
-- [ ] Audit-record searches and exports are logged

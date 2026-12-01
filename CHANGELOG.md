@@ -2,13 +2,22 @@
 
 ## Unreleased
 
+- BP-0135 3.0.0: remove the two audit rules duplicated by BP-0040 R5, with their steps and sources (#167).
+- BP-0134 2.0.1: add the missing checklist item, point the procedure at BP-0120, fix the source-note rule numbers (#167).
+- BP-0136 2.0.1: remove the procedure step for the reviewer rule moved to BP-0069, fix the note (#167).
+- BP-0138 1.1.0: split the mixed-strength rule into a MUST and a SHOULD, renumber the notes (#167).
+- BP-0119 1.1.2: renumber the source notes after the rule-1 split (#167).
+- BP-0115 1.1.1: renumber the note after the rule-9 split (#167).
+- BP-0113 1.1.1: renumber the note after the rule-6 split (#167).
+- BP-0133 2.0.2: remove the procedure step and source left by the removed staleness rule (#167).
+- BP-0124 2.0.2: align the procedure step with the rewritten rule (#167).
 - BP-0112 1.0.2: vary the intro wording and, where missing, name the source (#161).
 - BP-0114 1.0.1: vary the intro wording and, where missing, name the source (#161).
 - BP-0116 1.0.2: vary the intro wording and, where missing, name the source (#161).
-- BP-0119 1.1.1: vary the intro wording and, where missing, name the source (#161).
+- BP-0119 1.1.2: vary the intro wording and, where missing, name the source (#161).
 - BP-0120 1.0.1: vary the intro wording and, where missing, name the source (#161).
 - BP-0123 1.0.1: vary the intro wording and, where missing, name the source (#161).
-- BP-0124 2.0.1: vary the intro wording and, where missing, name the source (#161).
+- BP-0124 2.0.2: vary the intro wording and, where missing, name the source (#161).
 - BP-0125 1.0.2: vary the intro wording and, where missing, name the source (#161).
 - BP-0127 1.0.1: vary the intro wording and, where missing, name the source (#161).
 - BP-0128 1.0.1: vary the intro wording and, where missing, name the source (#161).
@@ -16,7 +25,7 @@
 - BP-0130 1.0.1: vary the intro wording and, where missing, name the source (#161).
 - BP-0131 1.0.1: vary the intro wording and, where missing, name the source (#161).
 - BP-0132 1.0.2: vary the intro wording and, where missing, name the source (#161).
-- BP-0133 2.0.1: vary the intro wording and, where missing, name the source (#161).
+- BP-0133 2.0.2: vary the intro wording and, where missing, name the source (#161).
 - BP-0135 2.0.1: vary the intro wording and, where missing, name the source (#161).
 - BP-0137 1.0.1: vary the intro wording and, where missing, name the source (#161).
 - BP-0122 1.2.0: moved to the new D.SWE.APP Application Design concept; taxonomy 0.11.0 adds the concept (#163).

@@ -7,7 +7,7 @@ type: guideline
 roles: [planner, implementer]
 stage: [plan, build, operate]
 status: draft
-version: 1.1.0
+version: 1.1.1
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-05-30
@@ -28,7 +28,7 @@ sources:
     note: "A writeback webhook runs before other rules and a failure leaves nothing changed: rule 6"
   - title: "Palantir Foundry — Action types: test run and reverts"
     url: https://www.palantir.com/docs/foundry/action-types/test-run/
-    note: "A test run executes with the caller's permissions and fires external calls; a revert expires after the next edit: rule 9"
+    note: "A test run executes with the caller's permissions and fires external calls; a revert expires after the next edit: rules 9 and 10"
 ---
 When each property has its own write operation, the consumer sees a long list of `Set` operations, one business task needs several submissions, and the audit trail divides into records that no longer say what happened. The operation also leaves validation, side effects, conflicts and undo undefined, so each caller invents them.
 

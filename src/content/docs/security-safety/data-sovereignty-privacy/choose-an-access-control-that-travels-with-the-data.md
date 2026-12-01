@@ -7,7 +7,7 @@ type: guideline
 roles: [implementer, reviewer, planner]
 stage: [plan, build, verify, operate]
 status: draft
-version: 2.0.0
+version: 2.0.1
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-06-01
@@ -16,13 +16,13 @@ superseded_by: null
 sources:
   - title: Palantir Foundry — Access control propagation
     url: https://www.palantir.com/docs/foundry/security/access-control-propagation/
-    note: Mandatory controls propagate through derivation while row and column filters do not, and filtered rows become ordinary data (rules 1-3)
+    note: Mandatory controls propagate through derivation while row and column filters do not (rules 1 and 2)
   - title: Palantir Foundry — Security glossary
     url: https://www.palantir.com/docs/foundry/security/security-glossary/
-    note: Mandatory versus discretionary controls, tags do not imply security, and the expand-access definition (rules 4 and 5)
+    note: Mandatory versus discretionary controls, tags do not imply security, and the expand-access definition (rules 3 and 4)
   - title: Palantir Foundry — Restricted views
     url: https://www.palantir.com/docs/foundry/security/restricted-views/
-    note: A read filter that does not extend to functions, actions, API responses, writeback or exports, and policies keyed on identifiers (rules 2 and 6)
+    note: A read filter that does not extend to functions, actions, API responses, writeback or exports, and policies keyed on identifiers (rules 2 and 5)
 ---
 
 Access is modelled with whichever mechanism is at hand. A row filter protects a read, then the rows are copied into an export with no label and the protection is gone. Tags are used as if they were security. A discretionary grant is assumed to restrict, but it only adds. Nobody reviews the moments when the audience expands.
@@ -48,11 +48,10 @@ The deciding question is not which mechanism is convenient. It is whether the pr
 ## Procedure
 
 1. Classify the control you are about to use as mandatory (all-or-nothing, carried through derivation) or discretionary (additive, applied to a read).
-2. If the data will be copied, derived or exported, choose a mandatory control, or re-apply the policy at every downstream surface.
-3. Check what a filtered read leaves behind: the rows you received are ordinary data with no label.
-4. Name the change as an expansion of access if the audience can grow, and route it through review.
-5. Reference identities by stable identifier in policies, never by display name.
-6. Combine the two families so a discretionary grant cannot exceed the mandatory boundary.
+2. If the data will be copied, derived or exported, choose a mandatory control. Read-time limits are [BP-0120](/security-safety/least-privilege-secrets/make-every-declared-control-fail-closed/)'s subject, not this page's.
+3. Name the change as an expansion of access if the audience can grow, and route it through review.
+4. Reference identities by stable identifier in policies, never by display name.
+5. Combine the two families so a discretionary grant cannot exceed the mandatory boundary.
 
 ## Examples
 
@@ -72,6 +71,7 @@ A restricted view filters rows for a salesperson. A report exports the view and 
 
 - [ ] Each control is classified as mandatory or discretionary
 - [ ] A control that travels is used wherever data is copied or exported
+- [ ] No tag, label or name is used as an access control
 - [ ] Expansions of access are reviewed as security events
 - [ ] Policies reference stable identifiers
 - [ ] Discretionary grants sit inside the mandatory boundary
