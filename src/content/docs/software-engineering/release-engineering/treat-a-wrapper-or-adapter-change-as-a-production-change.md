@@ -7,7 +7,7 @@ type: guideline
 roles: [implementer, reviewer]
 stage: [verify, operate]
 status: draft
-version: 1.0.1
+version: 1.0.2
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-06-01
@@ -67,6 +67,7 @@ A time-series model is moved to distributed inference for speed. Predictions col
 - Testing the wrapper against a toy input.
 - Re-solving the environment at inference time.
 - Partitioning a model whose prediction depends on row context.
+- Letting non-engineers edit prompts through a product interface outside review, because the prompt is production inference behaviour.
 
 ## Checklist
 

@@ -7,7 +7,7 @@ type: guideline
 roles: [orchestrator, implementer, any]
 stage: [plan, build, operate]
 status: draft
-version: 1.2.0
+version: 1.3.0
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-05-30
@@ -34,15 +34,17 @@ sources:
 5. **MUST** make every control fail closed: express access as a positive grant, deny when a control value is absent or empty, and test each control with a scoped credential that lacks the attribute.
 6. **MUST** gate an elevated capability at publish, execute and install, and re-check it at runtime; and **MUST NOT** let one identity's credential carry another user's request.
 7. **MUST** act on behalf of a user with that user's own permissions (delegated OAuth with minimum scopes), never with a shared high-privilege service identity.
-8. **MUST** use short-lived credentials that expire with the task or session, and revoke them when the task ends.
-9. **MUST NOT** give agents standing production admin rights. Use just-in-time elevation with approval for the specific action, and drop it afterwards.
+8. **MUST** assume a delegated role whose permissions replace the caller's rather than add to them, so no ambient authority survives the delegation.
+9. **MUST** record the initiating identity and the authorizing identity separately in the audit record.
+10. **MUST** use short-lived credentials that expire with the task or session, and revoke them when the task ends.
+11. **MUST NOT** give agents standing production admin rights. Use just-in-time elevation with approval for the specific action, and drop it afterwards.
 
 ### Execution and approval
 
-10. **MUST** run agents that execute code or commands in a sandbox: limited filesystem paths, no network or an egress allow-list, no access to credential stores or other users' data.
-11. **MUST** require human approval for high-impact actions — deleting data, changing access, sending external messages, spending money, deploying to production — enforced by the harness or the downstream system, not by instructions alone ([BP-0021](/agent-engineering/tool-use/use-hooks-for-deterministic-control/)).
-12. **SHOULD** rate-limit and cap agent actions (number of changes, spend, messages) so a malfunction or injection has bounded impact.
-13. **SHOULD** log every privileged action with agent identity, user on whose behalf, approval, and outcome, and review access regularly.
+12. **MUST** run agents that execute code or commands in a sandbox: limited filesystem paths, no network or an egress allow-list, no access to credential stores or other users' data.
+13. **MUST** require human approval for high-impact actions — deleting data, changing access, sending external messages, spending money, deploying to production — enforced by the harness or the downstream system, not by instructions alone ([BP-0021](/agent-engineering/tool-use/use-hooks-for-deterministic-control/)).
+14. **SHOULD** rate-limit and cap agent actions (number of changes, spend, messages) so a malfunction or injection has bounded impact.
+15. **SHOULD** log every privileged action with agent identity, user on whose behalf, approval, and outcome, and review access regularly.
 
 ## When to apply
 
@@ -71,4 +73,5 @@ Every agent with tools, credentials or the ability to act. The usual root causes
 - [ ] On-behalf-of with user's rights; no shared admin
 - [ ] Short-lived credentials; JIT elevation with approval
 - [ ] Sandboxed execution; high-impact actions approved; actions capped and logged
+- [ ] Delegation replaces authority, and both identities are recorded
 

@@ -7,7 +7,7 @@ type: guideline
 roles: [implementer, reviewer, planner]
 stage: [plan, verify, operate]
 status: draft
-version: 3.0.0
+version: 3.1.0
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-06-01
@@ -34,6 +34,8 @@ Make an access change something you exercise before you ship it.
 1. **MUST** simulate the blast radius before applying or removing a control that propagates, and name the consumers it will reach.
 2. **MUST** test each access decision with an emulated reduced identity, not by reasoning from the policy.
 3. **MUST** decide discoverability separately from data access, because metadata and the existence of a resource can remain visible when the data itself is not.
+4. **MUST** prove the control ran, not that the call succeeded: an unsupported surface can return a successful response that no policy evaluated.
+5. **MUST** test the coercion and type behaviour the control depends on, because a predicate that silently becomes null can fail the filter open.
 
 ## When to apply
 
@@ -68,3 +70,5 @@ A policy is reviewed on paper and looks correct. An emulated session with only t
 - [ ] Blast radius is simulated and recorded
 - [ ] Decisions are tested with an emulated reduced identity
 - [ ] Discoverability is decided separately from access
+- [ ] A test proves the control ran, not only that the call succeeded
+- [ ] Coercion and type behaviour are tested for fail-open predicates

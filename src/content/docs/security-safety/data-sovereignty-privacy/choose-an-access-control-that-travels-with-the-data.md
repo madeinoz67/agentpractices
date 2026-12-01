@@ -7,7 +7,7 @@ type: guideline
 roles: [implementer, reviewer, planner]
 stage: [plan, build, verify, operate]
 status: draft
-version: 2.0.1
+version: 3.0.0
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-06-01
@@ -33,10 +33,12 @@ The deciding question is not which mechanism is convenient. It is whether the pr
 
 1. **MUST** classify each control as mandatory (all-or-nothing, and carried through derivation) or discretionary (additive, and applied to a read), and choose by whether the protection must travel with the data.
 2. **MUST** use a mandatory control where data is copied, derived, exported or handed to another system.
-3. **MUST NOT** use a tag, label or name as an access control; a tag does not add or imply security.
+3. **MUST** treat a tag as a selector, never as the enforcement mechanism: enforcement is a policy that evaluates independently of who applied the tag, and a tag may drive a provisioning grant only when a separately administered policy makes that grant and the grant is logged.
 4. **MUST** review any change that expands access — removing a marking, adding an organization, widening a policy — as a security event, not as a routine edit.
 5. **MUST** reference users, groups and organizations by stable identifier, not by name, in a policy.
-6. **SHOULD** combine mandatory and discretionary controls so that a discretionary grant cannot exceed the mandatory boundary.
+6. **MUST** start from no access and grant explicitly, so that every permission is a recorded decision rather than a default.
+7. **MUST** place a restriction above the object's owner, because a control the owner can remove is discretionary by construction.
+8. **SHOULD** combine mandatory and discretionary controls so that a discretionary grant cannot exceed the mandatory boundary.
 
 ## When to apply
 
@@ -71,7 +73,9 @@ A restricted view filters rows for a salesperson. A report exports the view and 
 
 - [ ] Each control is classified as mandatory or discretionary
 - [ ] A control that travels is used wherever data is copied or exported
-- [ ] No tag, label or name is used as an access control
+- [ ] A tag selects; a policy enforces
 - [ ] Expansions of access are reviewed as security events
 - [ ] Policies reference stable identifiers
+- [ ] Access starts from nothing and is granted explicitly
+- [ ] A restriction sits above the object's owner
 - [ ] Discretionary grants sit inside the mandatory boundary

@@ -7,7 +7,7 @@ type: guideline
 roles: [implementer, reviewer]
 stage: [build, verify, operate]
 status: draft
-version: 1.0.1
+version: 2.0.0
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-06-01
@@ -31,11 +31,12 @@ Separate access to the wrapper from access to the service, and treat everything 
 
 ## Rules
 
-1. **MUST NOT** let access to a wrapper confer access to a third-party service; **MUST** authorize the caller against the upstream system.
+1. **MUST NOT** let access to a wrapper confer a third party's entitlement: when the wrapper fronts another service, authorize the caller against that service. Where the model artefact is itself the governed resource, a grant on that artefact is the correct control, not a bypass.
 2. **MUST** deny egress by default and name each allowed destination in a policy.
-3. **MUST** separate non-secret connection configuration from credentials, and treat the configuration as readable.
-4. **MUST** scope evaluation and write-back to the same trust boundary as the code that produces them.
-5. **MUST** validate model input as untrusted data, including any text field forwarded to an upstream model.
+3. **MUST** combine egress control with data authorization, because network controls alone do not stop an authorized principal from exporting what it may read.
+4. **MUST** separate non-secret connection configuration from credentials, and treat the configuration as readable.
+5. **MUST** scope evaluation and write-back to the same trust boundary as the code that produces them.
+6. **MUST** validate model input as untrusted data, including any text field forwarded to an upstream model.
 
 ## When to apply
 
