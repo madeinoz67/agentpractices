@@ -12,9 +12,9 @@ describe('repo taxonomy', () => {
   test('has no errors', () => {
     expect(validateTaxonomy(t).filter((i) => i.level === 'error')).toEqual([]);
   });
-  test('has 7 top concepts and 36 narrower', () => {
+  test('has 7 top concepts and 37 narrower', () => {
     expect(t.concepts.filter((x) => !x.broader).length).toBe(7);
-    expect(t.concepts.filter((x) => x.broader).length).toBe(36);
+    expect(t.concepts.filter((x) => x.broader).length).toBe(37);
   });
   test('pathOf returns labels root-first', () => {
     expect(pathOf(t, 'D.SWE.CLI').map((x) => x.label)).toEqual(['Software Engineering', 'CLI Design']);
@@ -52,7 +52,13 @@ describe('dirOf', () => {
 test('D.DOC.HUM sits under Documentation & Writing', () => {
   const tx = loadTaxonomy('taxonomy');
   expect(pathOf(tx, 'D.DOC.HUM').map((x) => x.label)).toEqual(['Documentation & Writing', 'Human-Readable Docs']);
-  expect(tx.version).toBe('0.10.0');
+  expect(tx.version).toBe('0.11.0');
+});
+
+test('D.SWE.APP sits under Software Engineering', () => {
+  const tx = loadTaxonomy('taxonomy');
+  expect(pathOf(tx, 'D.SWE.APP').map((x) => x.label)).toEqual(['Software Engineering', 'Application Design']);
+  expect(dirOf(tx, 'D.SWE.APP')).toBe('software-engineering/application-design');
 });
 
 test('D.KNO.KG sits under Knowledge Modelling', () => {
