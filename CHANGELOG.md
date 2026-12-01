@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- BP-0040 1.2.0: R4 add the rule that a record survives its own revert, and that automated activity is labelled (#149).
+- BP-0038 1.1.0: R4 add the rule that a mock or dry run is not production evidence (#149).
+- BP-0002 1.1.0: R8 add the rule that a plan gate applies to structural or irreversible work (#149).
+- BP-0060 1.1.0: R7 add the rule that a retired artefact is archived, not deleted (#149).
+- BP-0051 1.1.0: R5 add the rule that freshness and unavailable state are shown where consumers read the artefact (#149).
 - BP-0133 Answer impact from lineage, and roll back rather than patch (D.OPS.OBS, draft) (#147).
 - BP-0132 Gate production data on health checks before it reaches consumers (D.OPS.OBS, draft) (#146).
 - BP-0131 Make every pipeline safe to rerun (D.SWE.REL, draft) (#145).

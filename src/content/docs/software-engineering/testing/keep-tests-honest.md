@@ -7,10 +7,10 @@ type: guideline
 roles: [implementer, reviewer, any]
 stage: [build, verify]
 status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-05-27
+version: 1.1.0
+updated: 2026-11-30
+reviewed: 2026-11-30
+review_by: 2027-05-30
 related: [BP-0037, BP-0036, BP-0006]
 sources:
   - title: "Anthropic — Claude Code best practices"
@@ -22,11 +22,12 @@ sources:
 1. **MUST NOT** delete, skip, disable, or mark as expected-to-fail a test to make a change pass.
 2. **MUST NOT** loosen an assertion (wider tolerance, weaker matcher, removed field check), lower a coverage, lint or type-check threshold, or add ignore rules to make a change pass.
 3. **MUST NOT** replace the code under test with a mock, stub or hard-coded value, or special-case test inputs in production code.
-4. **MUST** treat a failing test as evidence about the code first. Find the cause before changing anything ([BP-0002](/agent-engineering/workflow/plan-execute-verify/)).
-5. **MUST**, when a test is genuinely wrong (the requirement changed, or the test asserts the wrong thing), say so, explain why, and get the owner's approval before changing it; record the reason in the commit message.
-6. **MUST** report pre-existing failures and flaky tests by name instead of hiding them, and never claim "all tests pass" when some were skipped or failed.
-7. **SHOULD** make test integrity checkable: CI fails on newly skipped tests and on lowered thresholds; reviewers check test diffs first ([BP-0036](/software-engineering/version-control-review/review-agent-written-changes/)).
-8. **SHOULD** quarantine a confirmed flaky test with an issue link and an owner, not silently retry until it passes.
+4. **MUST NOT** count a mock, stub or dry run as evidence of production behaviour: it validates shape and flow, not permissions, real results or runtime behaviour, which are tested in the environment that will run them.
+5. **MUST** treat a failing test as evidence about the code first. Find the cause before changing anything ([BP-0002](/agent-engineering/workflow/plan-execute-verify/)).
+6. **MUST**, when a test is genuinely wrong (the requirement changed, or the test asserts the wrong thing), say so, explain why, and get the owner's approval before changing it; record the reason in the commit message.
+7. **MUST** report pre-existing failures and flaky tests by name instead of hiding them, and never claim "all tests pass" when some were skipped or failed.
+8. **SHOULD** make test integrity checkable: CI fails on newly skipped tests and on lowered thresholds; reviewers check test diffs first ([BP-0036](/software-engineering/version-control-review/review-agent-written-changes/)).
+9. **SHOULD** quarantine a confirmed flaky test with an issue link and an owner, not silently retry until it passes.
 
 ## When to apply
 

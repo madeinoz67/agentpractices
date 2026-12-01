@@ -7,10 +7,10 @@ type: guideline
 roles: [orchestrator, implementer]
 stage: [plan, operate]
 status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-05-27
+version: 1.1.0
+updated: 2026-11-30
+reviewed: 2026-11-30
+review_by: 2027-05-30
 related: [BP-0032, BP-0021, BP-0040, BP-0053, BP-0012, BP-0013, BP-0031, BP-0046, BP-0059]
 sources:
   - title: "CISA — #StopRansomware Guide"
@@ -49,20 +49,21 @@ Agents add two things to ordinary backup practice. They hold state that is easy 
 4. **MUST** separate environments: agents work against development or staging data by default; production access is separate, explicit, least-privilege and logged ([BP-0032](/security-safety/least-privilege-secrets/give-agents-least-privilege/)).
 5. **MUST** checkpoint before destructive or bulk operations: commit or branch, take a database or volume snapshot, export the records about to change. The agent checks the checkpoint exists before proceeding.
 6. **MUST** block or gate destructive commands in configuration, not only in instructions: deny rules, hooks and approvals for deletes, drops, truncates, force pushes and bulk updates ([BP-0021](/agent-engineering/tool-use/use-hooks-for-deterministic-control/)). Prefer soft delete (move to a holding area, trash, a `_to_delete/` folder) over permanent deletion.
-7. **MUST** protect version control: branch protection on main, no force push, required review, so an agent cannot rewrite shared history.
+7. **MUST** archive a retired artefact instead of hard-deleting it where it is the record of past decisions, and **MUST NOT** delete an artefact that a release or a consumer still references.
+8. **MUST** protect version control: branch protection on main, no force push, required review, so an agent cannot rewrite shared history.
 
 ### Prove you can restore
 
-8. **MUST** test restores on a schedule (for example monthly for critical data, quarterly otherwise) and after any change to storage, credentials or the backup tool: restore to a separate location, check integrity and content, and record the time taken against the recovery time objective.
-9. **SHOULD** check backup integrity routinely (repository checks, reading a sample of the data back), and alert when a backup job fails or has not run.
-10. **MUST** exercise the agent scenarios, not only hardware loss: "an agent deleted production data", "an agent corrupted memory or the knowledge graph", "an agent's credentials were stolen".
-11. **SHOULD** keep agent memory and knowledge graphs versioned so they can be restored to a point before bad data entered, and use provenance to find what else it touched ([BP-0053](/multi-agent-systems/coordination-handoff/prevent-error-amplification/)).
+9. **MUST** test restores on a schedule (for example monthly for critical data, quarterly otherwise) and after any change to storage, credentials or the backup tool: restore to a separate location, check integrity and content, and record the time taken against the recovery time objective.
+10. **SHOULD** check backup integrity routinely (repository checks, reading a sample of the data back), and alert when a backup job fails or has not run.
+11. **MUST** exercise the agent scenarios, not only hardware loss: "an agent deleted production data", "an agent corrupted memory or the knowledge graph", "an agent's credentials were stolen".
+12. **SHOULD** keep agent memory and knowledge graphs versioned so they can be restored to a point before bad data entered, and use provenance to find what else it touched ([BP-0053](/multi-agent-systems/coordination-handoff/prevent-error-amplification/)).
 
 ### Recover safely
 
-12. **MUST** keep a recovery runbook written for people, stored where it survives the outage, with owners and contacts.
-13. **MUST** have a person approve restores to production. An agent may prepare and run steps, but its claims about what can or cannot be recovered are checked, not trusted ([BP-0059](/agent-engineering/workflow/validate-with-proof-not-claims/)).
-14. **SHOULD** after recovery, record what happened, which controls failed, and turn the gap into a check, a deny rule or a test ([BP-0040](/operations/observability/keep-an-audit-trail/)).
+13. **MUST** keep a recovery runbook written for people, stored where it survives the outage, with owners and contacts.
+14. **MUST** have a person approve restores to production. An agent may prepare and run steps, but its claims about what can or cannot be recovered are checked, not trusted ([BP-0059](/agent-engineering/workflow/validate-with-proof-not-claims/)).
+15. **SHOULD** after recovery, record what happened, which controls failed, and turn the gap into a check, a deny rule or a test ([BP-0040](/operations/observability/keep-an-audit-trail/)).
 
 ## When to apply
 
