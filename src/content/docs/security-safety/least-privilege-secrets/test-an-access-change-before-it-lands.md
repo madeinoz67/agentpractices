@@ -7,9 +7,9 @@ type: guideline
 roles: [implementer, reviewer, planner]
 stage: [plan, verify, operate]
 status: draft
-version: 1.0.0
-updated: 2026-12-01
-reviewed: 2026-12-01
+version: 2.0.0
+updated: 2026-11-30
+reviewed: 2026-11-30
 review_by: 2027-06-01
 related: [BP-0120, BP-0032, BP-0040]
 superseded_by: null
@@ -40,9 +40,8 @@ The rules below make an access change something you exercise before you ship it.
 1. **MUST** simulate the blast radius before applying or removing a control that propagates, and name the consumers it will reach.
 2. **MUST** test each access decision with an emulated reduced identity, not by reasoning from the policy.
 3. **MUST** decide discoverability separately from data access, because metadata and the existence of a resource can remain visible when the data itself is not.
-4. **MUST** express access rules as allow rules only, and **MUST NOT** express them as a negation over a membership or attribute.
-5. **MUST** log every search and export of the audit record, so that use of the audit data is itself auditable.
-6. **SHOULD** keep audit categories at the level of intent rather than product or event name, so an analyst can search behaviour without knowing the system's architecture.
+4. **MUST** log every search and export of the audit record, so that use of the audit data is itself auditable.
+5. **SHOULD** keep audit categories at the level of intent rather than product or event name, so an analyst can search behaviour without knowing the system's architecture.
 
 ## When to apply
 
@@ -71,7 +70,7 @@ A policy is reviewed on paper and looks correct. An emulated session with only t
 - Reasoning about the policy instead of running it.
 - Applying a propagating control without a blast-radius check.
 - Treating metadata visibility as covered by data access.
-- A negation over a group or attribute.
+- A negation over a group or attribute ([BP-0120](/security-safety/least-privilege-secrets/make-every-declared-control-fail-closed/)).
 - Audit searches that leave no trace.
 
 ## Checklist
@@ -79,5 +78,4 @@ A policy is reviewed on paper and looks correct. An emulated session with only t
 - [ ] Blast radius is simulated and recorded
 - [ ] Decisions are tested with an emulated reduced identity
 - [ ] Discoverability is decided separately from access
-- [ ] Rules are allow-only
 - [ ] Audit-record searches and exports are logged

@@ -7,9 +7,9 @@ type: guideline
 roles: [implementer, planner]
 stage: [build, operate]
 status: draft
-version: 1.0.0
-updated: 2026-12-01
-reviewed: 2026-12-01
+version: 2.0.0
+updated: 2026-11-30
+reviewed: 2026-11-30
 review_by: 2027-06-01
 related: [BP-0062, BP-0019, BP-0032, BP-0111]
 superseded_by: null
@@ -33,7 +33,7 @@ The rules below scope the agent the way a good API scopes a caller: the smallest
 3. **MUST** describe each shared state item in prose, knowing that the description becomes prompt context.
 4. **MUST** pin the agent configuration to a published version, and show its reasoning to the operator where the decision matters.
 5. **MUST** provide a deterministic path for each step whose output is uncertain, so the user is never left with no way forward.
-6. **MUST** start from the narrowest context that works, and widen it only with evidence.
+6. **MUST** add one state item at a time, and add the next only when a recorded failure shows the agent needed it.
 7. **MUST** publish tool or retrieval results to shared state, so another component can render and cite them.
 
 ## When to apply
@@ -72,4 +72,5 @@ Each readable variable carries a description such as the order currently open in
 - [ ] Every state item has a description written as prompt text
 - [ ] The configuration is pinned to a published version
 - [ ] Every uncertain step has a deterministic path
-- [ ] Context starts narrow and widens with evidence
+- [ ] State items are added one at a time, on recorded evidence
+- [ ] Tool or retrieval results are published to shared state

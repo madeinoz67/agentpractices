@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- BP-0133 2.0.0: remove the staleness rule duplicated by BP-0051 R5 (#159).
+- BP-0135 2.0.0: remove the allow-only rule duplicated by BP-0120 R1 (#159).
+- BP-0134 2.0.0: narrow rule 2 and remove rule 3, both duplicated by BP-0120 R4 (#159).
+- BP-0136 2.0.0: remove the reviewer-authority rule duplicated by BP-0069 R14 (#159).
+- BP-0116 1.0.1: cross-reference BP-0031 on the versioned-copy rule (#159).
+- BP-0115 1.1.0: split rule 9 into a dry-run and undo rule and a limits rule (#159).
+- BP-0113 1.1.0: split rule 6 into a status rule and a deprecation-metadata rule (#159).
+- BP-0119 1.1.0: split rule 1 into a branch rule and a protected-resource rule (#159).
+- BP-0122 1.1.0: split rule 6, add two checklist items (#159).
+- BP-0124 2.0.0: rewrite rule 6 as a checkable rule, add the missing checklist item (#159).
+- BP-0125 1.0.1: add the checklist item for rule 7 (#159).
+- BP-0126 1.0.1: add the checklist item for rule 7 (#159).
+- BP-0112 1.0.1: say that rule 8 is derived (#159).
+- BP-0132 1.0.1: say that rule 4 is derived (#159).
 - BP-0069 1.1.0: R9 add the rule that an approval is bound to the action and purpose shown (#157).
 - BP-0024 1.2.0: R6 add the access-model term distinctions (#157).
 - BP-0040 1.3.0: R5 add audit-of-audit, intent-level categories and assigned review (#157).

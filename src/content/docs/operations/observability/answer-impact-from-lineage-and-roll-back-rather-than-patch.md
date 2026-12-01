@@ -7,9 +7,9 @@ type: guideline
 roles: [planner, reviewer, implementer]
 stage: [plan, verify, operate]
 status: draft
-version: 1.0.0
-updated: 2026-12-01
-reviewed: 2026-12-01
+version: 2.0.0
+updated: 2026-11-30
+reviewed: 2026-11-30
 review_by: 2027-06-01
 related: [BP-0051, BP-0119, BP-0040, BP-0060]
 superseded_by: null
@@ -36,7 +36,6 @@ The rules below make impact answerable before the change, and make recovery a ma
 3. **MUST** roll a bad build back to a known transaction instead of patching data in place.
 4. **MUST** preserve incrementality through a rollback, or force a deliberate snapshot when there is no earlier transaction.
 5. **MUST NOT** leave a partial rollback; complete the intended rollback, or complete the snapshot first and then roll back.
-6. **SHOULD** surface staleness on the artefact itself, not only in a monitoring console.
 
 ## When to apply
 
@@ -65,7 +64,7 @@ A bad transform writes wrong rows. The dataset is rolled back to the transaction
 - Changing a schema and finding the consumers afterwards.
 - Editing rows in place to fix a bad build.
 - A rollback that leaves the dataset half-restored.
-- Staleness visible only in a monitoring console.
+- Staleness visible only in a monitoring console ([BP-0051](/operations/observability/observe-agent-workflows/)).
 - A consumer nobody can name.
 
 ## Checklist
@@ -75,4 +74,3 @@ A bad transform writes wrong rows. The dataset is rolled back to the transaction
 - [ ] Bad builds are rolled back, not patched
 - [ ] Incrementality survives the rollback
 - [ ] No partial rollback is left
-- [ ] Staleness is visible on the artefact

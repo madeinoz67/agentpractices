@@ -7,9 +7,9 @@ type: guideline
 roles: [reviewer, implementer, orchestrator]
 stage: [verify, operate]
 status: draft
-version: 1.0.0
-updated: 2026-12-01
-reviewed: 2026-12-01
+version: 1.0.1
+updated: 2026-11-30
+reviewed: 2026-11-30
 review_by: 2027-06-01
 related: [BP-0078, BP-0072, BP-0036, BP-0035]
 superseded_by: null
@@ -83,3 +83,4 @@ A widget set publishes version five. Host applications still run version four un
 - [ ] The author override is personal, not shared
 - [ ] Rollback creates a new version rather than rewriting history
 - [ ] The artefact and its dependencies are separated and the install path is tested
+- [ ] A bad publish is recoverable without a rebuild, and the publisher is recorded

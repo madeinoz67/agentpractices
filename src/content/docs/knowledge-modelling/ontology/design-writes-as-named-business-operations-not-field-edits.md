@@ -7,7 +7,7 @@ type: guideline
 roles: [planner, implementer]
 stage: [plan, build, operate]
 status: draft
-version: 1.0.0
+version: 1.1.0
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-05-30
@@ -44,7 +44,8 @@ An operation is the unit a person or an agent actually chooses. The rules below 
 6. **MUST** declare the operation's side effects and their order relative to the commit; a required external call that runs before commit and fails must leave nothing changed.
 7. **MUST** apply the operation's changes atomically within the store, and **MUST** state what that atomicity excludes: notifications, webhooks and calls the handler makes are not covered.
 8. **MUST** reject a write that conflicts with a concurrent change rather than overwriting it, and **MUST** retry only operations that are safe to repeat.
-9. **MUST** provide a dry run and an undo, and **MUST** document their limits: a dry run may execute real external calls, and undo expires once the record is edited again.
+9. **MUST** provide a dry run and an undo.
+10. **MUST** document the limits of both: a dry run may execute real external calls, and undo expires once the record is edited again.
 
 ## When to apply
 
