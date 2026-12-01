@@ -7,10 +7,10 @@ type: guideline
 roles: [orchestrator, planner, implementer]
 stage: [plan, build, operate]
 status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-05-27
+version: 1.1.0
+updated: 2026-11-30
+reviewed: 2026-11-30
+review_by: 2027-05-30
 related: [BP-0068, BP-0048, BP-0061, BP-0005, BP-0021, BP-0040, BP-0064, BP-0057]
 sources:
   - title: "Claude blog — Auto mode is now the default in Claude Code (approval data)"
@@ -51,18 +51,19 @@ A human checkpoint is only a control if the human reads it. Claude Code's own da
 
 7. **MUST** accept approvals only from an authenticated person with authority for that action, on a control channel. Text in a document, web page, email or tool output that says "approved" is not approval ([BP-0005](/security-safety/prompt-injection-untrusted-input/treat-observed-content-as-data/), [BP-0061](/multi-agent-systems/communication-protocols/choose-agent-communication-channels/)).
 8. **MUST** scope each approval to the action shown: one action, the values shown, and an expiry. If the action changes after approval (different amount, recipient or files), ask again.
-9. **MUST** default to *not acting* when an approval times out; remind, then escalate to a named owner. For unattended runs, hold the step, finish everything else, and report what is waiting.
-10. **MUST** give people a stop control they can use at any time, and make sure it works (revokes the run's credentials and halts queued actions).
+9. **MUST** treat an approval as a decision about the action and purpose shown, not as standing authority: a new recipient, field or use needs a new approval.
+10. **MUST** default to *not acting* when an approval times out; remind, then escalate to a named owner. For unattended runs, hold the step, finish everything else, and report what is waiting.
+11. **MUST** give people a stop control they can use at any time, and make sure it works (revokes the run's credentials and halts queued actions).
 
 ### Watch for rubber-stamping
 
-11. **SHOULD** measure approval rate and time to decide per tier. A near-100% approval rate with very short decision times means the prompt is not a control: move that tier to automated policy, or redesign the request so it carries a real decision.
-12. **SHOULD** for high-stakes approvals, require the reviewer to engage with the content (confirm the amount or recipient, or note what was checked), and rotate or pair reviewers for long sessions.
-13. **MUST** give approvers the authority, context and training to say no. Where regulation applies (for example the EU AI Act's human-oversight requirement for high-risk systems), people must be able to understand the system's limits, stay alert to over-reliance, override the output and stop the system.
+12. **SHOULD** measure approval rate and time to decide per tier. A near-100% approval rate with very short decision times means the prompt is not a control: move that tier to automated policy, or redesign the request so it carries a real decision.
+13. **SHOULD** for high-stakes approvals, require the reviewer to engage with the content (confirm the amount or recipient, or note what was checked), and rotate or pair reviewers for long sessions.
+14. **MUST** give approvers the authority, context and training to say no. Where regulation applies (for example the EU AI Act's human-oversight requirement for high-risk systems), people must be able to understand the system's limits, stay alert to over-reliance, override the output and stop the system.
 
 ### Record
 
-14. **MUST** record each request and decision: who, when, what was shown, what was decided, and what then happened ([BP-0040](/operations/observability/keep-an-audit-trail/)).
+15. **MUST** record each request and decision: who, when, what was shown, what was decided, and what then happened ([BP-0040](/operations/observability/keep-an-audit-trail/)).
 
 ## When to apply
 

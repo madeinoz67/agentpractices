@@ -7,7 +7,7 @@ type: guideline
 roles: [orchestrator, implementer, reviewer]
 stage: [build, operate]
 status: draft
-version: 1.2.0
+version: 1.3.0
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-05-30
@@ -26,12 +26,13 @@ sources:
 2. **MUST** include in each record: time, agent identity and version, the user or principal it acted for, the action and target, the input that matters (redacted), the approval (who, when) where one was required, the outcome, and the run ID ([BP-0039](/operations/observability/trace-agent-runs/)).
 3. **MUST** record the version of the definition that produced the effect (prompt, tool or action definition) and the identity of any later reversal, so the record shows what was done and what undid it.
 4. **MUST** keep the audit record after the change it records is reverted or deleted, and **MUST** label automated activity as automated, never as content a person wrote.
-5. **MUST** make the audit log append-only and tamper-evident (write-once storage, hash-chained records, or a separate system the agent cannot write to except by appending).
-6. **MUST NOT** let the agent being audited read, alter or delete its own audit records.
-7. **MUST** keep audit records separate from debug logs and traces, with their own access control and a retention period that matches the records or systems the actions changed.
-8. **SHOULD** emit audit records from the enforcement point (the harness, hook, MCP server or downstream system), not from the agent's own narration of what it did.
-9. **SHOULD** review audit records regularly for unexpected actions, denied attempts and approvals granted without review.
-10. **MAY** represent records with a provenance vocabulary (PROV-O: agent, activity, entity, `wasAssociatedWith`, `used`) for interchange.
+5. **MUST** log every search and export of the audit record, keep categories at the level of intent rather than product or event name, and assign who reviews which events, how often, and what happens on a finding, because records alone do not create accountability.
+6. **MUST** make the audit log append-only and tamper-evident (write-once storage, hash-chained records, or a separate system the agent cannot write to except by appending).
+7. **MUST NOT** let the agent being audited read, alter or delete its own audit records.
+8. **MUST** keep audit records separate from debug logs and traces, with their own access control and a retention period that matches the records or systems the actions changed.
+9. **SHOULD** emit audit records from the enforcement point (the harness, hook, MCP server or downstream system), not from the agent's own narration of what it did.
+10. **SHOULD** review audit records regularly for unexpected actions, denied attempts and approvals granted without review.
+11. **MAY** represent records with a provenance vocabulary (PROV-O: agent, activity, entity, `wasAssociatedWith`, `used`) for interchange.
 
 ## When to apply
 
