@@ -22,9 +22,17 @@ const domainGroups = tops
       .map((sub) => ({ label: sub.label, items: [{ autogenerate: { directory: dirOf(t, sub.id) } }] })),
   }));
 
+// A practice that moves keeps its old URL reachable. Add an entry whenever a page changes folder,
+// and point it at the new path without a trailing slash.
+const redirects = {
+  '/software-engineering/ui-design-systems/build-the-decision-not-the-dashboard':
+    '/software-engineering/application-design/build-the-decision-not-the-dashboard',
+};
+
 export default defineConfig({
   site: BASE_URL,
   base: new URL(BASE_URL).pathname,
+  redirects,
   markdown: { rehypePlugins: [rehypeRfc2119] },
   integrations: [
     starlight({
