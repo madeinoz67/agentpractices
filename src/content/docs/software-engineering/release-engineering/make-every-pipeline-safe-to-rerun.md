@@ -7,9 +7,9 @@ type: guideline
 roles: [implementer, orchestrator]
 stage: [build, operate]
 status: draft
-version: 1.0.0
-updated: 2026-12-01
-reviewed: 2026-12-01
+version: 1.0.1
+updated: 2026-11-30
+reviewed: 2026-11-30
 review_by: 2027-06-01
 related: [BP-0072, BP-0051, BP-0103, BP-0041]
 superseded_by: null
@@ -27,7 +27,7 @@ sources:
 
 A pipeline that cannot be rerun safely turns a transient failure into a data incident. Two schedules write the same dataset. A schedule builds datasets it does not own. A full build runs where a connecting build would do. Retries are unbounded or absent. The result is duplicated output, partial state and no authoritative version.
 
-The rules below make ownership explicit, make a rerun mean the same thing as the first run, and bound the retries so a failure surfaces instead of hiding.
+Make ownership explicit, make a rerun mean the same thing as the first run, and bound the retries so a failure surfaces instead of hiding.
 
 ## Rules
 

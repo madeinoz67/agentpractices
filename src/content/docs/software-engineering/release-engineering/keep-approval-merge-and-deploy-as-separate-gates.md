@@ -7,7 +7,7 @@ type: guideline
 roles: [reviewer, implementer, orchestrator]
 stage: [verify, operate]
 status: draft
-version: 1.0.1
+version: 1.0.2
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-06-01
@@ -33,7 +33,7 @@ sources:
 
 Approval is often treated as release. A reviewer approves, the change merges, and everyone assumes it is live, while the deploy waits on another branch, another permission or another step. Consumers drift when a publish upgrades some and not others, and a bad release cannot be undone without a rebuild.
 
-The rules below keep three distinct acts distinct: review, merge, deploy. Each has an authority, a record, and a failure mode of its own.
+Keep three distinct acts distinct: review, merge, deploy. Each has an authority, a record, and a failure mode of its own.
 
 ## Rules
 

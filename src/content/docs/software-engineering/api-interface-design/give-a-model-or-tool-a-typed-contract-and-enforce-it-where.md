@@ -7,9 +7,9 @@ type: guideline
 roles: [implementer, reviewer]
 stage: [build, verify, operate]
 status: draft
-version: 1.0.0
-updated: 2026-12-01
-reviewed: 2026-12-01
+version: 1.0.1
+updated: 2026-11-30
+reviewed: 2026-11-30
 review_by: 2027-06-01
 related: [BP-0111, BP-0071, BP-0059, BP-0031]
 superseded_by: null
@@ -30,7 +30,7 @@ sources:
 
 A model or tool is wrapped in a schema that nobody enforces. Parameter types look checked because the interactive path throws on a bad argument, while the batch path silently accepts missing columns and wrong types. Collections degrade to any, the output field is guessed by name, and the consumer has no machine-readable contract to read.
 
-The rules below make the contract real on every path, and make an ambiguous result an error rather than a guess.
+Make the contract real on every path, and make an ambiguous result an error rather than a guess.
 
 ## Rules
 

@@ -7,7 +7,7 @@ type: guideline
 roles: [implementer, planner]
 stage: [build, operate]
 status: draft
-version: 2.0.0
+version: 2.0.1
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-06-01
@@ -24,7 +24,7 @@ sources:
 
 An agent embedded in an application is often handed every tool and every variable on the screen. It chooses badly, writes where it should only read, and its failures arrive as dead ends for the user. The state it shares with the interface is undocumented, so it guesses what a variable means.
 
-The rules below scope the agent the way a good API scopes a caller: the smallest tool set, an explicit access mode per state item, a description that is the prompt, and a deterministic way out of every uncertain step.
+Scope the agent the way a good API scopes a caller: the smallest tool set, an explicit access mode per state item, a description that is the prompt, and a deterministic way out of every uncertain step.
 
 ## Rules
 

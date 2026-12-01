@@ -7,9 +7,9 @@ type: guideline
 roles: [implementer, reviewer]
 stage: [build, verify, operate]
 status: draft
-version: 1.0.0
-updated: 2026-12-01
-reviewed: 2026-12-01
+version: 1.0.1
+updated: 2026-11-30
+reviewed: 2026-11-30
 review_by: 2027-06-01
 related: [BP-0067, BP-0120, BP-0040]
 superseded_by: null
@@ -30,7 +30,7 @@ sources:
 
 Sensitive data is assumed to be where its owner put it. A copy made six months ago, an export, a derived table nobody remembers: none of them is scanned. When data is deleted, the delete call is trusted as proof. A scan that sampled the data is reported as if it were exhaustive, so its silence is read as absence.
 
-The rules below make discovery evidence-based, and make deletion something you verify rather than assert.
+Make discovery evidence-based, and make deletion something you verify rather than assert.
 
 ## Rules
 

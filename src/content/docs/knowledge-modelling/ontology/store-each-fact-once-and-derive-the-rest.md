@@ -7,7 +7,7 @@ type: guideline
 roles: [planner, implementer]
 stage: [plan, build, operate]
 status: draft
-version: 1.0.0
+version: 1.0.1
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-05-30
@@ -26,7 +26,7 @@ sources:
 ---
 A copy of a fact drifts. A value copied from a linked object, or a count that a person or an agent keeps by hand, stays correct only until the next write that forgets it. The failure is silent: no error, no gate, and two values that both look authoritative.
 
-The rules below keep one source of truth per fact. Values that depend on stable inputs are computed upstream; values that depend on links or on writes are derived at read time; and any deliberate copy carries the evidence that keeps it honest.
+Keep one source of truth per fact. Values that depend on stable inputs are computed upstream; values that depend on links or on writes are derived at read time; and any deliberate copy carries the evidence that keeps it honest.
 
 ## Rules
 

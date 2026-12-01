@@ -7,7 +7,7 @@ type: guideline
 roles: [planner, implementer]
 stage: [plan, build]
 status: draft
-version: 1.0.1
+version: 1.0.2
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-05-30
@@ -26,7 +26,7 @@ sources:
 ---
 A shared model is read by people and by agents. When it copies the source systems instead of the domain, every consumer must already know how those systems relate, and an agent cannot discover the relationship at query time. The same real-world entity then appears once per system, each copy carries part of the truth, and every action, link and report is built again for each copy.
 
-The rules below put the domain knowledge in the model. One type per real-world entity, the sources merged upstream, properties curated to what a consumer needs, and shared characteristics expressed as a shape rather than a wider type.
+Put the domain knowledge in the model. One type per real-world entity, the sources merged upstream, properties curated to what a consumer needs, and shared characteristics expressed as a shape rather than a wider type.
 
 ## Rules
 

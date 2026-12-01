@@ -7,9 +7,9 @@ type: guideline
 roles: [reviewer, implementer, planner]
 stage: [verify, operate]
 status: draft
-version: 1.0.0
-updated: 2026-12-01
-reviewed: 2026-12-01
+version: 1.0.1
+updated: 2026-11-30
+reviewed: 2026-11-30
 review_by: 2027-06-01
 related: [BP-0065, BP-0006, BP-0050, BP-0059]
 superseded_by: null
@@ -33,7 +33,7 @@ sources:
 
 A reported score is often untraceable. Nobody knows which data produced it, whether the model changed, or whether two numbers are comparable at all. Submissions are evaluated on different samples, failed builds still publish numbers, and an aggregate hides the segments where the model should not be used.
 
-The rules below make every metric a measurement with an address: this model version, on this data version, computed this way, with slices that bound where it applies.
+Make every metric a measurement with an address: this model version, on this data version, computed this way, with slices that bound where it applies.
 
 ## Rules
 
