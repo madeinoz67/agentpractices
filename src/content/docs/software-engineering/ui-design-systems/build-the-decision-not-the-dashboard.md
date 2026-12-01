@@ -7,9 +7,9 @@ type: guideline
 roles: [planner, implementer]
 stage: [plan, build]
 status: draft
-version: 1.0.0
-updated: 2026-12-01
-reviewed: 2026-12-01
+version: 1.1.0
+updated: 2026-11-30
+reviewed: 2026-11-30
 review_by: 2027-06-01
 related: [BP-0076, BP-0056, BP-0115, BP-0069]
 superseded_by: null
@@ -33,8 +33,9 @@ An operational surface closes that gap. It starts from a decision rather than a 
 3. **MUST** let the user test the consequences of a decision before committing, and compare the options.
 4. **MUST** let the user act in the same surface through one governed, validated write, instead of sending them to another tool.
 5. **MUST** record the decision as structured, queryable data: who decided, what was decided, why, and when.
-6. **SHOULD** state whether a surface is an application or a dashboard, and **MUST NOT** describe a read-only screen as operational.
-7. **MUST NOT** treat a dashboard with an action button as an operational application unless the decision and its record are modelled.
+6. **SHOULD** state whether a surface is an application or a dashboard.
+7. **MUST NOT** describe a read-only screen as operational.
+8. **MUST NOT** treat a dashboard with an action button as an operational application unless the decision and its record are modelled.
 
 ## When to apply
 
@@ -74,3 +75,5 @@ An operational surface opens on the decision: the parts on board, the delivery w
 - [ ] The consequence can be tested before commit
 - [ ] The write happens in the same surface, through one governed operation
 - [ ] The decision is recorded as structured data
+- [ ] Read-only screens are not described as operational
+- [ ] A dashboard with an action button is not called operational unless the decision and its record are modelled

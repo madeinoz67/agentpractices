@@ -7,7 +7,7 @@ type: guideline
 roles: [planner, implementer]
 stage: [plan, build]
 status: draft
-version: 1.0.0
+version: 1.0.1
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-05-30
@@ -16,7 +16,7 @@ superseded_by: null
 sources:
   - title: "Palantir Foundry — Ontology design: Best practices"
     url: https://www.palantir.com/docs/foundry/ontology/ontology-best-practices/
-    note: "Model reality not systems, curate properties, collaborate across teams, the rule of three and composition over deep hierarchies: the source for rules 1, 3, 5, 6 and 7"
+    note: "Model reality not systems, curate properties, collaborate across teams, the rule of three and composition over deep hierarchies: the source for rules 1, 3, 5, 6 and 7, with rule 8 derived from the same page's guidance that each type stays focused"
   - title: "Palantir Foundry — Ontology design: Anti-patterns"
     url: https://www.palantir.com/docs/foundry/ontology/ontology-anti-patterns/
     note: "System Silos, Department Silos, The Kitchen Sink and The God Object, with their causes, indicators and remedies: the source for rules 1, 3, 4 and the anti-patterns section"

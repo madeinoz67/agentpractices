@@ -7,7 +7,7 @@ type: anti-pattern
 roles: [planner, reviewer, any]
 stage: [plan, build, verify]
 status: draft
-version: 1.0.0
+version: 1.0.1
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-05-30
@@ -30,7 +30,7 @@ This practice is a catalogue. Use it in design review and when a consumer report
 4. **MUST NOT** let one type represent several distinct entities (God Object); split it and model shared characteristics as an interface. Indicators: mostly-null properties, meaning that changes with a `type` field, "what kind of X is this?".
 5. **MUST NOT** use one mechanism for every problem (Golden Hammer); match the layer to the job, and check before defaulting to the one the team knows.
 6. **MUST NOT** create one operation per property (Action Sprawl); bundle related changes into business operations. Indicator: more than ten operations for one entity.
-7. **MUST NOT** model each version of an entity as a separate record or type (Time Machine); keep one record for current state and link history, amendments or time series. Indicator: record count grows with changes, not entities.
+7. **MUST NOT** model each version of an entity as a separate record or type (Time Machine); keep one record for current state and link history, amendments or time series. Indicator: record count grows with changes, not entities ([BP-0031](/knowledge-modelling/knowledge-graphs/build-agent-knowledge-graphs/) states the graph-schema form of this rule).
 8. **MUST NOT** name elements vaguely or misleadingly (Misnomer); use specific, qualified, self-documenting names, and treat frequent "what does this mean?" questions as the indicator.
 
 ## When to apply

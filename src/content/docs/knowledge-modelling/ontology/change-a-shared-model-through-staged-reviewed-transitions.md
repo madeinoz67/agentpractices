@@ -7,7 +7,7 @@ type: guideline
 roles: [planner, reviewer, orchestrator]
 stage: [plan, build, verify, operate]
 status: draft
-version: 1.0.0
+version: 1.1.0
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-05-30
@@ -36,14 +36,15 @@ The rules below apply change control to the model itself: a branch, a reviewed p
 
 ## Rules
 
-1. **MUST** make schema changes on a branch and merge them only through a reviewed proposal; a protected resource **MUST NOT** be edited in place.
-2. **MUST** block a breaking change until a migration is defined for every affected consumer.
-3. **MUST** require approval from a principal other than the author for a schema change, and **MUST NOT** treat a reviewer list as the approval gate.
-4. **MUST** measure who uses a resource before changing it, and deprecate with a reason, a deletion deadline and a replacement before deleting.
-5. **MUST** migrate with the full dependency closure, freeze the schema for the migration and soak period, and rehearse any one-way permission migration first.
-6. **MUST** keep per-resource version history and make restore an explicit, audited action rather than an implicit undo.
-7. **MUST** stage data-level what-if changes in a sandbox and merge them as one reviewed transaction; a what-if that informed a decision **MUST** be persisted and governed like the decision.
-8. **MUST NOT** rebase a staged change without recording that its base moved, because the reviewed state may no longer be the state that is merged.
+1. **MUST** make schema changes on a branch and merge them only through a reviewed proposal.
+2. **MUST NOT** edit a protected resource in place.
+3. **MUST** block a breaking change until a migration is defined for every affected consumer.
+4. **MUST** require approval from a principal other than the author for a schema change, and **MUST NOT** treat a reviewer list as the approval gate.
+5. **MUST** measure who uses a resource before changing it, and deprecate with a reason, a deletion deadline and a replacement before deleting.
+6. **MUST** migrate with the full dependency closure, freeze the schema for the migration and soak period, and rehearse any one-way permission migration first.
+7. **MUST** keep per-resource version history and make restore an explicit, audited action rather than an implicit undo.
+8. **MUST** stage data-level what-if changes in a sandbox and merge them as one reviewed transaction; a what-if that informed a decision **MUST** be persisted and governed like the decision.
+9. **MUST NOT** rebase a staged change without recording that its base moved, because the reviewed state may no longer be the state that is merged.
 
 ## When to apply
 

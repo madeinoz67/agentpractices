@@ -7,7 +7,7 @@ type: guideline
 roles: [planner, implementer, reviewer]
 stage: [plan, build, operate]
 status: draft
-version: 1.0.0
+version: 1.1.0
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-05-30
@@ -38,9 +38,10 @@ Names and descriptions are the cheapest design decision to get right and the mos
 3. **MUST** name a link for the relationship from each direction (`department` from the employee, `employees` from the department), not for the join that implements it.
 4. **MUST** give every type, property and link a description that states its meaning and its valid values, and **MUST** keep the description current when the element changes.
 5. **MUST** record the synonyms, acronyms and legacy names consumers actually use as aliases, so an element is discoverable by the word the consumer knows.
-6. **MUST** mark each element with a lifecycle status, and a deprecated element **MUST** carry the reason, a deletion deadline and the replacement.
-7. **MUST** hide or demote plumbing that exists only for internal machinery, rather than exposing it to every consumer alongside business data.
-8. **SHOULD** test names with someone who did not build the model, by asking them to find a concept using only the interface, and treat their search terms as alias candidates.
+6. **MUST** mark each element with a lifecycle status.
+7. **MUST** give a deprecated element the reason, a deletion deadline and the replacement.
+8. **MUST** hide or demote plumbing that exists only for internal machinery, rather than exposing it to every consumer alongside business data.
+9. **SHOULD** test names with someone who did not build the model, by asking them to find a concept using only the interface, and treat their search terms as alias candidates.
 
 ## When to apply
 

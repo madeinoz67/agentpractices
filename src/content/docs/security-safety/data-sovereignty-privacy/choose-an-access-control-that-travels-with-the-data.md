@@ -7,9 +7,9 @@ type: guideline
 roles: [implementer, reviewer, planner]
 stage: [plan, build, verify, operate]
 status: draft
-version: 1.0.0
-updated: 2026-12-01
-reviewed: 2026-12-01
+version: 2.0.0
+updated: 2026-11-30
+reviewed: 2026-11-30
 review_by: 2027-06-01
 related: [BP-0120, BP-0032, BP-0067]
 superseded_by: null
@@ -32,12 +32,11 @@ The deciding question is not which mechanism is convenient. It is whether the pr
 ## Rules
 
 1. **MUST** classify each control as mandatory (all-or-nothing, and carried through derivation) or discretionary (additive, and applied to a read), and choose by whether the protection must travel with the data.
-2. **MUST** use a mandatory control where data is copied, derived, exported or handed to another system, and **MUST NOT** rely on a read-time filter for those paths.
-3. **MUST** treat records returned by a filtered read as ordinary data that carry no label, and **MUST** re-apply the policy at every downstream surface.
-4. **MUST NOT** use a tag, label or name as an access control; a tag does not add or imply security.
-5. **MUST** review any change that expands access — removing a marking, adding an organization, widening a policy — as a security event, not as a routine edit.
-6. **MUST** reference users, groups and organizations by stable identifier, not by name, in a policy.
-7. **SHOULD** combine mandatory and discretionary controls so that a discretionary grant cannot exceed the mandatory boundary.
+2. **MUST** use a mandatory control where data is copied, derived, exported or handed to another system.
+3. **MUST NOT** use a tag, label or name as an access control; a tag does not add or imply security.
+4. **MUST** review any change that expands access — removing a marking, adding an organization, widening a policy — as a security event, not as a routine edit.
+5. **MUST** reference users, groups and organizations by stable identifier, not by name, in a policy.
+6. **SHOULD** combine mandatory and discretionary controls so that a discretionary grant cannot exceed the mandatory boundary.
 
 ## When to apply
 
@@ -63,7 +62,7 @@ A restricted view filters rows for a salesperson. A report exports the view and 
 
 ## Anti-patterns
 
-- A row filter assumed to protect an export.
+- A row filter assumed to protect an export ([BP-0120](/security-safety/least-privilege-secrets/make-every-declared-control-fail-closed/) covers read-time limits).
 - A tag used as an access control.
 - A discretionary role assumed to restrict, when it can only add.
 - Removing a marking as a routine edit.
@@ -73,7 +72,6 @@ A restricted view filters rows for a salesperson. A report exports the view and 
 
 - [ ] Each control is classified as mandatory or discretionary
 - [ ] A control that travels is used wherever data is copied or exported
-- [ ] Filtered rows are treated as unlabelled data
 - [ ] Expansions of access are reviewed as security events
 - [ ] Policies reference stable identifiers
 - [ ] Discretionary grants sit inside the mandatory boundary

@@ -7,9 +7,9 @@ type: guideline
 roles: [planner, reviewer, implementer]
 stage: [plan, verify, operate]
 status: draft
-version: 1.0.0
-updated: 2026-12-01
-reviewed: 2026-12-01
+version: 2.0.0
+updated: 2026-11-30
+reviewed: 2026-11-30
 review_by: 2027-06-01
 related: [BP-0069, BP-0040, BP-0067]
 superseded_by: null
@@ -35,8 +35,7 @@ Purpose is what makes an access grant reviewable. The rules below put it before 
 2. **MUST** reassess permissions when a purpose ends or changes, and treat a new recipient, field or use as requiring a new review.
 3. **MUST** restrict collection, access, use and retention to what the purpose requires.
 4. **MUST** require a purpose at the point of a sensitive action, and record it with who acted, what they did and which data was involved.
-5. **MUST** give the reviewer the information and the authority to change the outcome, or **MUST NOT** describe the step as human review.
-6. **SHOULD** review the recorded purposes on a cadence against the purposes that were approved, and retire access whose purpose has ended.
+5. **SHOULD** review the recorded purposes on a cadence against the purposes that were approved, and retire access whose purpose has ended.
 
 ## When to apply
 
@@ -65,7 +64,7 @@ An export of detailed records requires a justification naming the shipment or ta
 - A standing approval reused for every later use.
 - A purpose written once and never revisited.
 - A sensitive export with no justification.
-- A review step whose reviewer cannot change the result.
+- A review step whose reviewer cannot change the result ([BP-0069](/agent-engineering/workflow/design-human-approvals-people-read/)).
 
 ## Checklist
 
@@ -73,5 +72,4 @@ An export of detailed records requires a justification naming the shipment or ta
 - [ ] Collection is limited to the purpose
 - [ ] A new recipient, field or use triggers a new review
 - [ ] Sensitive actions record a justification
-- [ ] Reviewers can change the outcome
 - [ ] Access is reviewed and retired on a cadence

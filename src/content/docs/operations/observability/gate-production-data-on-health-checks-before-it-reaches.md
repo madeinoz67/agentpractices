@@ -7,16 +7,16 @@ type: guideline
 roles: [implementer, reviewer]
 stage: [verify, operate]
 status: draft
-version: 1.0.0
-updated: 2026-12-01
-reviewed: 2026-12-01
+version: 1.0.1
+updated: 2026-11-30
+reviewed: 2026-11-30
 review_by: 2027-06-01
 related: [BP-0051, BP-0052, BP-0114, BP-0040]
 superseded_by: null
 sources:
   - title: "Palantir Foundry — Data integration: health checks"
     url: https://www.palantir.com/docs/foundry/data-integration/health-checks/
-    note: Job-level, build-level and freshness checks, the three kinds in rule 1
+    note: Job-level, build-level and freshness checks, the three kinds in rule 1, with rule 4's schema and volume checks derived from the same page's validation role
   - title: "Palantir Foundry — Data integration: builds"
     url: https://www.palantir.com/docs/foundry/data-integration/builds/
     note: Health checks are jobs generated on a dataset, which is why they can gate rather than observe (rules 1 and 2)

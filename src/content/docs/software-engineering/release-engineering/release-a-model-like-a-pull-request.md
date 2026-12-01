@@ -7,9 +7,9 @@ type: guideline
 roles: [reviewer, implementer]
 stage: [verify, operate]
 status: draft
-version: 1.0.0
-updated: 2026-12-01
-reviewed: 2026-12-01
+version: 1.0.1
+updated: 2026-11-30
+reviewed: 2026-11-30
 review_by: 2027-06-01
 related: [BP-0072, BP-0078, BP-0036, BP-0119]
 superseded_by: null
@@ -79,3 +79,4 @@ The served output is a dataset consumers already read. The model behind it is re
 - [ ] Production is gated on named checks with owners
 - [ ] Consumers have a stable output
 - [ ] Contract changes are treated as breaking and versioned
+- [ ] No release reaches production with a different evaluation
