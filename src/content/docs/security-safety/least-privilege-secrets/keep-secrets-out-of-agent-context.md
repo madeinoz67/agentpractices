@@ -7,10 +7,10 @@ type: guideline
 roles: [any, implementer, orchestrator]
 stage: [build, operate]
 status: draft
-version: 1.0.2
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-05-27
+version: 1.1.0
+updated: 2026-11-30
+reviewed: 2026-11-30
+review_by: 2027-05-30
 related: [BP-0032, BP-0012, BP-0013, BP-0016, BP-0022]
 sources:
   - title: "OWASP LLM02:2026 Sensitive Information Disclosure"
@@ -29,8 +29,9 @@ sources:
 5. **MUST** redact secrets and personal data from tool output and logs before they enter context or are stored.
 6. **MUST** treat any secret that entered an agent's context, transcript, memory or a log as exposed: rotate it, then remove it from where it was stored.
 7. **SHOULD** use short-lived, scoped tokens ([BP-0032](/security-safety/least-privilege-secrets/give-agents-least-privilege/)) so an exposed secret has limited use.
-8. **SHOULD** keep secrets in one managed store (cloud secret manager, vault, OS keychain) with audit logging, not in files spread across machines.
-9. **SHOULD** tell agents, in their instruction file, where credentials come from and that they must never print, echo or store them.
+8. **MUST** rotate a refresh credential on every use and invalidate the whole family when an old one is replayed, so a stolen refresh token has a short and detectable life.
+9. **SHOULD** keep secrets in one managed store (cloud secret manager, vault, OS keychain) with audit logging, not in files spread across machines.
+10. **SHOULD** tell agents, in their instruction file, where credentials come from and that they must never print, echo or store them.
 
 ## When to apply
 

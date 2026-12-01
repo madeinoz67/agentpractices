@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- BP-0069 1.1.0: R9 add the rule that an approval is bound to the action and purpose shown (#157).
+- BP-0024 1.2.0: R6 add the access-model term distinctions (#157).
+- BP-0040 1.3.0: R5 add audit-of-audit, intent-level categories and assigned review (#157).
+- BP-0071 1.1.0: R15 add immutable published versions and concurrently runnable versions (#157).
+- BP-0032 1.2.0: R6 add capability gating at publish, execute and install, and the no-borrowed-credential rule (#157).
+- BP-0111 1.3.0: R3 add the side-effect-free read path rule (#157).
+- BP-0033 1.1.0: R8 add refresh rotation with reuse detection (#157).
 - BP-0138 Choose the cryptographic operation by whether re-identification must be possible (D.SEC.DAT, draft) (#155).
 - BP-0137 Find sensitive data by scanning, and prove its removal by re-scanning (D.SEC.DAT, draft) (#154).
 - BP-0136 Record the purpose when an action is sensitive (D.SEC.DAT, draft) (#153).

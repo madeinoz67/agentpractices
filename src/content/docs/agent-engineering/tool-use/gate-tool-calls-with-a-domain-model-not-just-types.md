@@ -7,7 +7,7 @@ type: guideline
 roles: [implementer, planner]
 stage: [build, operate]
 status: draft
-version: 1.2.0
+version: 1.3.0
 updated: 2026-11-30
 reviewed: 2026-11-30
 review_by: 2027-05-30
@@ -51,16 +51,17 @@ The failure is not the model's reasoning. It is that nothing between the tool an
 
 1. **MUST** validate a tool call's arguments in application code against a declared schema before the tool runs — types, required fields, ranges, allowed values — and refuse a call that fails. A schema the model sees in the tool description is a hint; the check that counts is the one the code runs.
 2. **MUST** validate the tool's result against a domain model before the result enters the model's context, checking what a schema cannot: cardinality (at most one), mutually exclusive categories, closed value sets, and the kind of entity each end of a relationship may hold.
-3. **MUST** treat the domain model that the gates validate against as a governed artefact: designed, named and versioned, with changes reviewed, because a stale or wrong model enforces the wrong rules.
-4. **MUST** express an invariant that spans several records as a write to one shared record, because conflict detection sees only the records a call writes.
-5. **MUST NOT** let one tool call both compute a change and commit it. Split the read or prepare step from the commit step, so a result that fails the output gate can still be rejected without undoing anything.
-6. **MUST** return a failed check to the model with the specific violation, cap the number of repair attempts, then escalate to a person. A validator that errors, times out, or cannot see the data it needs fails closed.
-7. **MUST** express a rule the model cannot be trusted to obey — "at most once", "never both", "one of these three", "both ends the right kind" — as a constraint the validator executes, not as an instruction in the prompt.
-8. **SHOULD** keep the constraint set bounded to the violations with a known cost, and reuse an existing vocabulary ([BP-0025](/knowledge-modelling/semantics-metadata/use-standard-metadata-vocabularies/)) rather than modelling the whole domain. The constraints do not need to describe the business; they need to forbid what the loop must not do.
-9. **MUST** test the validator itself: for each constraint, a case it must reject and a valid case it must accept, both kept as regression tests.
-10. **SHOULD** log every rejection with the call, the violated constraint and the outcome, so a recurring violation becomes a new constraint, a tool fix or an environment change ([BP-0103](/agent-engineering/workflow/amend-the-agent-environment-when-the-same-failure-repeats/)).
-11. **SHOULD** attach the input gate to the harness's pre-tool event and the output gate to its post-tool event where the harness fires events around tool calls (for example Claude Code `PreToolUse` and `PostToolUse`), so every call is checked without each tool remembering to ([BP-0021](/agent-engineering/tool-use/use-hooks-for-deterministic-control/)).
-12. **SHOULD** separate the output checks by the question each answers — well formed (schema), fits the declared shape (cardinality, allowed values), true against the store (a query), permitted by policy (rules) — because a green schema check says nothing about the other three.
+3. **MUST** keep a read path free of side effects, because a read can be retried or executed on page load without the caller's intent.
+4. **MUST** treat the domain model that the gates validate against as a governed artefact: designed, named and versioned, with changes reviewed, because a stale or wrong model enforces the wrong rules.
+5. **MUST** express an invariant that spans several records as a write to one shared record, because conflict detection sees only the records a call writes.
+6. **MUST NOT** let one tool call both compute a change and commit it. Split the read or prepare step from the commit step, so a result that fails the output gate can still be rejected without undoing anything.
+7. **MUST** return a failed check to the model with the specific violation, cap the number of repair attempts, then escalate to a person. A validator that errors, times out, or cannot see the data it needs fails closed.
+8. **MUST** express a rule the model cannot be trusted to obey — "at most once", "never both", "one of these three", "both ends the right kind" — as a constraint the validator executes, not as an instruction in the prompt.
+9. **SHOULD** keep the constraint set bounded to the violations with a known cost, and reuse an existing vocabulary ([BP-0025](/knowledge-modelling/semantics-metadata/use-standard-metadata-vocabularies/)) rather than modelling the whole domain. The constraints do not need to describe the business; they need to forbid what the loop must not do.
+10. **MUST** test the validator itself: for each constraint, a case it must reject and a valid case it must accept, both kept as regression tests.
+11. **SHOULD** log every rejection with the call, the violated constraint and the outcome, so a recurring violation becomes a new constraint, a tool fix or an environment change ([BP-0103](/agent-engineering/workflow/amend-the-agent-environment-when-the-same-failure-repeats/)).
+12. **SHOULD** attach the input gate to the harness's pre-tool event and the output gate to its post-tool event where the harness fires events around tool calls (for example Claude Code `PreToolUse` and `PostToolUse`), so every call is checked without each tool remembering to ([BP-0021](/agent-engineering/tool-use/use-hooks-for-deterministic-control/)).
+13. **SHOULD** separate the output checks by the question each answers — well formed (schema), fits the declared shape (cardinality, allowed values), true against the store (a query), permitted by policy (rules) — because a green schema check says nothing about the other three.
 
 ## When to apply
 

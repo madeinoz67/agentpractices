@@ -7,10 +7,10 @@ type: guideline
 roles: [planner, implementer, reviewer]
 stage: [plan, build, verify, operate]
 status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-05-27
+version: 1.1.0
+updated: 2026-11-30
+reviewed: 2026-11-30
+review_by: 2027-05-30
 related: [BP-0001, BP-0055, BP-0058, BP-0037, BP-0034, BP-0043, BP-0024]
 sources:
   - title: OpenAPI Specification v3.2.0
@@ -70,12 +70,13 @@ An API is a promise to every client, including the agents that will call it, gen
 12. **MUST** prefer additive change: new optional fields, new operations, new enum values only where clients are documented to tolerate unknown values. Renaming, removing, retyping, tightening validation or changing defaults is breaking.
 13. **MUST** deprecate before removing: mark it deprecated in the contract, announce it with a migration guide and a date, send `Deprecation` (RFC 9745) and `Sunset` (RFC 8594) headers on HTTP responses, watch usage, and remove only after the sunset date when usage is gone or owners have agreed.
 14. **SHOULD** version only for breaking changes, and keep at most a small number of major versions live.
-15. **MUST** run contract tests for providers and their known consumers, and record API changes in a changelog generated from the contract diff ([BP-0037](/software-engineering/testing/test-first-with-agents/)).
+15. **MUST** make a published version immutable, so a consumer that pinned it receives that same contract and behaviour, and **SHOULD** keep earlier versions runnable so an upgrade is per-consumer rather than fleet-wide.
+16. **MUST** run contract tests for providers and their known consumers, and record API changes in a changelog generated from the contract diff ([BP-0037](/software-engineering/testing/test-first-with-agents/)).
 
 ### When agents change APIs
 
-16. **MUST** require agents to change the contract in the same change as the implementation, run lint and breaking-change checks, and explain any breaking change in the pull request for human approval ([BP-0034](/software-engineering/version-control-review/make-agent-commits-reviewable/)).
-17. **MUST NOT** let an agent remove, rename or retype a public operation or field without an approved deprecation plan.
+17. **MUST** require agents to change the contract in the same change as the implementation, run lint and breaking-change checks, and explain any breaking change in the pull request for human approval ([BP-0034](/software-engineering/version-control-review/make-agent-commits-reviewable/)).
+18. **MUST NOT** let an agent remove, rename or retype a public operation or field without an approved deprecation plan.
 
 ## When to apply
 
