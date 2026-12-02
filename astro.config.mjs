@@ -27,6 +27,8 @@ const domainGroups = tops
 const redirects = {
   '/software-engineering/ui-design-systems/build-the-decision-not-the-dashboard':
     '/software-engineering/application-design/build-the-decision-not-the-dashboard',
+  '/knowledge-modelling/taxonomy/derive-and-host-a-practice-corpus-for-your-domain':
+    '/knowledge-modelling/taxonomy/host-a-practice-corpus-for-your-domain',
 };
 
 export default defineConfig({

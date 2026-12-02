@@ -18,3 +18,9 @@ test('a moved practice keeps its old URL reachable', () => {
     redirects['/software-engineering/ui-design-systems/build-the-decision-not-the-dashboard'],
   ).toBe('/software-engineering/application-design/build-the-decision-not-the-dashboard');
 });
+
+test('BP-0144 keeps its old URL after the rename', () => {
+  expect(
+    redirects['/knowledge-modelling/taxonomy/derive-and-host-a-practice-corpus-for-your-domain'],
+  ).toBe('/knowledge-modelling/taxonomy/host-a-practice-corpus-for-your-domain');
+});
