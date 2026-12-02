@@ -7,10 +7,10 @@ type: guideline
 roles: [implementer, any]
 stage: [plan, build, verify]
 status: draft
-version: 1.2.0
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-11-27
+version: 2.0.0
+updated: 2026-12-02
+reviewed: 2026-12-02
+review_by: 2027-12-02
 related: [BP-0019, BP-0016, BP-0007, BP-0006]
 sources:
   - title: Agent Skills specification
@@ -36,7 +36,7 @@ sources:
 3. **MUST** follow the [Agent Skills format](https://agentskills.io/specification): a directory with `SKILL.md`, YAML frontmatter on the first line, `name` of 1–64 lowercase letters, digits and single hyphens matching the directory name, and a `description` of at most 1,024 characters.
 4. **MUST** keep `SKILL.md` to the steps the agent follows (under 500 lines), and move detailed reference material to `references/`, linked one level deep from `SKILL.md` with a line saying when to read each file.
 5. **MUST** put deterministic or repeated work (parsing, validation, conversion, API calls) in `scripts/` and have `SKILL.md` run them, rather than asking the agent to re-derive the logic each time. Scripts must document their dependencies and fail with clear messages.
-6. **MUST NOT** put secrets, tokens or personal data in a skill, its scripts or its assets. Read credentials from the environment or a secret store at run time.
+6. **MUST NOT** put credentials in a skill, its scripts or its assets: apply [BP-0033](/security-safety/least-privilege-secrets/keep-secrets-out-of-agent-context/), which owns the rule and the run-time injection.
 7. **MUST** write instructions the agent can check: exact commands, file paths, output formats and a done-criterion. Avoid "handle errors appropriately" and similar.
 8. **MUST** test a skill on real tasks before relying on it: that it triggers when it should, does not trigger when it should not, and produces the expected output ([BP-0006](/operations/evaluation/evaluate-agent-output/)).
 9. **SHOULD** include input and output examples and the edge cases that went wrong before.
