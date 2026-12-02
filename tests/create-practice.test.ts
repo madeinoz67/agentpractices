@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import { loadTaxonomy, dirOf as repoDirOf } from '../scripts/lib/taxonomy';
 import {
   addMonths, changelogWith, compareVersions, dirOf, fileSlug, flatten, issueBody, overlap, OWN_MANIFEST, parseArgs,
-  pluginVersion, practiceMarkdown, prefillUrl, rankSimilar, utcDay, validateDraft, versionWarning, vocabFromYaml, type Draft,
+  parseRules, pluginVersion, practiceMarkdown, prefillUrl, rankSimilar, ruleOverlaps, ruleScore, utcDay,
+  validateDraft, versionWarning, vocabFromYaml, type Draft,
 } from '../plugins/create-practice/skills/create-practice/scripts/practice';
 
 const ROOT = join(import.meta.dir, '..');
@@ -272,5 +273,43 @@ describe('create-practice packaging', () => {
     for (const h of hosts) expect(['agentpractices.dev', 'github.com', 'example.org']).toContain(h);
     expect(script.match(/\bfetch\(/g)).toHaveLength(1);
     expect(/analytics|telemetry|sentry|posthog|mixpanel/i.test(script)).toBe(false);
+  });
+});
+
+describe('rule overlap at proposal time', () => {
+  const md = [
+    '## Rules',
+    '1. **MUST** express an access decision as a positive grant, and must not express it as a negation over a membership, marking or attribute.',
+    '2. **SHOULD** keep audit categories at the level of intent rather than product or event name ([BP-0040](/operations/observability/keep-an-audit-trail/)).',
+  ].join('\n');
+  const candidate = { id: 'BP-0120', url: 'https://agentpractices.dev/security-safety/least-privilege-secrets/make-every-declared-control-fail-closed/', rules: parseRules(md) };
+
+  test('parseRules reads numbered rules and drops BP links', () => {
+    expect(parseRules(md).map((r) => r.number)).toEqual([1, 2]);
+    expect(parseRules(md)[1].text).not.toContain('BP-0040');
+  });
+
+  test('identical rules score 1 and 1; a contained rule scores containment 1', () => {
+    expect(ruleScore(candidate.rules[0].text, candidate.rules[0].text)).toEqual({ jaccard: 1, containment: 1 });
+    const short = 'express access decision positive grant negation membership attribute';
+    const s = ruleScore(short, candidate.rules[0].text);
+    expect(s.containment).toBe(1);
+    expect(s.jaccard).toBeLessThan(1);
+  });
+
+  test('a restated rule is reported with the owning practice', () => {
+    const warnings = ruleOverlaps(['1. **MUST** express an access decision as a positive grant, and must not express it as a negation over a membership, marking or attribute.'], [candidate]);
+    expect(warnings.length).toBe(1);
+    expect(warnings[0].practice).toBe('BP-0120');
+    expect(warnings[0].message).toContain('link the practice');
+  });
+
+  test('a rule that links the owner is compliant and not reported', () => {
+    const warnings = ruleOverlaps(['1. **MUST** apply the fail-closed rules in [BP-0120](/security-safety/least-privilege-secrets/make-every-declared-control-fail-closed/) to every control an agent holds.'], [candidate]);
+    expect(warnings).toEqual([]);
+  });
+
+  test('a short rule is not compared', () => {
+    expect(ruleOverlaps(['1. **MUST** keep the log.'], [candidate])).toEqual([]);
   });
 });

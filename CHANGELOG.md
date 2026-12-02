@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- create-practice 0.3.0: `propose` compares each drafted rule with the top candidates' published rules and warns when one restates an existing rule, so a proposal becomes a pointer instead of a duplicate; a rule that links the owner is compliant (#188).
 - BP-0144 2.0.1: promote to adopted (#186).
 - BP-0144 2.0.0: make the upstream corpus optional, add the sovereign mode and rename to Host a practice corpus for your domain (#184).
 - BP-0144 1.1.0: split rule 1 into a pin rule and a record rule (#182).

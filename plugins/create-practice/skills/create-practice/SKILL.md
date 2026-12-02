@@ -3,7 +3,7 @@ name: create-practice
 description: Propose and write a new best practice for the agentpractices.dev corpus (madeinoz67/agentpractices) — duplicate search, domain choice from the taxonomy, MUST/SHOULD/MAY rules, the Propose a practice issue, then, once the owner assigns a BP-NNNN ID, the practice page, CHANGELOG line, bun run verify and a pull request. USE WHEN someone wants to add, propose, contribute, draft or write up a practice, turn a lesson learned or a postmortem into a practice, or implement an accepted practice issue, even if they only say "this should be a best practice". NOT FOR applying existing practices to a task (use agentpractices), changing a published practice's rules, or reporting a bad rule.
 compatibility: Requires Bun 1.0 or later to run scripts/practice.ts. Filing issues and pull requests uses the GitHub CLI (gh) when it is available.
 metadata:
-  version: 0.2.2
+  version: 0.3.0
 ---
 
 # Create a practice
@@ -43,6 +43,8 @@ It ranks existing practices by word overlap with the title and text. It is a fir
 - **Different** — carry on, and list the near ones under `related`.
 
 Also search the open issues (`gh issue list --repo madeinoz67/agentpractices --label proposal --state open`, or the web page) so you don't file a second proposal for the same idea.
+
+The corpus has one owner per rule. When you validate a draft, `propose` compares each drafted rule with the top candidates' published rules and returns `overlap_warnings` naming any rule that restates one (jaccard at least 0.55, or a rule folded inside a longer one). A rule that already links the owning practice is compliant and is not reported. Convert a warned rule into a pointer — link the owner and state only the local application — rather than restating it. The check is best effort: a network failure returns a note in `overlap_note`, never a failed proposal. `--no-overlap` skips it.
 
 ### 2. Pick the domain and facets
 
@@ -161,4 +163,4 @@ The script prints one line on stderr and exits 1: a bad flag, an invalid draft, 
 
 | Script | What it does |
 | --- | --- |
-| `scripts/practice.ts` | `taxonomy`, `similar`, `propose`, `scaffold`. JSON on stdout, one line on stderr on failure. Bun only, no dependencies. |
+| `scripts/practice.ts` | `taxonomy`, `similar`, `propose` (with the rule-overlap check), `scaffold`. JSON on stdout, one line on stderr on failure. Bun only, no dependencies. |
