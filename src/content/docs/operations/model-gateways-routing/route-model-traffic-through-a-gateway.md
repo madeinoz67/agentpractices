@@ -7,10 +7,10 @@ type: guideline
 roles: [orchestrator, implementer]
 stage: [plan, build, operate]
 status: draft
-version: 1.1.1
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-11-27
+version: 2.0.0
+updated: 2026-12-02
+reviewed: 2026-12-02
+review_by: 2027-12-02
 related: [BP-0041, BP-0032, BP-0033, BP-0039, BP-0044]
 sources:
   - title: LiteLLM AI Gateway docs
@@ -48,7 +48,7 @@ sources:
 ### Observability
 
 10. **SHOULD** log usage per key (tokens, cost, latency, errors) at the gateway and send traces to your tracing system with the agent's run ID ([BP-0039](/operations/observability/trace-agent-runs/)).
-11. **MUST NOT** log full prompts and responses by default; redact secrets and personal data where content logging is needed.
+11. **MUST** follow [BP-0039](/operations/observability/trace-agent-runs/) on content logging at the gateway: prompts and responses are not logged in full by default, and content is captured only where it is needed, opted in and redacted.
 12. **MUST** keep the gateway's price table current: record source and date for each model price, refresh it on a schedule, and reconcile computed spend against provider invoices monthly ([BP-0047](/operations/model-gateways-routing/route-by-time-of-day-pricing/) rules 12–17).
 
 ## When to apply

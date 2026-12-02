@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- BP-0096 2.0.0: point the flow-measurement rule at BP-0098 (#194).
+- BP-0050 2.0.0: point the judge rule at BP-0006, keeping pinning local (#194).
+- BP-0046 2.0.0: point the content-logging rule at BP-0039 (#194).
+- BP-0036 2.0.0: point the severity scheme at BP-0006, keeping the merge block local (#194).
 - BP-0048 3.0.0: point the worker-result rule at BP-0003, which owns the result shape (#192).
 - Contributing: the procedure now has a rule-level duplicate step for contributors not using the create-practice skill; `bun run duplicates` is scoped to pairs already in the corpus (#190).
 - create-practice 0.3.0: `propose` compares each drafted rule with the top candidates' published rules and warns when one restates an existing rule, so a proposal becomes a pointer instead of a duplicate; a rule that links the owner is compliant (#188).
