@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- BP-0144 Derive and host a practice corpus for your domain (D.KNO.TAX, draft) (#182).
 - BP-0058 2.0.0: replace the duplicated acceptance-test rule with a pointer to BP-0085 (#180).
 - BP-0085 1.0.2: drop a citation to BP-0037, which does not contain this rule (#180).
 - BP-0027 2.0.0: make re-embedding a MUST, matching BP-0029 and the consequence of mixing vectors (#180).
