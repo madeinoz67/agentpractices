@@ -7,10 +7,10 @@ type: guideline
 roles: [implementer]
 stage: [build]
 status: draft
-version: 1.1.1
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-11-27
+version: 2.0.0
+updated: 2026-12-02
+reviewed: 2026-12-02
+review_by: 2027-12-02
 related: [BP-0007]
 sources:
   - title: Command Line Interface Guidelines
@@ -27,7 +27,7 @@ sources:
 3. **MUST** never block on a prompt when stdin is not a TTY; fail with a clear message and a non-zero exit code instead.
 4. **MUST** accept every input as a flag or argument; interactive prompts are a convenience, not the only path.
 5. **SHOULD** return distinct, documented exit codes (`0` success, `1` failure, `2` usage error; others listed in `--help`).
-6. **SHOULD** offer `--dry-run` on every command that changes state, and `--yes` to skip confirmation explicitly.
+6. **SHOULD** offer `--dry-run` on every command that changes state, and `--yes` so an unattended caller does not block on the prompt: apply [BP-0145](/software-engineering/cli-design/make-dry-run-a-no-side-effect-preview-of-the-real-run/), which owns what a dry run must guarantee.
 7. **SHOULD** make `--help` complete and example-led, and keep it in step with behaviour.
 8. **SHOULD** make output deterministic: stable ordering, no colour or spinners when not a TTY, honour `NO_COLOR`.
 9. **MAY** offer an interactive or TUI mode behind an explicit flag.
