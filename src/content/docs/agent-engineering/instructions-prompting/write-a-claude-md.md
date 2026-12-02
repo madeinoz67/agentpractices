@@ -7,10 +7,10 @@ type: guideline
 roles: [implementer, any]
 stage: [plan, build]
 status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-11-27
+version: 1.1.0
+updated: 2026-12-01
+reviewed: 2026-12-01
+review_by: 2027-12-01
 related: [BP-0015, BP-0017, BP-0012, BP-0005]
 sources:
   - title: "Claude Code docs — How Claude remembers your project"
@@ -19,7 +19,7 @@ sources:
 ---
 ## Rules
 
-1. **MUST** keep only facts Claude needs in every session in `CLAUDE.md`: build and test commands, conventions, project layout, and "always do X" rules. Move multi-step procedures to skills and instructions for one part of the codebase to path-scoped rules in `.claude/rules/`.
+1. **MUST** keep only facts Claude needs in every session in `CLAUDE.md`: build and test commands, conventions, project layout, and "always do X" rules. Project-wide instructions belong in `AGENTS.md`, which `CLAUDE.md` imports ([BP-0017](/agent-engineering/instructions-prompting/one-source-of-truth-for-agent-instructions/)); move multi-step procedures to skills and instructions for one part of the codebase to path-scoped rules in `.claude/rules/`.
 2. **MUST** write instructions specific enough to verify ("Use 2-space indentation", "Run `npm test` before committing", "API handlers live in `src/api/handlers/`").
 3. **MUST** remove contradictions across all loaded files (user, project, local, subdirectory, `.claude/rules/`). When two rules conflict, Claude may follow either.
 4. **MUST** put each instruction at the right scope:

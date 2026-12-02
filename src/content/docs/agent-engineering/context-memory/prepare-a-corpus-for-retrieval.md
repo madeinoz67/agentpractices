@@ -7,10 +7,10 @@ type: guideline
 roles: [implementer, any]
 stage: [build, operate]
 status: draft
-version: 1.0.2
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-11-27
+version: 2.0.0
+updated: 2026-12-01
+reviewed: 2026-12-01
+review_by: 2027-12-01
 related: [BP-0028, BP-0029, BP-0025, BP-0024]
 sources:
   - title: "Anthropic — Introducing Contextual Retrieval"
@@ -31,7 +31,7 @@ sources:
 7. **MUST NOT** embed secrets, credentials or personal data that retrieval users are not allowed to see. Embeddings can leak their source text.
 8. **SHOULD** deduplicate and remove boilerplate (navigation, footers, repeated disclaimers) before chunking.
 9. **SHOULD** keep the original text alongside the vector, so answers can quote and cite the exact source passage.
-10. **SHOULD** re-embed the whole corpus when the embedding model changes; never mix vectors from different models in one index.
+10. **MUST** re-embed the whole corpus when the embedding model changes, and never mix vectors from different models in one index.
 11. **MAY** normalise vocabulary at ingest (preferred labels from the glossary, [BP-0024](/knowledge-modelling/semantics-metadata/define-terms-once/)) to improve keyword matching.
 
 ## When to apply

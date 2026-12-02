@@ -18,6 +18,7 @@ sidebar:
 9. **MUST NOT** delete a practice; set `status: deprecated` and `superseded_by`.
 10. **MUST** set `reviewed` (the date the page was last checked against its sources and current practice) and `review_by` (when it must be checked again, at most 12 months later; 3 months for fast-moving topics such as model choice, pricing and protocol specs). Any change to a page counts as a review, so `reviewed` must be on or after `updated`. `bun run check` warns when a review is overdue.
 11. **MAY** send typo, link and wording fixes that do not change a rule's meaning straight to a pull request, without an issue.
+12. **MUST NOT** restate another practice's rule verbatim. One practice owns an obligation; another that needs it states the local application in its own words and links to the owner. `bun run duplicates` reports candidate pairs before a pull request.
 
 ## Which route
 

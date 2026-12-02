@@ -7,10 +7,10 @@ type: guideline
 roles: [any, planner, implementer]
 stage: [plan, build]
 status: draft
-version: 1.2.0
-updated: 2026-11-30
-reviewed: 2026-11-30
-review_by: 2027-11-30
+version: 2.0.0
+updated: 2026-12-01
+reviewed: 2026-12-01
+review_by: 2027-12-01
 related: [BP-0025, BP-0026, BP-0004, BP-0009]
 sources:
   - title: W3C SKOS Simple Knowledge Organization System Reference
@@ -28,7 +28,7 @@ sources:
 4. **MUST** split a word that means two things into two concepts with qualified labels ("Tag (metadata)" and "Tag (instrument)"), and say in each definition which one it is.
 5. **MUST** use the preferred label consistently: in code identifiers, field names, docs, prompts and agent instruction files. Do not vary terms for style.
 6. **MUST** define the access model's terms once and use them with one meaning: access (knowing a resource exists) separate from permission (a capability), mandatory controls separate from discretionary grants, and a tag separate from a marking that controls access.
-7. **MUST** apply the same discipline to the names of model elements: types as singular concrete nouns that a domain expert recognises, properties qualified by what they measure, links named for the relationship in each direction, and every element described with its meaning and its valid values.
+7. **MUST** apply the naming discipline in [BP-0113](/knowledge-modelling/ontology/make-a-shared-model-navigable-by-name-alias-and-description/) to the names of model elements.
 8. **MUST NOT** reuse an existing term with a new meaning. Add a new concept, or deprecate the old one with a pointer to its replacement.
 9. **SHOULD** give a scope note where a definition alone leaves doubt ("Includes … Excludes …").
 10. **SHOULD** check new docs, schemas and prompts against the glossary (a linter or review step that flags non-preferred labels).
