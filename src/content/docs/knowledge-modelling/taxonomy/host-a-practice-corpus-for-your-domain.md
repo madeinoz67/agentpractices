@@ -6,8 +6,8 @@ domain: D.KNO.TAX
 type: guideline
 roles: [orchestrator, planner, implementer]
 stage: [plan, build, operate]
-status: draft
-version: 2.0.0
+status: adopted
+version: 2.0.1
 updated: 2026-12-02
 reviewed: 2026-12-02
 review_by: 2027-06-02
