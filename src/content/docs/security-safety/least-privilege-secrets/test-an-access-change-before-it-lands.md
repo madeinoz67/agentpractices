@@ -1,16 +1,16 @@
 ---
 title: Test an access change before it lands
-description: Simulate a propagating control's blast radius, test decisions with an emulated reduced identity, and audit searches of the audit record.
+description: Simulate a propagating control's blast radius, test decisions with an emulated reduced identity, and prove the control ran rather than that the call succeeded.
 id: BP-0135
 domain: D.SEC.PRV
 type: guideline
 roles: [implementer, reviewer, planner]
 stage: [plan, verify, operate]
 status: draft
-version: 3.1.0
-updated: 2026-11-30
-reviewed: 2026-11-30
-review_by: 2027-11-30
+version: 3.1.1
+updated: 2026-12-01
+reviewed: 2026-12-01
+review_by: 2027-12-01
 related: [BP-0120, BP-0032, BP-0040]
 superseded_by: null
 sources:

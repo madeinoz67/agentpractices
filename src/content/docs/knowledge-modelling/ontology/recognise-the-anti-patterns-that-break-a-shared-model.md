@@ -7,10 +7,10 @@ type: anti-pattern
 roles: [planner, reviewer, any]
 stage: [plan, build, verify]
 status: draft
-version: 1.0.2
-updated: 2026-11-30
-reviewed: 2026-11-30
-review_by: 2027-11-30
+version: 2.0.0
+updated: 2026-12-01
+reviewed: 2026-12-01
+review_by: 2027-12-01
 related: [BP-0024, BP-0031, BP-0068, BP-0074, BP-0111, BP-0112]
 superseded_by: null
 sources:
@@ -27,13 +27,13 @@ This practice is a catalogue. Use it in design review and when a consumer report
 
 ## Rules
 
-1. **MUST NOT** create one type per source system for one real entity (System Silos); merge the data upstream into one type instead.
-2. **MUST NOT** expose technical columns as properties (Kitchen Sink); keep ETL and audit fields in the backing dataset.
+1. **MUST NOT** create one type per source system (System Silos); the remedy is [BP-0112](/knowledge-modelling/ontology/model-the-domain-not-the-source-systems/)'s single merged type. Indicator: the same entity exists once per source system.
+2. **MUST NOT** expose technical columns as properties (Kitchen Sink); the remedy is [BP-0112](/knowledge-modelling/ontology/model-the-domain-not-the-source-systems/)'s property curation. Indicator: ETL, audit or internal-id columns appear as properties.
 3. **MUST NOT** let each department build its own version of a shared entity (Department Silos); create one type and use properties and links for department-specific data.
-4. **MUST NOT** let one type represent several distinct entities (God Object); split it and model shared characteristics as an interface. Indicators: mostly-null properties, meaning that changes with a `type` field, "what kind of X is this?".
+4. **MUST NOT** let one type represent several distinct entities (God Object); the remedy is [BP-0112](/knowledge-modelling/ontology/model-the-domain-not-the-source-systems/)'s split, with shared shape as an interface. Indicators: mostly-null properties, meaning that changes with a `type` field, "what kind of X is this?".
 5. **MUST NOT** use one mechanism for every problem (Golden Hammer); match the layer to the job, and check before defaulting to the one the team knows.
-6. **MUST NOT** create one operation per property (Action Sprawl); bundle related changes into business operations. Indicator: more than ten operations for one entity.
-7. **MUST NOT** model each version of an entity as a separate record or type (Time Machine); keep one record for current state and link history, amendments or time series. Indicator: record count grows with changes, not entities ([BP-0031](/knowledge-modelling/knowledge-graphs/build-agent-knowledge-graphs/) states the graph-schema form of this rule).
+6. **MUST NOT** create one operation per property (Action Sprawl); the remedy is [BP-0115](/knowledge-modelling/ontology/design-writes-as-named-business-operations-not-field-edits/)'s business operation. Indicator: more than ten operations for one entity.
+7. **MUST NOT** model each version of an entity as a separate record or type (Time Machine); [BP-0031](/knowledge-modelling/knowledge-graphs/build-agent-knowledge-graphs/) states the rule. Indicator: record count grows with changes, not entities.
 8. **MUST NOT** name elements vaguely or misleadingly (Misnomer); use specific, qualified, self-documenting names, and treat frequent "what does this mean?" questions as the indicator.
 
 ## When to apply

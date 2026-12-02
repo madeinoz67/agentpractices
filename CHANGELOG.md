@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- BP-0058 2.0.0: replace the duplicated acceptance-test rule with a pointer to BP-0085 (#180).
+- BP-0085 1.0.2: drop a citation to BP-0037, which does not contain this rule (#180).
+- BP-0027 2.0.0: make re-embedding a MUST, matching BP-0029 and the consequence of mixing vectors (#180).
+- BP-0029 2.0.0: drop the re-embedding clause that BP-0027 owns (#180).
+- BP-0024 2.0.0: replace the restatement of BP-0113 with a pointer (#180).
+- BP-0032 2.0.0: replace the fail-closed restatement with a pointer to BP-0120 (#180).
+- BP-0006 2.0.0: replace the question-run restatement with a pointer to BP-0121 (#180).
+- BP-0116 2.0.0: keep the indicators and point the remedies at the practices that own them (#180).
+- BP-0120 2.0.0: replace the restated test rule with a pointer to BP-0135 (#180).
+- BP-0135 3.1.1: correct the description, which still described rules removed in #168 (#180).
+- BP-0016 1.1.0: say where project-wide instructions live, so the rule does not compete with BP-0017 (#180).
+- BP-0003 2.0.0: replace the restated untrusted-result rule with a pointer to BP-0043 (#180).
 - Corpus: review_by is now 12 months after reviewed on every practice, replacing the 6-month and 3-month defaults (#176).
 - BP-0139 2.0.0: resolve the contradiction between granting only what is declared and granting transitive dependencies (#176).
 - BP-0141 2.0.0: fail closed on a broken policy, not on an absent one (#176).

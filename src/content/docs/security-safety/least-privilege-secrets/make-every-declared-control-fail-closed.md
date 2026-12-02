@@ -7,10 +7,10 @@ type: guideline
 roles: [implementer, reviewer, planner]
 stage: [build, verify, operate]
 status: draft
-version: 1.0.1
-updated: 2026-11-30
-reviewed: 2026-11-30
-review_by: 2027-11-30
+version: 2.0.0
+updated: 2026-12-01
+reviewed: 2026-12-01
+review_by: 2027-12-01
 related: [BP-0032, BP-0033, BP-0111, BP-0040, BP-0067]
 superseded_by: null
 sources:
@@ -42,7 +42,7 @@ Make every control admit only what it explicitly allows, deny on the missing cas
 4. **MUST** treat a read-time row or column filter as protection for reads only, and **MUST** re-apply the policy or propagate a marking to every export, materialisation and downstream copy.
 5. **MUST NOT** put the authorization predicate in user-writable data, because a write then changes who can see the record.
 6. **MUST** keep history, attachments and derived outputs at least as restricted as the most sensitive state they contain, not as permissive as the current record.
-7. **MUST** test each control with a negative case in which a scoped or limited credential lacks the attribute and must be denied.
+7. **MUST** test each control with the negative case in [BP-0135](/security-safety/least-privilege-secrets/test-an-access-change-before-it-lands/).
 
 ## When to apply
 

@@ -7,10 +7,10 @@ type: guideline
 roles: [reviewer, orchestrator]
 stage: [verify, operate]
 status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-11-27
+version: 1.0.2
+updated: 2026-12-01
+reviewed: 2026-12-01
+review_by: 2027-12-01
 related: [BP-0058, BP-0057, BP-0059, BP-0036, BP-0037, BP-0038, BP-0083, BP-0084, BP-0048, BP-0021]
 superseded_by: null
 sources:
@@ -57,7 +57,7 @@ Plan-against-PRD alignment before work starts is covered by BP-0058 rule 7. This
 ### Check meaning independently
 
 7. **MUST** have an agent or person who did not write the code compare each changed or stale requirement's criteria with the behaviour, from the PRD and the running system or tests, not from the implementer's summary ([BP-0036](/software-engineering/version-control-review/review-agent-written-changes/), [BP-0083](/agent-engineering/workflow/build-self-improving-agents-safely/)). Give the reviewer a fresh context.
-8. **MUST** write acceptance tests from the criteria, not from the code ([BP-0037](/software-engineering/testing/test-first-with-agents/)). A test that asserts what the code currently does passes by construction and hides divergence.
+8. **MUST** write acceptance tests from the criteria, not from the code. A test that asserts what the code currently does passes by construction and hides divergence.
 9. **SHOULD** sample requirements already marked verified on a schedule and re-check them, so a slow change (a weakened test, a renamed field, a default that moved) is found before a user finds it.
 
 ### When to check

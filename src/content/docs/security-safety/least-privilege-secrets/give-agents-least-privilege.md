@@ -7,10 +7,10 @@ type: guideline
 roles: [orchestrator, implementer, any]
 stage: [plan, build, operate]
 status: draft
-version: 1.3.0
-updated: 2026-11-30
-reviewed: 2026-11-30
-review_by: 2027-11-30
+version: 2.0.0
+updated: 2026-12-01
+reviewed: 2026-12-01
+review_by: 2027-12-01
 related: [BP-0033, BP-0013, BP-0021, BP-0023, BP-0005]
 sources:
   - title: "OWASP LLM03:2026 Excessive Agency"
@@ -31,7 +31,7 @@ sources:
 
 3. **MUST** give each agent (and each worker in a multi-agent run) its own identity, so every action is attributable and revocable on its own.
 4. **MUST** scope each credential to the resources and operations the task needs (read-only where possible, one project, one bucket, one database schema) and enforce that scope in the downstream system, not in the prompt.
-5. **MUST** make every control fail closed: express access as a positive grant, deny when a control value is absent or empty, and test each control with a scoped credential that lacks the attribute.
+5. **MUST** apply [BP-0120](/security-safety/least-privilege-secrets/make-every-declared-control-fail-closed/)'s fail-closed rules to every control an agent holds.
 6. **MUST** gate an elevated capability at publish, execute and install, and re-check it at runtime; and **MUST NOT** let one identity's credential carry another user's request.
 7. **MUST** act on behalf of a user with that user's own permissions (delegated OAuth with minimum scopes), never with a shared high-privilege service identity.
 8. **MUST** assume a delegated role whose permissions replace the caller's rather than add to them, so no ambient authority survives the delegation.
