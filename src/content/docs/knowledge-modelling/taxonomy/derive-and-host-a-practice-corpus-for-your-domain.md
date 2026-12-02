@@ -7,7 +7,7 @@ type: guideline
 roles: [orchestrator, planner, implementer]
 stage: [plan, build, operate]
 status: draft
-version: 1.0.0
+version: 1.1.0
 updated: 2026-12-02
 reviewed: 2026-12-02
 review_by: 2027-06-02
@@ -46,21 +46,22 @@ A local corpus fixes both. The organisation or project hosts a governed copy der
 
 ## Rules
 
-1. **MUST** derive the local corpus from an upstream release pinned to a tag or commit, and record the upstream repository and pin in the local repository.
-2. **MUST NOT** change the upstream corpus to carry organisation-specific rules; every local rule lives in the local repository.
-3. **MUST** keep every upstream concept ID and practice ID unchanged in the local copy, including IDs upstream has retired.
-4. **MUST** give every local concept and practice an ID from a namespace reserved for the local corpus, so no local ID can equal an upstream ID.
-5. **MUST** place each new local concept under the most specific existing upstream parent whose definition and scope note cover it.
-6. **MUST** record the definitions and scope notes compared before adding a top-level domain, and add one only when none of them covers the subject.
-7. **MUST NOT** widen or narrow the definition of an upstream concept for local use; record a local child concept that carries the local meaning instead.
-8. **MUST** record, for each local concept and practice, the upstream concept it derives from or specialises, using a mapping property (`skos:exactMatch`, `skos:broadMatch` or the local format's equivalent).
-9. **MUST** state each local rule in the local practice's own words and cite the upstream practice it specialises as `BP-NNNN@x.y.z`; never copy an upstream rule verbatim.
-10. **MUST** publish the local corpus in agent-readable form — the same machine outputs the upstream corpus publishes (`llms.txt`, `catalog.json`, `taxonomy.json`) — so an agent can discover and fetch a practice without browsing the repository.
-11. **MUST** point each project's agent instruction file (`AGENTS.md`, `CLAUDE.md` or equivalent) at the local corpus and the practices that bind that project.
-12. **MUST** run the corpus's own verification gate — taxonomy check, link check, version bump, prompt-injection and hidden-content scan — on every change to the local corpus.
-13. **SHOULD** pull each upstream release on a stated cadence and record, per adopted practice, whether the local copy still applies, changed or was retired.
-14. **SHOULD** propose a generalisable local rule back upstream through the corpus's own proposal route, and keep the local practice as the specialisation once upstream adopts it.
-15. **MUST NOT** include secrets, internal hostnames, customer names or personal data in the local corpus, in case it is shared or published.
+1. **MUST** derive the local corpus from an upstream release pinned to a tag or commit.
+2. **MUST** record the upstream repository and the pin in the local repository.
+3. **MUST NOT** change the upstream corpus to carry organisation-specific rules; every local rule lives in the local repository.
+4. **MUST** keep every upstream concept ID and practice ID unchanged in the local copy, including IDs upstream has retired.
+5. **MUST** give every local concept and practice an ID from a namespace reserved for the local corpus, so no local ID can equal an upstream ID.
+6. **MUST** place each new local concept under the most specific existing upstream parent whose definition and scope note cover it.
+7. **MUST** record the definitions and scope notes compared before adding a top-level domain, and add one only when none of them covers the subject.
+8. **MUST NOT** widen or narrow the definition of an upstream concept for local use; record a local child concept that carries the local meaning instead.
+9. **MUST** record, for each local concept and practice, the upstream concept it derives from or specialises, using a mapping property (`skos:exactMatch`, `skos:broadMatch` or the local format's equivalent).
+10. **MUST** state each local rule in the local practice's own words and cite the upstream practice it specialises as `BP-NNNN@x.y.z`; never copy an upstream rule verbatim.
+11. **MUST** publish the local corpus in agent-readable form — the same machine outputs the upstream corpus publishes (`llms.txt`, `catalog.json`, `taxonomy.json`) — so an agent can discover and fetch a practice without browsing the repository.
+12. **MUST** point each project's agent instruction file (`AGENTS.md`, `CLAUDE.md` or equivalent) at the local corpus and the practices that bind that project.
+13. **MUST** run the corpus's own verification gate — taxonomy check, link check, version bump, prompt-injection and hidden-content scan — on every change to the local corpus.
+14. **SHOULD** pull each upstream release on a stated cadence and record, per adopted practice, whether the local copy still applies, changed or was retired.
+15. **SHOULD** propose a generalisable local rule back upstream through the corpus's own proposal route, and keep the local practice as the specialisation once upstream adopts it.
+16. **MUST NOT** include secrets, internal hostnames, customer names or personal data in the local corpus, in case it is shared or published.
 
 ## When to apply
 
@@ -107,6 +108,7 @@ A plan or handoff cites the local practice by its own ID and version and the ups
 
 ## Checklist
 
+- [ ] Upstream release pinned to a tag or commit
 - [ ] Upstream repository and pin recorded in the local repository
 - [ ] No organisation-specific rule in the public corpus
 - [ ] Upstream IDs unchanged, including retired IDs
