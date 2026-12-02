@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- BP-0012 2.0.0: point the memory-secrets rule at BP-0033 (#196).
+- BP-0018 2.0.0: point the skill-secrets rule at BP-0033 (#196).
 - BP-0096 2.0.0: point the flow-measurement rule at BP-0098 (#194).
 - BP-0050 2.0.0: point the judge rule at BP-0006, keeping pinning local (#194).
 - BP-0046 2.0.0: point the content-logging rule at BP-0039 (#194).
