@@ -105,12 +105,17 @@ const base = () => {
   return b.endsWith('/') ? b : `${b}/`;
 };
 
-async function getJson<T>(path: string): Promise<T> {
+/** The only network call in this skill: one origin, no redirects, bounded time. */
+async function getText(path: string, timeoutMs = 15_000): Promise<string> {
   const url = new URL(path, base());
   if (url.origin !== new URL(base()).origin) throw new Error(`refusing to fetch outside ${base()}`);
-  const res = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(15_000) });
+  const res = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(timeoutMs) });
   if (!res.ok) throw new Error(`cannot reach ${url}: HTTP ${res.status}`);
-  return (await res.json()) as T;
+  return await res.text();
+}
+
+async function getJson<T>(path: string): Promise<T> {
+  return JSON.parse(await getText(path)) as T;
 }
 
 export function isRepo(dir: string) {
@@ -126,7 +131,7 @@ async function loadVocab(repo?: string): Promise<Vocab> {
 
 // ---------- duplicates ----------
 
-interface CatalogRecord { id: string; title: string; description: string; domain: string; version: string; status: string; url: string }
+interface CatalogRecord { id: string; title: string; description: string; domain: string; version: string; status: string; url: string; md_url?: string }
 
 const STOP = new Set('a an and are as at be by do for from how in into is it its not of on or the to use when with without your you'.split(' '));
 export const tokens = (s: string) => new Set(slugify(s).split('-').filter((w) => w.length > 2 && !STOP.has(w)).map((w) => w.replace(/(ies|es|s)$/, '')));
@@ -148,6 +153,97 @@ export function rankSimilar(records: CatalogRecord[], query: string, limit = 8) 
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
     .slice(0, limit);
+}
+
+// ---------- rule overlap (proposal-time duplicate check) ----------
+
+/** Words too common in a rule to say anything about what it obliges. */
+const RULE_STOP = new Set([
+  'must', 'should', 'with', 'that', 'this', 'from', 'when', 'each', 'their', 'which', 'they', 'what',
+  'into', 'only', 'over', 'than', 'then', 'also', 'have', 'been', 'does', 'your', 'where', 'before',
+  'after', 'other', 'some', 'such', 'more', 'most', 'never', 'always', 'every', 'same', 'make', 'made',
+]);
+
+export interface RuleLine { number: number; text: string }
+
+/** The numbered rules of a published practice page. */
+export function parseRules(md: string): RuleLine[] {
+  const out: RuleLine[] = [];
+  const re = /^(\d+)\. \*\*(?:MUST NOT|MUST|SHOULD NOT|SHOULD|MAY)\*\* (.+)$/gm;
+  for (const m of md.matchAll(re)) out.push({ number: Number(m[1]), text: m[2].replace(/\[BP-\d+\]\([^)]*\)/g, '').trim() });
+  return out;
+}
+
+export const ruleTokens = (s: string) =>
+  new Set((s.toLowerCase().match(/[a-z]{4,}/g) ?? []).filter((w) => !RULE_STOP.has(w)));
+
+/** Jaccard and containment between two rule texts. Containment catches a rule folded into a longer one. */
+export function ruleScore(a: string, b: string): { jaccard: number; containment: number } {
+  const ta = ruleTokens(a); const tb = ruleTokens(b);
+  if (!ta.size || !tb.size) return { jaccard: 0, containment: 0 };
+  let shared = 0;
+  for (const t of ta) if (tb.has(t)) shared += 1;
+  return { jaccard: shared / (ta.size + tb.size - shared), containment: shared / Math.min(ta.size, tb.size) };
+}
+
+export interface OverlapWarning { rule: number; practice: string; number: number; jaccard: number; containment: number; message: string }
+
+const THRESHOLD = { jaccard: 0.55, containment: 0.9 };
+
+/**
+ * Suggest a pointer when a drafted rule restates a published one. A rule that already links the
+ * owning practice is compliant with the ownership rule, so it is not reported.
+ */
+export function ruleOverlaps(
+  draftRules: string[],
+  candidates: { id: string; url: string; rules: RuleLine[] }[],
+): OverlapWarning[] {
+  const out: OverlapWarning[] = [];
+  draftRules.forEach((raw, i) => {
+    const text = parseRules(`1. ${raw}`)[0]?.text ?? raw.replace(/^\s*\d+\.\s+\*\*\w+( NOT)?\*\*\s*/, '');
+    if (ruleTokens(text).size < 8) return;
+    let best: OverlapWarning | null = null;
+    for (const c of candidates) {
+      const path = new URL(c.url).pathname.replace(/\/$/, '');
+      const linked = text.includes(path) || text.includes(path.split('/').pop() ?? '') || text.includes(c.id);
+      if (linked) continue;
+      for (const r of c.rules) {
+        const s = ruleScore(text, r.text);
+        const hit = s.jaccard >= THRESHOLD.jaccard || (s.containment >= THRESHOLD.containment && s.jaccard >= 0.35);
+        if (hit && (!best || s.jaccard > best.jaccard)) {
+          best = {
+            rule: i + 1, practice: c.id, number: r.number, ...s,
+            message: `rule ${i + 1} restates ${c.id} R${r.number} (jaccard ${s.jaccard.toFixed(2)}); link the practice instead of restating it: ${path}`,
+          };
+        }
+      }
+    }
+    if (best) out.push(best);
+  });
+  return out;
+}
+
+/** Best-effort: never fails a proposal. Network trouble returns a note, not an error. */
+export async function recommendPointers(d: Draft): Promise<{ warnings: OverlapWarning[]; note: string | null }> {
+  try {
+    const cat = await getJson<{ practices: CatalogRecord[] }>('catalog.json');
+    const query = `${d.title} ${d.problem}`;
+    const ranked = rankSimilar(cat.practices, query, 5).map((r) => r.id);
+    const ids = [...new Set([...ranked, ...(d.related ?? [])])].slice(0, 8);
+    const candidates: { id: string; url: string; rules: RuleLine[] }[] = [];
+    for (const id of ids) {
+      const rec = cat.practices.find((p) => p.id === id);
+      if (!rec?.md_url) continue;
+      try {
+        const rel = new URL(rec.md_url).pathname.replace(/^\//, '');
+        candidates.push({ id, url: rec.url, rules: parseRules(await getText(rel, 10_000)) });
+      } catch { /* one unreachable page does not stop the check */ }
+    }
+    const draftRules = (d.rules ?? '').split('\n').filter((l) => /^\s*\d+\./.test(l)).map((l) => l.trim());
+    return { warnings: ruleOverlaps(draftRules, candidates), note: null };
+  } catch (e) {
+    return { warnings: [], note: `overlap check skipped: ${(e as Error).message}` };
+  }
 }
 
 // ---------- proposal ----------
@@ -329,7 +425,7 @@ export function changelogWith(changelog: string, line: string): string {
 // ---------- CLI ----------
 
 const USAGE = 'usage: practice.ts taxonomy [--repo DIR] | similar --title T [--text X] | propose --draft FILE [--repo DIR] | scaffold --repo DIR --id BP-NNNN --domain D.X --title T --description D --type T --roles a,b --stage s [--slug S] [--fast] [--related BP-1,BP-2] [--issue N]';
-const BOOL = new Set(['fast']);
+const BOOL = new Set(['fast', 'no-overlap']);
 
 export function parseArgs(argv: string[]): Record<string, string | true> {
   const out: Record<string, string | true> = {};
@@ -375,10 +471,15 @@ async function main(argv: string[]) {
       const errs = validateDraft(d, v);
       if (errs.length) throw new Error(`draft invalid: ${errs.join('; ')}`);
       const url = prefillUrl(d, v);
+      const overlap = a['no-overlap'] === true
+        ? { warnings: [], note: 'overlap check disabled with --no-overlap' }
+        : await recommendPointers(d);
+      for (const w of overlap.warnings) console.error(`WARN ${w.message}`);
       return say({
         title: `[Practice]: ${d.title}`, labels: ['proposal', 'practice'], body: issueBody(d, v),
         prefill_url: url.length <= MAX_URL ? url : null,
         prefill_note: url.length <= MAX_URL ? null : 'proposal too long for a prefilled URL; file it with gh or paste the body',
+        overlap_warnings: overlap.warnings, overlap_note: overlap.note,
       });
     }
     case 'scaffold': {
