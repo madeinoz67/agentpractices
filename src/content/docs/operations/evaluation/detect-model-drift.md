@@ -7,10 +7,10 @@ type: guideline
 roles: [orchestrator, reviewer, implementer]
 stage: [verify, operate]
 status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-11-27
+version: 2.0.0
+updated: 2026-12-02
+reviewed: 2026-12-02
+review_by: 2027-12-02
 related: [BP-0006, BP-0051, BP-0039, BP-0046, BP-0049, BP-0044]
 sources:
   - title: "Claude Platform docs — Model IDs and versions"
@@ -46,7 +46,7 @@ Model drift is a change in agent behaviour that you did not make on purpose. It 
 4. **MUST** keep a golden evaluation set per workflow or role: representative tasks with checkable criteria, plus every past real failure ([BP-0006](/operations/evaluation/evaluate-agent-output/)).
 5. **MUST** run it on a schedule (for example daily for critical workflows, weekly otherwise) **and** on every change event: model or route change, effort change, prompt or skill change, provider notice.
 6. **MUST** compare against a stored baseline with thresholds set in advance: pass rate, rubric score, format validity, tool-call error rate, refusals, output length, tokens, cost and latency. Run each case several times; outputs vary between runs, so compare rates, not single results.
-7. **MUST** pin the judge too: if a model grades the output, pin its version and rubric, and spot-check it against human judgement. An unpinned judge drifts with the thing it judges.
+7. **MUST** pin the judge as well as the model under test: apply [BP-0006](/operations/evaluation/evaluate-agent-output/)'s rubric and spot-check, with the judge's version pinned. An unpinned judge drifts with the thing it judges.
 
 ### Watch production
 

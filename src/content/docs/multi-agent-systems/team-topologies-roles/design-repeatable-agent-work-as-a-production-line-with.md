@@ -7,10 +7,10 @@ type: pattern
 roles: [orchestrator, reviewer]
 stage: [plan, build, operate]
 status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-11-27
+version: 2.0.0
+updated: 2026-12-02
+reviewed: 2026-12-02
+review_by: 2027-12-02
 related: [BP-0042, BP-0048, BP-0095, BP-0003]
 superseded_by: null
 sources:
@@ -45,7 +45,7 @@ This practice models the repeating work as stations with exit checks and a work-
 
 ### Find the bottleneck
 
-5. **MUST** measure queue length and wait time at every station, and add capacity at the station with the longest wait before adding it anywhere else.
+5. **MUST** apply [BP-0098](/operations/observability/measure-agent-line-flow-not-just-individual-runs/) to every station, and add capacity where its analysis identifies the constraint before adding it anywhere else.
 
 ### Keep it checkable and resumable
 
