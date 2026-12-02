@@ -18,7 +18,7 @@ sidebar:
 9. **MUST NOT** delete a practice; set `status: deprecated` and `superseded_by`.
 10. **MUST** set `reviewed` (the date the page was last checked against its sources and current practice) and `review_by` (when it must be checked again, at most 12 months later; 3 months for fast-moving topics such as model choice, pricing and protocol specs). Any change to a page counts as a review, so `reviewed` must be on or after `updated`. `bun run check` warns when a review is overdue.
 11. **MAY** send typo, link and wording fixes that do not change a rule's meaning straight to a pull request, without an issue.
-12. **MUST NOT** restate another practice's rule verbatim. One practice owns an obligation; another that needs it states the local application in its own words and links to the owner. `bun run duplicates` reports candidate pairs before a pull request.
+12. **MUST NOT** restate another practice's rule verbatim. One practice owns an obligation; another that needs it states the local application in its own words and links to the owner. Before filing a proposal, compare each drafted rule with the Rules of the practices that [`catalog.json`](/catalog.json) ranks closest by title and description: `bun run duplicates` reports pairs already in the corpus, but it cannot see a draft that is not in it yet. The [create-practice skill](/contributing/create-practice-skill/) runs this comparison for you.
 
 ## Which route
 
@@ -31,12 +31,13 @@ sidebar:
 
 ## Procedure
 
-1. Search existing practices ([`catalog.json`](/catalog.json)) and open issues for duplicates.
-2. Open a [Propose a practice](https://github.com/madeinoz67/agentpractices/issues/new?template=propose-practice.yml) issue. Pick the domain from the dropdown; if none fits, choose "None fits" and open a taxonomy change as well.
-3. When the owner accepts it, they label it `accepted` and comment the assigned `BP-NNNN`.
-4. Copy the template into the domain folder, set the assigned ID, and write the Rules first, then the supporting sections.
-5. Run `bun run verify`; fix every error.
-6. Add a line to `CHANGELOG.md` and open a pull request with `Closes #N`.
+1. Search existing practices ([`catalog.json`](/catalog.json)) and open issues for duplicates, by title and by the rules they state.
+2. Draft the rules, then compare each one with the Rules of the two or three practices closest by title and description. Where a rule restates one of theirs, replace it with a pointer: state only your local application and link the practice that owns the rule. A rule that links the owner is compliant.
+3. Open a [Propose a practice](https://github.com/madeinoz67/agentpractices/issues/new?template=propose-practice.yml) issue. Pick the domain from the dropdown; if none fits, choose "None fits" and open a taxonomy change as well.
+4. When the owner accepts it, they label it `accepted` and comment the assigned `BP-NNNN`.
+5. Copy the template into the domain folder, set the assigned ID, and write the Rules first, then the supporting sections.
+6. Run `bun run verify`; fix every error.
+7. Add a line to `CHANGELOG.md` and open a pull request with `Closes #N`.
 
 ## For agents
 
