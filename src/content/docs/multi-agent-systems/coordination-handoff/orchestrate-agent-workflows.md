@@ -7,10 +7,10 @@ type: pattern
 roles: [orchestrator, planner]
 stage: [plan, build, verify]
 status: adopted
-version: 1.0.2
-updated: 2026-11-29
-reviewed: 2026-11-29
-review_by: 2027-11-29
+version: 3.0.0
+updated: 2026-12-02
+reviewed: 2026-12-02
+review_by: 2027-12-02
 related: [BP-0049, BP-0042, BP-0003, BP-0002, BP-0008, BP-0013, BP-0036, BP-0041]
 sources:
   - title: "Anthropic — Building effective agents"
@@ -21,7 +21,7 @@ sources:
     note: The orchestrator delegating to subagents with a detailed brief each, and scaling the effort to the query, which rule 7 adopts
   - title: "Claude Code docs — Subagents"
     url: https://code.claude.com/docs/en/sub-agents
-    note: Subagents run in their own context window and return only a summary, the mechanism behind rules 7 and 9 on briefs and conclusions
+    note: Subagents run in their own context window and return only a summary, the mechanism behind rule 7's brief and the context-size reason for rule 9
 ---
 ## Rules
 
@@ -50,7 +50,7 @@ sources:
 
 7. **MUST** dispatch each unit with a self-contained brief and require a structured result ([BP-0003](/multi-agent-systems/coordination-handoff/handoff-contracts/)). Set the model and effort for each role ([BP-0049](/agent-engineering/workflow/match-model-and-effort-to-the-role/)).
 8. **MUST** run units in parallel only when they are independent and touch disjoint files; isolate parallel writers ([BP-0035](/software-engineering/version-control-review/isolate-parallel-agents-with-worktrees/)).
-9. **SHOULD** have workers return conclusions, artefact locations and evidence, not transcripts, so the orchestrator's context stays small.
+9. **SHOULD** apply [BP-0003](/multi-agent-systems/coordination-handoff/handoff-contracts/)'s structured result when a worker reports back, rather than a transcript, so the orchestrator's context stays small.
 
 ### Fail, escalate, stop
 

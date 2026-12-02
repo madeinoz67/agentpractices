@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- BP-0048 3.0.0: point the worker-result rule at BP-0003, which owns the result shape (#192).
 - Contributing: the procedure now has a rule-level duplicate step for contributors not using the create-practice skill; `bun run duplicates` is scoped to pairs already in the corpus (#190).
 - create-practice 0.3.0: `propose` compares each drafted rule with the top candidates' published rules and warns when one restates an existing rule, so a proposal becomes a pointer instead of a duplicate; a rule that links the owner is compliant (#188).
 - BP-0144 2.0.1: promote to adopted (#186).
