@@ -7,9 +7,9 @@ type: guideline
 roles: [implementer, planner, any]
 stage: [plan, build]
 status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
+version: 1.1.0
+updated: 2026-12-03
+reviewed: 2026-12-03
 review_by: 2027-11-27
 related: [BP-0016, BP-0017, BP-0007, BP-0005]
 sources:
@@ -19,6 +19,9 @@ sources:
   - title: "Claude Code docs — How Claude remembers your project (AGENTS.md)"
     url: https://code.claude.com/docs/en/claude-md
     note: Shows that an agent falls back to AGENTS.md when no tool-specific file is present
+  - title: "Closing the Agentic Loop — Kent C. Dodds (AI Engineer Code Summit, 2026)"
+    url: https://www.youtube.com/watch?v=Zo4hSRXD1Ww
+    note: "Treats AGENTS.md as a small router to a documents map, reports a static check that fails when the file grows too big, and argues for the least instruction a model still needs; behind rules 11 to 13."
 ---
 ## Rules
 
@@ -32,6 +35,9 @@ sources:
 8. **SHOULD**, in a monorepo, add an `AGENTS.md` in each subproject for what differs there. Agents use the nearest file in the directory tree, so do not repeat the root file.
 9. **SHOULD** update it in the same change that alters a command, convention or boundary, and review it when agents repeatedly make the same mistake.
 10. **MAY** cite practices from this site by ID (for example "follow BP-0001@1.0.0 for CLI output") instead of restating them.
+11. **MUST** enforce the size limit with a static check that fails CI when the file grows past it, rather than relying on a reviewer to notice the growth.
+12. **MUST** keep the file a router: each line either states something the agent needs immediately or points at the one document to read next, so no instruction is explained twice.
+13. **SHOULD** remove a line when a model update or a deterministic check makes it unnecessary, so the file shrinks as agent capability grows.
 
 ## When to apply
 
@@ -43,6 +49,8 @@ Every repository that Claude Code, Codex, Copilot, Cursor, Gemini CLI, Jules, Am
 2. Run every command you list, from a clean checkout, before committing the file.
 3. Write the boundaries section from real incidents and near misses.
 4. Ask an agent to do a small task using only the file; fix whatever it had to guess.
+5. Add the size check to CI, with the limit written as a number a reader can see.
+6. Review the file on a cadence against what the model now handles unaided, and delete what is no longer needed.
 
 ## Examples
 
@@ -76,6 +84,8 @@ Go CLI for electronics inventory. Single binary; no external services.
 - Commands that no longer work, so agents "fix" a build that was never broken.
 - Vague rules ("be careful with the database").
 - Separate, diverging instruction files per tool.
+- A file that grew into an explanation of everything, because nothing was ever removed from it.
+- A size limit that exists only in this practice and not in a check, so it is passed by the first busy week.
 
 ## Checklist
 
@@ -84,4 +94,7 @@ Go CLI for electronics inventory. Single binary; no external services.
 - [ ] Boundaries and human-only actions stated
 - [ ] No secrets or internal details
 - [ ] Under about 200 lines; links instead of copies
+- [ ] The size limit is enforced by a check that fails CI
+- [ ] The file routes to the one document to read next rather than explaining a topic twice
+- [ ] Lines that agent capability no longer needs have been removed
 
