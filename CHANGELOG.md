@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- BP-0148 Prove the deployed version, not just the green build (D.OPS.OBS, draft) (#205).
 - BP-0146 Name event streams with one documented convention that fits every platform (D.SWE.API, draft) (#202).
 - BP-0001 2.0.0: point the dry-run rule at BP-0145 (#200).
 - BP-0145 Make --dry-run a no-side-effect preview of the real run (D.SWE.CLI, adopted) (#198).
