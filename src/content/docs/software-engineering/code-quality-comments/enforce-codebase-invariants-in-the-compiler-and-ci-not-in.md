@@ -1,15 +1,15 @@
 ---
 title: Enforce codebase invariants in the compiler and CI, not in review
-description: "Shape the codebase so the shortest path is the correct one: name the nouns, co-locate each feature, enforce every invariant with the compiler, lint, test or CI import check, ban agent footguns, and turn repeated review comments into automation."
+description: "Shape the codebase so the shortest path is the correct one: name the nouns in a primitives catalogue, co-locate each feature, enforce every invariant with the compiler, lint, test or CI import check, ban agent footguns, and turn repeated review comments into automation."
 id: BP-0105
 domain: D.SWE.QLT
 type: pattern
 roles: [implementer, reviewer]
 stage: [build, operate]
 status: draft
-version: 1.0.0
-updated: 2026-11-27
-reviewed: 2026-11-27
+version: 1.1.0
+updated: 2026-12-03
+reviewed: 2026-12-03
 review_by: 2027-11-27
 related: [BP-0015, BP-0037, BP-0038, BP-0054, BP-0056, BP-0084]
 superseded_by: null
@@ -23,6 +23,9 @@ sources:
   - title: "Anthropic — Claude Code best practices"
     url: https://www.anthropic.com/engineering/claude-code-best-practices
     note: Hooks, permissions and instruction files as the places a rule is enforced for an agent, which is the ladder in rule 3.
+  - title: "Closing the Agentic Loop — Kent C. Dodds (AI Engineer Code Summit, 2026)"
+    url: https://www.youtube.com/watch?v=Zo4hSRXD1Ww
+    note: "Keeps one short primitives file of building blocks with their code roots and the decision records that shape each, has agents open it before adding code, grades a change as composes, extends or adds, and fails CI on a stale entry; behind rules 12 to 15."
 ---
 
 A codebase lets agents take the wrong path more cheaply than the right one. A feature's code is spread across layers, imports cross boundaries because nothing stops them, and the conventions live in a style guide a person enforces in review. Agents copy the nearest pattern, so one bad pattern becomes the template, and every review comment that enforces an invariant is paid again on the next change.
@@ -42,6 +45,10 @@ This practice shapes the codebase so the shortest path is the correct one, and m
 9. **SHOULD** add a lint only for a bad pattern observed in real runs, and remove it when it stops firing.
 10. **MUST** treat a prototype with no guardrails as the highest-risk codebase, and add the nouns, layout and CI gates before scaling agents on it.
 11. **SHOULD** keep the nouns, layout and hard rules in one `AGENTS.md`, with the CI check as the source of truth when they disagree ([BP-0015](/agent-engineering/instructions-prompting/write-an-agents-md/)).
+12. **MUST** keep a short primitives catalogue in the repository: each building block with a name, a one-line summary, its code roots, and the decision records that shape it.
+13. **MUST** have an agent open the catalogue before it adds or changes code, and reuse an existing primitive rather than adding a second one that does the same job.
+14. **MUST** grade each change as composes, extends or adds against the catalogue, and let the grade set the change's risk tier.
+15. **MUST** check the catalogue in CI, so a listed path that no longer exists or a listed decision record that has been superseded fails the build.
 
 ## When to apply
 
@@ -51,7 +58,7 @@ Do not mistake a style guide or an `AGENTS.md` for enforcement. Those are the so
 
 ## Procedure
 
-1. List the core nouns, the directory each lives in, and the conventional way to add each.
+1. List the core nouns, the directory each lives in, and the conventional way to add each, in one catalogue file rather than spread across documents.
 2. Move a feature's code into one directory where it is not already, so an agent can work in one place.
 3. Draw the allowed import directions between layers and write them as a check the build runs.
 4. For each invariant, pick the strongest mechanism that can express it: compiler, lint, test, CI check, then prose.
@@ -60,6 +67,7 @@ Do not mistake a style guide or an `AGENTS.md` for enforcement. Those are the so
 7. Put the nouns, layout and hard rules in `AGENTS.md`; where it disagrees with the CI, fix the file.
 8. On every review comment that enforces an invariant, open a change to a check instead of repeating the comment.
 9. Review the checks on a cadence; remove the ones that no longer fire and record the removal ([BP-0084](/operations/evaluation/detect-agents-drifting-from-practice/)).
+10. Link the catalogue from `AGENTS.md` and from the change template, and have the CI check verify every path and every decision record it names.
 
 ## Examples
 
@@ -68,6 +76,17 @@ Feature layout: everything for the onboarding feature lives in `src/features/onb
 Import boundary: the build fails when a module under `main/` imports from `renderer/`, or the reverse. The check is a small script over the import graph, run in CI, so a wrong-direction import cannot merge.
 
 Banned footgun: the repository bans a hook that agents reach for by default and a comment style that records conversation history. Both fail CI with a message that says what to do instead. The ban is proven by a branch that adds the pattern and watches the check go red.
+
+Primitives catalogue entry: a building block records where its code lives and the decisions that shaped it, so an agent reads the reasons before it changes the shape.
+
+```yaml
+- id: feature-flags
+  summary: Per-tenant switches read from one register.
+  code_roots: [packages/worker/src/feature-flags/]
+  adrs: [docs/decisions/0014-no-second-feature-flag-system.md]
+```
+
+A change that wires an existing primitive is graded `composes` and takes the light path. One that changes a primitive's contract is `extends`. One that adds a primitive, a data store or a trust boundary is `adds`, and takes the review a new building block deserves.
 
 Review comment to lint: a reviewer writes "do not call the network from this layer" for the third time. The third comment opens a lint rule instead of a fourth comment.
 
@@ -80,6 +99,8 @@ Review comment to lint: a reviewer writes "do not call the network from this lay
 - A greenfield prototype with no conventions, scaled to many agents before the guardrails exist.
 - Treating a compiler error as an obstacle to route around with an unsafe escape hatch.
 - Keeping a review comment as the record of an invariant instead of automating it.
+- A catalogue that lists files rather than building blocks, so it goes stale on the first refactor.
+- An agent adding a second flag system, cache layer or job runner because the catalogue was not part of its instructions.
 
 ## Checklist
 
@@ -92,3 +113,7 @@ Review comment to lint: a reviewer writes "do not call the network from this lay
 - [ ] The stack's compiler rejects a class of error rather than leaving it to review
 - [ ] Each enforcement is proven by making it fail on a branch
 - [ ] A prototype without guardrails gets conventions and CI gates before agent scale
+- [ ] A primitives catalogue names each building block with its code roots and decision records
+- [ ] Agents open the catalogue before adding code and reuse what exists
+- [ ] Each change is graded composes, extends or adds, and the grade sets its risk
+- [ ] CI fails when a catalogue path is missing or a decision record is superseded
