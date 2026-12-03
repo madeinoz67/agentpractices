@@ -52,7 +52,7 @@ The rules below fix that with one written convention, sized to the strictest pla
 ### Make the name state the data
 
 4. **MUST** put the data source or business domain and the event or action in the name — `sales.orders.created`, not `orders` — so the name alone tells a reader what the data is.
-5. **MUST** use the preferred business terms from the organisation glossary for each component ([BP-0024](/knowledge-modelling/semantics-metadata/define-terms-once/)), and name the domain event rather than the source system that emits it ([BP-0112](/knowledge-modelling/ontology/model-the-domain-not-the-source-systems/)).
+5. **MUST** use the preferred business terms from the organisation glossary for each component ([BP-0024](/knowledge-modelling/semantics-metadata/define-terms-once/)), and name the domain event rather than the source system that emits it ([BP-0112](/knowledge-modelling/ontology/model-the-domain-not-the-source-systems/)); at the raw ingestion zone the source system is the data source named by rule 4, and the business-term rule binds from the first modelled zone.
 6. **MUST NOT** give a stream a generic name such as `data`, `events` or `messages`, or an abbreviation that is not in the glossary; use concrete words a new team member can read ([BP-0113](/knowledge-modelling/ontology/make-a-shared-model-navigable-by-name-alias-and-description/)).
 7. **SHOULD** encode the environment (and region, where streams cross regions) in a fixed position, unless each environment runs in its own account, cluster or namespace whose name already carries it, in which case record that choice in the convention.
 
@@ -77,6 +77,27 @@ The rules below fix that with one written convention, sized to the strictest pla
 ## When to apply
 
 Creating the first event streams on a platform, onboarding a team that will create streams, or reviewing a stream-creation change. Also when a stream is mirrored, imported or migrated between platforms, when a schema registry is introduced, and when an audit finds names that no longer match the documented pattern.
+
+### Ingestion and enrichment
+
+A pipeline that lands source data and refines it adds a zone to the one pattern:
+
+```text
+<env>.<zone>.<domain>.<entity>.<event>.v<n>
+zone ∈ { raw, clean, enriched }
+```
+
+At `raw`, the domain component is the source system, because the stream is a faithful copy and its contract is the source's. From `clean` onward it is the business domain, and the glossary mapping happens at that boundary. The event component still uses business words at every zone: `changed`, `snapshot`, `deleted`, `scored`, not the connector's op code.
+
+| Zone | Example | What the name claims |
+| --- | --- | --- |
+| raw | `prod.raw.crm.contacts.changed.v1` | A copy of what CRM emitted |
+| clean | `prod.clean.sales.contacts.updated.v1` | The same facts in the organisation's vocabulary |
+| enriched | `prod.enriched.sales.contacts.scored.v1` | Clean facts plus one named enrichment |
+
+Enrichment produces a new stream; it does not mutate the raw stream. Version the contract that changed, not the whole chain: a breaking source schema gives `raw` a `v2`, and the enriched stream stays `v1` unless its own output breaks. Raw is the replayable source, and clean and enriched are derived and can be rebuilt, so document retention per zone; that period is the decommission date rule 12 requires.
+
+Ingestion streams are usually created by a connector or an infrastructure module, so the name check belongs there (rule 16), not only in a human checklist. Classification is per stream: a raw stream with unmasked regulated or sensitive data is usually `restricted`, and an enriched stream can carry a lower label only after the sensitive fields are removed.
 
 ## Procedure
 
