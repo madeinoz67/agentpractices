@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- BP-0152 1.0.1: align the example with the real catalogue schema and check command (#223).
 - BP-0105 2.0.0: move the primitives catalogue to BP-0152 and keep a pointer (#219).
 - BP-0152 Keep a primitives catalogue so agents reuse what exists (D.AGT.CTX, draft) (#218).
 - BP-0147 Give every feature flag an owner, a metric and a removal condition (D.SWE.REL, draft) (#204).

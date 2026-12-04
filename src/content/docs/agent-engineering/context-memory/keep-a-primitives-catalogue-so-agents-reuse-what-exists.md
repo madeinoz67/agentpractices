@@ -7,7 +7,7 @@ type: pattern
 roles: [planner, implementer, reviewer]
 stage: [plan, build]
 status: draft
-version: 1.0.0
+version: 1.0.1
 updated: 2026-12-04
 reviewed: 2026-12-04
 review_by: 2027-06-04
@@ -66,22 +66,25 @@ A catalogue entry:
 ```yaml
 - id: feature-flags
   group: runtime
+  name: Feature flags
   summary: Per-tenant switches read from one register.
-  code_roots:
+  code:
     - packages/worker/src/feature-flags/
     - packages/worker/universal/feature-flags/
-  docs: docs/contributing/feature-flags.md
-  adrs: [docs/decisions/0014-no-second-feature-flag-system.md]
+  docs:
+    - docs/contributing/feature-flags.md
+  adrs:
+    - docs/decisions/0014-no-second-feature-flag-system.md
 ```
 
-The check that keeps it honest, as a CI step:
+The check that keeps it honest is one command, run in CI:
 
 ```sh
-# fail if a listed path no longer exists
-for p in $(yq '.primitives[].code_roots[]' docs/architecture/primitives.yaml); do
-  test -e "$p" || { echo "catalogue path missing: $p" >&2; exit 1; }
-done
+$ npm run primitives:check
+primitives:check: 73 entries, 0 missing paths, 0 superseded records
 ```
+
+It fails on a path that no longer exists, a decision record that has been superseded, or an entry filed in the wrong group, so a stale map cannot merge.
 
 The grade in a change template:
 
