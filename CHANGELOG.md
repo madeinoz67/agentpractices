@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- BP-0144 3.0.0: rule 2 accepts a corpus version or a content-addressed identity, and a derived corpus names its upstream release (#251).
 - Checks: every active leaf domain needs an active practice or a recorded exception, and `bun run duplicates` runs in `verify` with its count in the job summary.
 - BP-0011 1.0.2, BP-0012 2.0.1, BP-0003 2.0.1, BP-0006 2.0.1, BP-0035 1.0.2, BP-0037 1.0.2: add Examples.
 - BP-0036 2.0.1: add Examples and Anti-patterns.
