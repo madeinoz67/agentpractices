@@ -51,7 +51,7 @@ Do not build it for a repository with no reviewers and no agent-authored changes
 ## Procedure
 
 1. Copy the current template and cut it to the fields a reviewer will actually use.
-2. Put intent first, and mark the door and the cleanup inside it, because those three decide how much review the change needs.
+2. Put intent first, and mark the door and the cleanup inside it, because those three decide how much review the change needs. Give each field a one-line comment saying what a complete answer contains, so the author learns the rubric from the file rather than from a review comment.
 3. Add the system recap, and give the author the primitives catalogue to grade against.
 4. Make the testing section demand a command and its output.
 5. Add a check that fails when a required section is empty or still says `TODO`.
@@ -64,24 +64,40 @@ A template shaped as a rubric:
 ```markdown
 ## Intent
 
-What this change is for, in one or two sentences.
+What this change is for, not how it works.
 
 **Door:** `two-way` | `one-way`
-`one-way`: what cannot be undone, and what happens if this is wrong.
+
+> `two-way`: cheap to reverse. Ship it, change it if wrong.
+> `one-way`: expensive to undo, such as a stored shape, a public contract or
+> deleted user data. Spend the review here, and say below what cannot be undone.
+
+**What cannot be undone:** (only when Door is `one-way`)
 
 **Cleanup:** `none` | `needed` | `done`
-`needed`: what to delete, and when.
+
+> `none`: no leftover old path.
+> `needed`: something is left to delete later. Say what, below.
+> `done`: the leftovers were removed in this change.
+
+**What to delete:** (only when Cleanup is `needed`)
 
 ## System
+
+Which building blocks this touches, and whether it composes, extends or adds.
 
 - Primitive: `feature-flags`
 - Grade: `extends` (adds a segment field to the register)
 
 ## Testing
 
+The commands you ran and their results, not a claim that it works.
+
 - `bun run verify` — pass
 - `npm run control-kody -- request GET /workspaces --contains "Files"` — pass
 ```
+
+In the repository each of those guidance lines is an HTML comment above its field, so GitHub hides it from a reviewer reading the rendered pull request while the author still sees it in the editor. They are shown here as visible text because a practice page is read raw as well as rendered: a comment would be invisible on the page and present in the markdown, which is the asymmetry an author should not build into anything an agent reads.
 
 The intent section is what the reviewer reads first and often alone. The door and cleanup are the two decisions a diff cannot show: whether this can be undone, and whether it leaves something behind. The system section names what the change does to the building blocks, which is the part that compounds.
 
