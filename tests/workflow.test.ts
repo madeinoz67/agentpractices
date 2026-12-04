@@ -28,6 +28,20 @@ test('deploy is gated by the prompt-injection scan of source and built output', 
   expect(JSON.parse(readFileSync('package.json', 'utf8')).scripts.security).toContain('--dist dist');
 });
 
+// BP-0075 rule 10: a pull request must not control the scanner that checks it.
+test('a pull request is scanned by the default branch scanner, not its own', () => {
+  const job = wf.jobs['content-scan'];
+  expect(job).toBeDefined();
+  expect(job.if).toBe("github.event_name == 'pull_request'");
+  expect(job.permissions).toEqual({ contents: 'read' });
+  const checkouts = job.steps.filter((s: any) => String(s.uses).startsWith('actions/checkout@'));
+  expect(checkouts.map((s: any) => s.with.ref)).toEqual([
+    '${{ github.event.repository.default_branch }}',
+    'refs/pull/${{ github.event.pull_request.number }}/head',
+  ]);
+  expect(job.steps.some((s: any) => s.run === 'bun scripts/security.ts --root candidate')).toBe(true);
+});
+
 test('least-privilege tokens and SHA-pinned actions in every workflow', () => {
   for (const name of ['deploy.yml', 'security.yml', 'issue-scan.yml']) {
     const w = parse(readFileSync(`.github/workflows/${name}`, 'utf8'));

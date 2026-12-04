@@ -1,6 +1,8 @@
 // author: Stephen Eaton
 // Scan agent-facing content for prompt injection and hidden content. Exit 1 on any unallowlisted error.
-// Usage: bun scripts/security.ts [--dist dist] [--baseline]
+// Usage: bun scripts/security.ts [--root <dir>] [--dist dist] [--baseline]
+//   --root <dir>  scan a source tree other than the working directory, so CI can scan a pull request's
+//                 tree with the default branch's scanner: a change cannot weaken the gate that checks it
 //   --dist <dir>  also scan built output (hard rules only: invisible, tag and control characters)
 //   --baseline    print allowlist YAML for current heuristic findings (review every entry before committing it)
 import { appendFileSync, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -10,11 +12,17 @@ import { applyAllowlist, HARD_RULES, scanText, type AllowEntry, type Finding } f
 
 const ALLOWLIST = 'security/injection-allowlist.yaml';
 // Everything an agent reads from the site, or that becomes part of it.
-const SOURCE_ROOTS = ['src/content/docs', 'taxonomy', '.github/ISSUE_TEMPLATE', 'AGENTS.md', 'README.md', 'CHANGELOG.md', '.claude-plugin', 'skills', 'plugins', 'public'];
+const SOURCE_ROOTS = ['src/content/docs', 'taxonomy', '.github/ISSUE_TEMPLATE', '.github/PULL_REQUEST_TEMPLATE.md', 'AGENTS.md', 'README.md', 'CHANGELOG.md', '.claude-plugin', 'skills', 'plugins', 'public'];
 const SOURCE_EXT = /\.(md|mdx|ya?ml|json|txt|svg)$/i;
 const DIST_EXT = /\.(html|md|txt|json|jsonld|xml|svg)$/i;
 
 const args = process.argv.slice(2);
+const rootIdx = args.indexOf('--root');
+if (rootIdx >= 0 && (!args[rootIdx + 1] || args[rootIdx + 1].startsWith('--'))) {
+  console.error('security: --root needs a directory to scan');
+  process.exit(2);
+}
+const root = rootIdx >= 0 ? args[rootIdx + 1] : '.';
 const distIdx = args.indexOf('--dist');
 const dist = distIdx >= 0 ? args[distIdx + 1] : undefined;
 const baseline = args.includes('--baseline');
@@ -22,13 +30,14 @@ const baseline = args.includes('--baseline');
 const walk = (p: string, ext: RegExp): string[] =>
   !existsSync(p) ? [] : statSync(p).isDirectory() ? readdirSync(p).sort().flatMap((n) => walk(join(p, n), ext)) : ext.test(p) ? [p] : [];
 
-const rel = (p: string) => relative('.', p).replace(/\\/g, '/');
+// Paths stay relative to the scanned tree, so an allowlist entry names the same file wherever it is scanned.
+const rel = (p: string) => relative(root, p).replace(/\\/g, '/');
 let findings: Finding[] = [];
 let files = 0;
-for (const f of SOURCE_ROOTS.flatMap((r) => walk(r, SOURCE_EXT))) { findings.push(...scanText(rel(f), readFileSync(f, 'utf8'))); files++; }
+for (const f of SOURCE_ROOTS.flatMap((r) => walk(join(root, r), SOURCE_EXT))) { findings.push(...scanText(rel(f), readFileSync(f, 'utf8'))); files++; }
 // Repo code and workflows: hard rules only (Trojan Source: bidi and invisible characters in code).
 const CODE_ROOTS = ['scripts', 'skills', 'plugins', 'tests', 'src/plugins', 'src/components', '.github/workflows', 'astro.config.mjs', 'package.json'];
-for (const f of CODE_ROOTS.flatMap((r) => walk(r, /\.(ts|mjs|js|astro|ya?ml|json)$/i))) { findings.push(...scanText(rel(f), readFileSync(f, 'utf8'), { hardOnly: true })); files++; }
+for (const f of CODE_ROOTS.flatMap((r) => walk(join(root, r), /\.(ts|mjs|js|astro|ya?ml|json)$/i))) { findings.push(...scanText(rel(f), readFileSync(f, 'utf8'), { hardOnly: true })); files++; }
 if (dist) for (const f of walk(dist, DIST_EXT)) { findings.push(...scanText(rel(f), readFileSync(f, 'utf8'), { hardOnly: true })); files++; }
 
 if (baseline) {

@@ -10,6 +10,22 @@ on:
     - cron: '17 22 * * *'   # daily 06:17 AWST: refresh the GitHub star count
 permissions: {}
 jobs:
+  # A pull request must not control the scanner that checks it (BP-0075 rule 10): the default branch's
+  # scanner scans the pull request's tree. The build job still scans the built output as a second gate.
+  content-scan:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: '${{ github.event.repository.default_branch }}', persist-credentials: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: 'refs/pull/${{ github.event.pull_request.number }}/head', path: candidate, persist-credentials: false }
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun scripts/security.ts --root candidate
+
   build:
     # A newer build supersedes an older one instead of both racing to deploy (#27). Its own group:
     # cancelling a build must never cancel a deploy in progress.
