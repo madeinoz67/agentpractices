@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Checks: every active leaf domain needs an active practice or a recorded exception, and `bun run duplicates` runs in `verify` with its count in the job summary.
+- BP-0011 1.0.2, BP-0012 2.0.1, BP-0003 2.0.1, BP-0006 2.0.1, BP-0035 1.0.2, BP-0037 1.0.2: add Examples.
+- BP-0036 2.0.1: add Examples and Anti-patterns.
+- BP-0049 1.1.2, BP-0064 1.0.2, BP-0068 1.0.2: add When to apply.
+- BP-0057 1.0.2, BP-0065 1.0.2: add Procedure.
 - Deploy: `deploy.json` carries the build commit and the corpus identity; `verify-deploy.ts` proves the live commit after each deploy and refuses a rollback (BP-0148).
 - Skills: each skill ships an eval suite (rubric, real tasks, deterministic runner), and `bun run evals` is part of `verify`.
 - create-practice 0.3.2: `scaffold --dry-run` reports the plan and writes nothing.
