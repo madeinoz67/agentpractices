@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- BP-0105 2.0.0: move the primitives catalogue to BP-0152 and keep a pointer (#219).
+- BP-0152 Keep a primitives catalogue so agents reuse what exists (D.AGT.CTX, draft) (#218).
 - BP-0147 Give every feature flag an owner, a metric and a removal condition (D.SWE.REL, draft) (#204).
 - BP-0148 Prove the deployed version, not just the green build (D.OPS.OBS, draft) (#205).
 - BP-0149 Let a one-way or two-way door set the review budget (D.SWE.VCS, draft) (#206).
