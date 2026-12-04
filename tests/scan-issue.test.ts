@@ -1,6 +1,6 @@
 // author: Stephen Eaton
 import { expect, test } from 'bun:test';
-import { emptySections, REQUIRED } from '../scripts/lib/pr-template';
+import { emptySections, REQUIRED, withoutComments } from '../scripts/lib/pr-template';
 
 const ZWSP = String.fromCharCode(0x200b);
 const run = (env: Record<string, string>) => {
@@ -38,6 +38,12 @@ test('the template check reports a missing heading, an empty one, and nothing wh
 test('the template guidance comment does not count as content', () => {
   expect(emptySections('## Intent\n\nDoor: two-way\n\n## System\n\n<!-- which building blocks -->\n\n## Testing\n\n- `bun run verify` pass'))
     .toEqual(['System']);
+});
+
+test('comment removal handles a nested opener and an unclosed comment', () => {
+  expect(withoutComments('a<!-- x -->b')).toBe('ab');
+  expect(withoutComments('a<!--<!-- x -->b')).toBe('ab');
+  expect(withoutComments('a<!-- x')).toBe('a');
 });
 
 test('the scan applies the template to a pull request only, and never to a bot', () => {
