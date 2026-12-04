@@ -68,4 +68,4 @@ curl -s https://agentpractices.dev/catalog.json \
 
 ## Page structure
 
-Every practice uses the same sections, in order: Rules, When to apply, Procedure, Examples, Anti-patterns, Checklist. The page's Sources section is generated from the frontmatter `sources` list and its See also block from `related`, so neither is written in the body.
+Every practice uses the same sections in the same order: Rules, When to apply, Procedure, Examples, Anti-patterns, Checklist. Procedure appears only on a procedure, and a page omits another section only where it does not apply; `bun run check` reports each omission, so a missing section is visible rather than assumed. The page's Sources section is generated from the frontmatter `sources` list and its See also block from `related`, so neither is written in the body.

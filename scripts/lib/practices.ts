@@ -126,6 +126,37 @@ export function validatePractices(ps: Practice[], t: Taxonomy, opts: { checkPath
   return issues;
 }
 
+/** The page contract published at /how-agents-use-this-site/: these sections, in this order. */
+export const TEMPLATE_SECTIONS = ['Rules', 'When to apply', 'Procedure', 'Examples', 'Anti-patterns', 'Checklist'] as const;
+/** Sections every page carries whatever its type; Procedure only belongs on a procedure. */
+const ALWAYS_SECTIONS = ['Rules', 'When to apply', 'Examples', 'Anti-patterns', 'Checklist'] as const;
+
+/** Level-2 headings in the order they appear. */
+export const headings = (body: string) => [...body.matchAll(/^##[ \t]+(.+?)[ \t]*$/gm)].map((m) => m[1].trim());
+
+/**
+ * Template conformance, reported as warnings: the site tells agents every practice uses the same
+ * sections in the same order, so a page that breaks that promise is reported rather than assumed.
+ * Rules has its own error (E_RULES); a missing section is a warning because a page may legitimately
+ * omit one that does not apply, and Procedure belongs only on a procedure.
+ */
+export function sectionIssues(p: Pick<Practice, 'id' | 'file' | 'type' | 'body'>): Issue[] {
+  const issues: Issue[] = [];
+  const hs = headings(p.body);
+  const warn = (code: string, msg: string) => issues.push({ level: 'warn', code, msg: `${p.id} (${p.file}): ${msg}` });
+
+  let last: { name: string; at: number } | null = null;
+  for (const name of TEMPLATE_SECTIONS) {
+    const at = hs.indexOf(name);
+    if (at < 0) continue;
+    if (last && at < last.at) warn('W_SECTION_ORDER', `"## ${name}" comes before "## ${last.name}"; the order is ${TEMPLATE_SECTIONS.join(', ')}`);
+    last = { name, at };
+  }
+  const required = p.type === 'procedure' ? [...ALWAYS_SECTIONS, 'Procedure'] : ALWAYS_SECTIONS;
+  for (const name of required) if (!hs.includes(name)) warn('W_SECTION_MISSING', `missing "## ${name}"`);
+  return issues;
+}
+
 export interface SeeAlsoItem { id: string; title: string; slug: string }
 /** Related practices for the "See also" block: declared `related` first, then practices that list this one. */
 export function seeAlso(p: Pick<Practice, 'id' | 'related'>, all: Pick<Practice, 'id' | 'title' | 'slug' | 'related'>[]): SeeAlsoItem[] {
