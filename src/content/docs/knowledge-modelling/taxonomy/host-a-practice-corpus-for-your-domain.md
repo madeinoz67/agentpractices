@@ -7,11 +7,11 @@ type: guideline
 roles: [orchestrator, planner, implementer]
 stage: [plan, build, operate]
 status: adopted
-version: 2.0.1
-updated: 2026-12-02
-reviewed: 2026-12-02
-review_by: 2027-06-02
-related: [BP-0004, BP-0014, BP-0015]
+version: 3.0.0
+updated: 2026-12-04
+reviewed: 2026-12-04
+review_by: 2027-06-04
+related: [BP-0004, BP-0014, BP-0015, BP-0148]
 superseded_by: null
 sources:
   - title: W3C SKOS Reference
@@ -22,7 +22,13 @@ sources:
     note: Thesaurus extension rules cover scope notes, choosing the most specific concept, splitting siblings on one principle and where polyhierarchy is allowed; rules 6 and 7 depend on this.
   - title: Semantic Versioning 2.0.0
     url: https://semver.org/
-    note: Independently versioned artefacts are pinned and cited by version, and a content change takes a bump; rules 1, 2, 10 and 14 depend on this.
+    note: Independently versioned artefacts are pinned and cited by version, and a content change takes a bump; rules 1, 10 and 14 depend on this, and rule 2 depends on it for the versioned shape.
+  - title: Software Heritage — Persistent Identifiers
+    url: https://docs.softwareheritage.org/devel/swh-model/persistent-identifiers.html
+    note: A content-addressed identifier hashes the artefact set it names, so the identifier cannot drift from the content; rule 2 and the examples depend on this.
+  - title: Open Container Initiative — Image Spec, Descriptors
+    url: https://github.com/opencontainers/image-spec/blob/main/descriptor.md
+    note: A digest names exact content while a tag can move, which is why a published build identity uses a digest; rule 2 and the examples depend on this.
   - title: GitHub Docs — Syncing a fork
     url: https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/syncing-a-fork
     note: The supported way to keep a derived copy in step with the repository it came from; rule 14 depends on this.
@@ -44,10 +50,12 @@ A team that adopts a public corpus unchanged leaves the rules that matter most t
 
 A hosted corpus fixes both. The organisation or project owns one governed corpus at a known location, extends the taxonomy with the concepts its domain actually uses, and writes local rules as specialisations. The corpus can be **derived** from an upstream corpus, or **sovereign**: built from scratch, with no upstream, as the only source of truth. The mode changes where the concepts come from, not the standard the corpus has to meet. In both modes the corpus needs stable IDs, a recorded scheme, agent-readable outputs, an instruction-file pointer and a gate on every change. A derived corpus adds one duty: stay comparable with the upstream it came from.
 
+A corpus that carries many independently versioned practices has a second identity problem. A corpus version that moves with every practice change turns each change into a release, and every release edits one shared file, so parallel changes conflict. A version that stays still gives two different content states the same number, so a citation of the corpus names no exact content. A content-addressed identity avoids both: the build hashes every published practice ID, version and content hash, then publishes that hash with the commit that produced it. No person bumps it, and it cannot drift from the content. A derived corpus still needs a version, because it must name the upstream release it follows.
+
 ## Rules
 
 1. **MUST** record the corpus mode (`sovereign` or `derived`) in a file at the repository root, with the upstream repository and pin when the mode is `derived`.
-2. **MUST** give the local corpus its own version and release record, so the corpus and its practices can be cited without an upstream reference.
+2. **MUST** give the local corpus an identity that names one exact content state, in one of two shapes: a corpus version with a release record, or a content-addressed identity that a machine output publishes and the build binds to the source commit. A `derived` corpus **MUST** carry a version, and its release record **MUST** name the upstream release or pin it follows.
 3. **MUST NOT** change an upstream corpus to carry organisation-specific rules; every local rule lives in the local repository.
 4. **MUST** keep every upstream concept ID and practice ID unchanged in a derived copy, including IDs upstream has retired.
 5. **MUST** give every local concept and practice an ID from a namespace reserved for the local corpus, so no local ID can equal an upstream ID.
@@ -58,7 +66,7 @@ A hosted corpus fixes both. The organisation or project owns one governed corpus
 10. **MUST** state each local rule in the local practice's own words and cite any upstream practice it specialises as `BP-NNNN@x.y.z`; never copy a rule verbatim.
 11. **MUST** publish the local corpus in agent-readable form — the same machine outputs the upstream corpus publishes (`llms.txt`, `catalog.json`, `taxonomy.json`) — so an agent can discover and fetch a practice without browsing the repository.
 12. **MUST** point each project's agent instruction file (`AGENTS.md`, `CLAUDE.md` or equivalent) at the local corpus and the practices that bind that project.
-13. **MUST** run the corpus's own verification gate — taxonomy check, link check, version bump, prompt-injection and hidden-content scan — on every change to the local corpus.
+13. **MUST** run the corpus's own verification gate — taxonomy check, link check, a version bump on every practice whose content changed, prompt-injection and hidden-content scan — on every change to the local corpus.
 14. **SHOULD** pull each upstream release on a stated cadence in a derived corpus, and record, per adopted practice, whether the local copy still applies, changed or was retired.
 15. **SHOULD** propose a generalisable local rule back upstream when the corpus is derived, and keep the local practice as the specialisation once upstream adopts it.
 16. **MUST NOT** include secrets, internal hostnames, customer names or personal data in the local corpus, in case it is shared or published.
@@ -73,7 +81,7 @@ A hosted corpus fixes both. The organisation or project owns one governed corpus
 ## Procedure
 
 1. Choose the mode. Use `derived` when an upstream corpus already covers most of the ground and you want its changes to reach you. Use `sovereign` when the corpus is the first one and no upstream will govern it. Record the mode, and for `derived` the repository and pin, in a file such as `CORPUS.md`.
-2. Version the corpus. Choose its own version scheme and release record, so a citation can name the corpus and the practice without an upstream reference.
+2. Identify the corpus. A `derived` corpus gets a version and a release record that names the upstream release or pin it follows and the practice versions the release ships. A `sovereign` corpus gets either the same pair, or a content-addressed identity: hash every published practice's ID, version and content hash, write the hash and the source commit to a machine output such as `deploy.json`, and let the build produce both on every deploy. Do not let one hand-maintained version stand for more than one content state.
 3. Name the namespace. Pick the prefix for local concepts and the ID range for local practices, and encode both in the corpus check so a local ID cannot be mistaken for an upstream one.
 4. Establish the baseline. For `derived`, run the gate on the unchanged copy; a red baseline is a pin problem, not a local rule. For `sovereign`, start from the corpus template, write the first domains with definitions and scope notes, and run the gate on the empty scheme.
 5. List the concepts the domain needs, each with the closest existing concept and the definition and scope note you compared. Where one covers the subject, use it and stop.
@@ -93,9 +101,19 @@ An OT site runs a derived corpus. It keeps the public `D.SEC.OT` concept and add
 
 Its local practice for agent writes at a zone boundary states the site rule in its own words and cites the upstream tool-gating practice as `BP-0111@1.3.0`. The local corpus never edits `D.SEC.OT`; when upstream changes that concept, the site can read the change and decide whether it reaches either child.
 
-A new internal platform runs a sovereign corpus. No public corpus covers it, so it records `sovereign` in `CORPUS.md`, starts `D.PLAT` as a local top-level domain, and records the public domains it considered and rejected because each was broader than the platform's own concepts. Its practices cite no upstream. The corpus version is the citation.
+A new internal platform runs a sovereign corpus. No public corpus covers it, so it records `sovereign` in `CORPUS.md`, starts `D.PLAT` as a local top-level domain, and records the public domains it considered and rejected because each was broader than the platform's own concepts. Its practices cite no upstream, so it publishes a content-addressed identity on every build:
 
-A plan or handoff cites the local practice by its own ID and version and, in a derived corpus, the upstream practice it derives from, for example `ORG-SEC-0003@1.0.0`, derived from `BP-0111@1.3.0`. A sovereign corpus cites only `PLAT-0001@1.0.0`.
+```json
+{
+  "commit": "4f1c2a9",
+  "identity": "sha256:1d044d579564111f63d7126cc992cbc0950492dfea0b8814208c5dd9e6301045",
+  "count": 42
+}
+```
+
+The identity is the corpus citation. The practice citation `PLAT-0001@1.0.0` plus the identity names one exact set of published practices.
+
+A plan or handoff cites the local practice by its own ID and version and, in a derived corpus, the upstream practice it derives from, for example `ORG-SEC-0003@1.0.0`, derived from `BP-0111@1.3.0`, with the upstream release or pin named in `CORPUS.md`. A sovereign corpus with a content-addressed identity cites the practice as `PLAT-0001@1.0.0` and the set it belongs to by the published identity.
 
 ## Anti-patterns
 
@@ -106,13 +124,16 @@ A plan or handoff cites the local practice by its own ID and version and, in a d
 - A parallel top-level taxonomy beside a derived one. Local items can no longer be mapped or merged, and upstream fixes never arrive.
 - Adding a local concept while classifying an item. The change bypasses the scheme's review and lands with no definition or owner. Record a gap candidate instead, as [BP-0004](/knowledge-modelling/taxonomy/apply-a-taxonomy/) requires.
 - Publishing the corpus with no catalog and no instruction-file pointer. Agents keep reading the public corpus because nothing told them where the local one is.
+- Moving the corpus version with every practice change. Every change becomes a corpus release, every release edits one shared file, and parallel changes conflict.
+- Holding the corpus version still while the practices move. One number then names two different content states, and a citation of the corpus names no exact content.
 - Copying a derived corpus once and never pulling upstream. The gate stays green because it checks local links, while the rules drift out of date.
 - Declaring a corpus sovereign to avoid mapping it to an upstream that already covers the same ground. The mode is a design choice, not an escape from comparability.
 
 ## Checklist
 
 - [ ] Corpus mode recorded, with the upstream repository and pin when derived
-- [ ] Local corpus has its own version and release record
+- [ ] Corpus identity names one exact content state: a version and release record, or a content-addressed identity bound to the commit
+- [ ] A derived corpus carries a version that names the upstream release or pin it follows
 - [ ] No organisation-specific rule in an upstream corpus
 - [ ] Upstream IDs unchanged in a derived copy, retired IDs included
 - [ ] Local IDs namespaced so none can equal an upstream ID
