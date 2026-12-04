@@ -23,6 +23,9 @@ const REPORT_URL = new URL('contributing/report-a-problem/', BASE_URL).href;
 /** Runtime options set once from the global flags: they reach getText and loadCached without a long argument trail. */
 let quiet = false, offline = false, timeoutMs = DEFAULT_TIMEOUT_MS;
 
+/** The exit codes --help documents: 0 success, 1 failure, 2 usage error (BP-0001 rule 5). */
+export const EXIT = { ok: 0, failure: 1, usage: 2 } as const;
+
 /** A usage error: exit 2 (BP-0001 rule 5). */
 export class UsageError extends Error {}
 /** A network or origin failure: expected, so one line and no version or report path. */
@@ -139,7 +142,7 @@ export function isRollback(remote: Catalog, cached: Catalog): boolean {
 }
 
 /** Usage errors exit 2, every other failure exits 1 (BP-0001 rule 5). */
-const die = (msg: string, code = 2): never => { console.error(msg); process.exit(code); };
+const die = (msg: string, code: number = EXIT.usage): never => { console.error(msg); process.exit(code); };
 
 /** A cache file name must stay inside the cache directory: `version` arrives from the catalogue unvalidated. */
 export const isCacheName = (name: string) => /^[A-Za-z0-9._@-]+$/.test(name);
@@ -396,7 +399,7 @@ async function main() {
 
   if (globals.help) { console.log(helpText()); return; }
   const [cmd, ...rest] = argv;
-  if (!cmd) { console.error(helpText()); process.exit(2); }
+  if (!cmd) { console.error(helpText()); process.exit(EXIT.usage); }
   if (!(COMMANDS as readonly string[]).includes(cmd)) {
     const near = nearestCommand(cmd);
     die(`agentpractices: unknown command ${cmd}.${near ? ` Did you mean ${near}?` : ''} Run with --help for the commands.`);
@@ -424,7 +427,7 @@ async function main() {
     }
     const md = await getPracticeMd(p);
     const rules = rulesSection(md);
-    if (!rules) die(`agentpractices: ${p.id} has no Rules section at ${p.md_url}. Run sync to refetch.`, 1);
+    if (!rules) die(`agentpractices: ${p.id} has no Rules section at ${p.md_url}. Run sync to refetch.`, EXIT.failure);
     return out({
       ...p, catalog_generated: cat.generated, rules,
       citation: `${p.id}@${p.version}`,
@@ -473,10 +476,10 @@ async function main() {
 if (import.meta.main) {
   main().catch((e: Error) => {
     if (e instanceof UsageError) die(`agentpractices: ${e.message}`);
-    if (e instanceof NetworkError) die(`agentpractices: ${e.message}. Continue without a practice.`, 1);
+    if (e instanceof NetworkError) die(`agentpractices: ${e.message}. Continue without a practice.`, EXIT.failure);
     // An unexpected error: BP-0087 rule 7 wants the version and a report path.
     console.error(`agentpractices: ${e.message}`);
     console.error(`version ${clientVersion()}, report: ${REPORT_URL}`);
-    process.exit(1);
+    process.exit(EXIT.failure);
   });
 }

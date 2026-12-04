@@ -107,6 +107,29 @@ describe('review dates', () => {
   });
 });
 
+import { sectionIssues } from '../scripts/lib/practices';
+describe('page template', () => {
+  const section = (h: string) => `## ${h}\n\n1. **MUST** x`;
+  const full = ['Rules', 'When to apply', 'Procedure', 'Examples', 'Anti-patterns', 'Checklist'].map(section).join('\n\n');
+  const warns = (body: string, type = 'guideline') => sectionIssues(p({ body, type })).map((i) => i.code);
+  test('a page with every section in order has no warning', () => expect(warns(full)).toEqual([]));
+  test('an extra section does not break the order', () =>
+    expect(warns(full.replace(section('Examples'), `${section('How it works')}\n\n${section('Examples')}`))).toEqual([]));
+  test('a section out of order is reported', () =>
+    expect(warns(['Rules', 'Examples', 'When to apply', 'Anti-patterns', 'Checklist'].map(section).join('\n\n'))).toContain('W_SECTION_ORDER'));
+  test('a missing section is reported', () => expect(warns('## Rules\n\n1. **MUST** x\n\n## Checklist')).toContain('W_SECTION_MISSING'));
+  test('Procedure is required only on a procedure', () => {
+    const noProcedure = full.replace(/\n\n## Procedure\n\n1\. \*\*MUST\*\* x/, '');
+    expect(warns(noProcedure)).toEqual([]);
+    expect(warns(noProcedure, 'procedure')).toContain('W_SECTION_MISSING');
+  });
+  test('the warning names the practice and the file', () => {
+    const [issue] = sectionIssues(p({ body: '## Rules\n\n1. **MUST** x' }));
+    expect(issue.msg).toContain('BP-0100');
+    expect(issue.msg).toContain('x.md');
+  });
+});
+
 import { sourceLinks } from '../scripts/lib/practices';
 describe('sourceLinks', () => {
   test('returns title, url, host and note for each http(s) source, in order', () =>

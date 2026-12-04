@@ -8,7 +8,7 @@ import { join } from 'node:path';
 const ROOT = join(import.meta.dir, '..');
 import { loadTaxonomy } from '../scripts/lib/taxonomy';
 import {
-  contentIdentity, filterPractices, flattenDomains, isAllowed, isCacheName, isFresh, isOverdue, isRollback, matchesDomain,
+  contentIdentity, EXIT, filterPractices, flattenDomains, isAllowed, isCacheName, isFresh, isOverdue, isRollback, matchesDomain,
   matchesRole, nearestCommand, nearestDomains, nearestIds, parseCitation, parseFlags, parseGlobals, resolveMd, rulesSection,
   versionChange, vocabulary,
   type Catalog, type Record_, type TaxonomyJson,
@@ -256,6 +256,12 @@ describe('plugin packaging', () => {
   });
   test('the skill declares it needs Bun', () => {
     expect(/^compatibility:.*\bBun\b/m.test(skill)).toBe(true);
+  });
+  // BP-0018 rule 7: the exit code an agent branches on must match the script, not the other way round.
+  test('the exit code SKILL.md gives for a bad flag is the script\'s usage exit', () => {
+    const claim = /unknown flag or an unknown domain[^.]*\bexits (\d)/i.exec(skill);
+    expect(claim).not.toBeNull();
+    expect(claim![1]).toBe(String(EXIT.usage));
   });
   // AC8: no telemetry and no network endpoint other than agentpractices.dev.
   test('the script has one network host', () => {

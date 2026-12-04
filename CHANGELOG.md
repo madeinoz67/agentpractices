@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- agentpractices 0.2.3: SKILL.md gives a usage error exit 2, matching the script, and a test pins the claim.
+- Security: a pull request is scanned by the default branch's scanner (`security.ts --root`), so a change cannot weaken the gate that checks it.
+- create-practice 0.3.1: the pull request fills the template.
+- Contributing: `bun run check` reports a practice page missing a template section or ordering them differently; the how-agents page states the contract accurately.
 - BP-0019 1.1.0: a skill that refreshes itself must be re-reviewed, with the running digest recorded (#237).
 - BP-0155 Give every temporary code path a removal condition (D.SWE.QLT, draft) (#236).
 - BP-0015 3.0.0: rule 2 allows the commands in the one document the router names (#235).

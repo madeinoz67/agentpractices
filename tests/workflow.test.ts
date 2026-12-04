@@ -28,8 +28,26 @@ test('deploy is gated by the prompt-injection scan of source and built output', 
   expect(JSON.parse(readFileSync('package.json', 'utf8')).scripts.security).toContain('--dist dist');
 });
 
+// BP-0075 rule 10: a pull request must not control the scanner that checks it.
+test('a pull request is scanned by the default branch scanner, not its own', () => {
+  const w = parse(readFileSync('.github/workflows/content-scan.yml', 'utf8'));
+  // Pull requests only: a job that runs on a schedule or dispatch would be a privileged context.
+  expect(Object.keys(w.on)).toEqual(['pull_request']);
+  const job = w.jobs['content-scan'];
+  expect(job.permissions).toEqual({ contents: 'read' });
+  const checkouts = job.steps.filter((s: any) => String(s.uses).startsWith('actions/checkout@'));
+  // The first checkout takes the event's default ref and is never executed; the scanner is the
+  // second checkout, named from the default branch.
+  expect(checkouts[0].with.path).toBe('candidate');
+  expect(checkouts[0].with.ref).toBeUndefined();
+  expect(checkouts[1].with.path).toBe('trusted');
+  expect(checkouts[1].with.ref).toBe('${{ github.event.repository.default_branch }}');
+  const scan = job.steps.find((s: any) => s.run === 'bun scripts/security.ts --root ../candidate');
+  expect(scan['working-directory']).toBe('trusted');
+});
+
 test('least-privilege tokens and SHA-pinned actions in every workflow', () => {
-  for (const name of ['deploy.yml', 'security.yml', 'issue-scan.yml']) {
+  for (const name of ['deploy.yml', 'security.yml', 'issue-scan.yml', 'content-scan.yml']) {
     const w = parse(readFileSync(`.github/workflows/${name}`, 'utf8'));
     expect(w.permissions).toEqual({});
     for (const [id, job] of Object.entries<any>(w.jobs)) {
