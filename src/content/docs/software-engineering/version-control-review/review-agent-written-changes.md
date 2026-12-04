@@ -7,10 +7,10 @@ type: checklist
 roles: [reviewer, any]
 stage: [verify]
 status: draft
-version: 2.0.0
-updated: 2026-12-02
-reviewed: 2026-12-02
-review_by: 2027-12-02
+version: 2.0.1
+updated: 2026-12-04
+reviewed: 2026-12-04
+review_by: 2027-06-04
 related: [BP-0034, BP-0038, BP-0006, BP-0005]
 sources:
   - title: OWASP Top 10 for LLM Applications 2026
@@ -32,6 +32,40 @@ sources:
 ## When to apply
 
 Every pull request or change set produced wholly or partly by an agent.
+
+## Examples
+
+A review that reads the diff, not the summary:
+
+```text
+Agent says: "Updated the config loader and added tests."
+Reviewer checks: git diff main...branch
+  config/loader.ts: catches a narrower exception type   ← behaviour change, not in the summary
+  tests/loader.test.ts: one assertion deleted             ← weakened test (BP-0038)
+```
+
+Running the tests on the final commit, not trusting the report:
+
+```text
+$ git switch --detach <head-sha>
+$ bun test
+  87 pass, 0 fail
+```
+
+A scope check against the request:
+
+```text
+Request: "add --json to `list`"
+Diff: also renames `show` to `get` in three files → out of scope; send it back.
+```
+
+## Anti-patterns
+
+- Approving because CI is green, without reading the diff.
+- Reading the agent's description instead of the change.
+- Reviewing a stale commit while the branch has moved.
+- Accepting a deleted or skipped test as "cleanup".
+- Treating a change to a workflow, skill or instruction file as ordinary code.
 
 ## Checklist
 

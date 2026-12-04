@@ -7,10 +7,10 @@ type: procedure
 roles: [orchestrator, reviewer]
 stage: [plan, verify, operate]
 status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-11-27
+version: 1.0.2
+updated: 2026-12-04
+reviewed: 2026-12-04
+review_by: 2027-06-04
 related: [BP-0049, BP-0006, BP-0050, BP-0041, BP-0046, BP-0064, BP-0059]
 sources:
   - title: "Alzahrani et al. — When Benchmarks are Targets: Revealing the Sensitivity of LLM Leaderboards"
@@ -67,6 +67,15 @@ Public benchmarks tell you roughly where a model sits; they do not tell you whet
 ## When to apply
 
 Choosing a model for a role, switching providers, adopting a new model release, or when cost, latency or quality complaints appear.
+
+## Procedure
+
+1. Shortlist three to five candidates per role, including a cheaper tier.
+2. Build 50 to 200 tasks from real work, each with an automated check or a pinned rubric.
+3. Run every model on the same tasks, at least three times, interleaved.
+4. Measure accuracy, speed, cost per successful task and output-format validity.
+5. Apply the hard gates, then choose the cheapest or fastest model that passes all of them.
+6. Record the decision with versions, settings and the task-set version; re-run on a new release or a drift alert.
 
 ## Examples
 

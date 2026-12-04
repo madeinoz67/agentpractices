@@ -7,10 +7,10 @@ type: pattern
 roles: [orchestrator, implementer]
 stage: [plan, build]
 status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-11-27
+version: 1.0.2
+updated: 2026-12-04
+reviewed: 2026-12-04
+review_by: 2027-06-04
 related: [BP-0034, BP-0036, BP-0008, BP-0013]
 sources:
   - title: git-worktree documentation
@@ -43,6 +43,31 @@ git worktree add -b feat/issue-43-exit-codes ../repo-issue-43 origin/main
 git worktree remove ../repo-issue-42
 git branch -d feat/issue-42-json
 git worktree prune
+```
+
+## Examples
+
+One agent, one worktree, one branch, all from a fresh base:
+
+```sh
+git fetch origin
+git worktree add ../worktrees/agent-a -b agent-a origin/main
+git worktree add ../worktrees/agent-b -b agent-b origin/main
+```
+
+Two changes that must touch the same file run in sequence, not in parallel:
+
+```text
+agent-a: src/cli/parse.ts (parse flags)
+agent-b: src/cli/parse.ts (emit JSON)   ← waits for agent-a to merge
+```
+
+Cleanup after the merge:
+
+```sh
+git worktree remove ../worktrees/agent-a
+git branch -d agent-a
+git fetch --prune
 ```
 
 ## Anti-patterns

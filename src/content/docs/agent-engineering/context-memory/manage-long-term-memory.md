@@ -7,10 +7,10 @@ type: guideline
 roles: [any]
 stage: [build, operate]
 status: draft
-version: 2.0.0
-updated: 2026-12-02
-reviewed: 2026-12-02
-review_by: 2027-12-02
+version: 2.0.1
+updated: 2026-12-04
+reviewed: 2026-12-04
+review_by: 2027-06-04
 related: [BP-0005, BP-0011, BP-0013]
 sources:
   - title: "Claude Platform Docs — Memory tool"
@@ -63,6 +63,29 @@ description: Agent best-practices site (madeinoz67/agentpractices) — decisions
 - 2026-11-24 (Stephen): site is public on GitHub Pages; built with Astro Starlight + Bun.
 - 2026-11-24 (Stephen): Theme A "Spec Sheet" chosen.
 - 2026-11-24 (incident): first deploy needed GitHub Actions enabled for the repo.
+```
+
+## Examples
+
+Updating an entry rather than adding a second, contradicting one:
+
+```markdown
+- 2026-11-24 (Stephen): site uses Astro Starlight + Bun.
+- 2026-12-02 (Stephen): site uses Astro Starlight + Bun and deploys from `main` via GitHub Pages. ← replaces the line above
+```
+
+Superseding a changed decision, with the date that shows which is current:
+
+```markdown
+- 2026-11-24 (Stephen): theme A "Spec Sheet".
+- 2026-11-26 (Stephen): theme B chosen; A superseded.
+```
+
+An old entry is re-checked against its source before a risky action:
+
+```text
+Memory: "the deploy key lives in ~/.ssh/deploy" (2026-08-01)
+Agent: re-reads the file and the workflow before using it, because the entry is four months old.
 ```
 
 ## Anti-patterns

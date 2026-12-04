@@ -7,10 +7,10 @@ type: guideline
 roles: [reviewer, orchestrator]
 stage: [verify, operate]
 status: draft
-version: 2.0.0
-updated: 2026-12-01
-reviewed: 2026-12-01
-review_by: 2027-12-01
+version: 2.0.1
+updated: 2026-12-04
+reviewed: 2026-12-04
+review_by: 2027-06-04
 related: [BP-0002]
 ---
 ## Rules
@@ -34,6 +34,30 @@ Reviewing another agent's deliverable, accepting a handoff result, comparing pro
 2. Run automated checks; record results.
 3. Review what automation cannot cover against the criteria.
 4. Report: verdict, findings by severity, and what was not evaluated.
+
+## Examples
+
+Criteria written before the review, with the automated ones marked:
+
+```markdown
+1. `bun test` passes (automated)
+2. Every new page is reachable from `llms.txt` (automated: link check)
+3. The summary names the change and its reason (reviewer)
+```
+
+An independent reviewer, not the author:
+
+```text
+Author agent: "I added the tests, they pass."
+Reviewer agent: runs the new case against the unfixed code; it must fail there (BP-0037).
+```
+
+The report separates what was checked from what was not:
+
+```text
+Verdict: pass, with one minor finding.
+Not evaluated: performance on a 10,000-page corpus.
+```
 
 ## Anti-patterns
 

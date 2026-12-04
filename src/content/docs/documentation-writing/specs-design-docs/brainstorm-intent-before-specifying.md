@@ -7,10 +7,10 @@ type: procedure
 roles: [planner, orchestrator]
 stage: [plan]
 status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-11-27
+version: 1.0.2
+updated: 2026-12-04
+reviewed: 2026-12-04
+review_by: 2027-06-04
 related: [BP-0058, BP-0048, BP-0008, BP-0002, BP-0056]
 sources:
   - title: "obra/superpowers — brainstorming skill"
@@ -53,6 +53,17 @@ Agents build what they believe the person wants, and that belief is usually thin
 ## When to apply
 
 New features, new tools, redesigns, and any request where a wrong guess about intent would be expensive to undo.
+
+## Procedure
+
+1. Check what is already known. If the request is complete, do the task and state the assumptions.
+2. Size it: quick task, small change, or project. Split independent projects.
+3. Read the code, documents and earlier conversation before asking anything.
+4. Ask one open question at a time, in the person's words, and say what the answer would change.
+5. Play back each part as it becomes clear, separating what the person said from what you inferred.
+6. Lay out two or three approaches with their trade-offs and a recommendation; let the person choose.
+7. Write the design, have a fresh agent read it as the builder would, and resolve what is settled.
+8. Wait for approval of the written design before building anything.
 
 ## Examples
 
