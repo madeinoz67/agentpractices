@@ -1,7 +1,7 @@
 // author: Stephen Eaton
 // Report rule pairs that may restate the same obligation. Report only; exits 0.
 // Usage: bun run duplicates [--threshold 0.5] [--containment 0.9]
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { appendFileSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { findDuplicatePairs, type Rule } from './lib/duplicates';
 
@@ -41,4 +41,6 @@ for (const p of pairs) {
   console.log(`   ${p.a.text.slice(0, 120)}`);
   console.log(`   ${p.b.text.slice(0, 120)}`);
 }
-console.log(`${rules.length} rules, ${pairs.length} candidate pair(s) at jaccard>=${jaccard} or containment>=${containment}`);
+const summary = `${rules.length} rules, ${pairs.length} candidate pair(s) at jaccard>=${jaccard} or containment>=${containment}`;
+console.log(summary);
+if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Duplicate rule check\n\n${summary}\n`);

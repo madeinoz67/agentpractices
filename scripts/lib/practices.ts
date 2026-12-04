@@ -157,6 +157,29 @@ export function sectionIssues(p: Pick<Practice, 'id' | 'file' | 'type' | 'body'>
   return issues;
 }
 
+export interface CoverageException { id: string; reason: string; owner: string }
+
+/**
+ * Every active leaf domain carries an active practice, or a recorded exception (BP-0014 rules 2 to 6).
+ * An exception that is no longer needed is a failure, so the record cannot rot.
+ */
+export function coverageIssues(ps: Practice[], t: Taxonomy, exceptions: CoverageException[] = []): Issue[] {
+  const issues: Issue[] = [];
+  const parents = new Set(t.concepts.filter((c) => c.broader).map((c) => c.broader!));
+  const leaves = t.concepts.filter((c) => c.status !== 'deprecated' && !parents.has(c.id));
+  const covered = new Set(ps.filter((p) => p.status !== 'deprecated').map((p) => p.domain));
+  const known = new Set(leaves.map((c) => c.id));
+  for (const c of leaves)
+    if (!covered.has(c.id) && !exceptions.some((e) => e.id === c.id && e.reason?.trim() && e.owner?.trim()))
+      issues.push({ level: 'error', code: 'E_COVERAGE', msg: `${c.id}: no active practice; add one, or record an exception in taxonomy/exceptions.yaml` });
+  for (const e of exceptions) {
+    if (!known.has(e.id)) issues.push({ level: 'error', code: 'E_COVERAGE_EXCEPTION', msg: `${e.id} is not an active leaf domain; remove the exception` });
+    else if (covered.has(e.id)) issues.push({ level: 'error', code: 'E_COVERAGE_STALE', msg: `${e.id} now has an active practice; remove the exception` });
+    if (!e.reason?.trim() || !e.owner?.trim()) issues.push({ level: 'error', code: 'E_COVERAGE_EXCEPTION', msg: `${e.id} exception needs a reason and an owner` });
+  }
+  return issues;
+}
+
 export interface SeeAlsoItem { id: string; title: string; slug: string }
 /** Related practices for the "See also" block: declared `related` first, then practices that list this one. */
 export function seeAlso(p: Pick<Practice, 'id' | 'related'>, all: Pick<Practice, 'id' | 'title' | 'slug' | 'related'>[]): SeeAlsoItem[] {

@@ -1,14 +1,20 @@
 // author: Stephen Eaton
 // Validate taxonomy + practices. Exit 1 on any error. Usage: bun scripts/check.ts
+import { existsSync, readFileSync } from 'node:fs';
+import { parse } from 'yaml';
 import { loadTaxonomy, validateTaxonomy } from './lib/taxonomy';
-import { findUnidentified, loadPractices, sectionIssues, validatePractices } from './lib/practices';
+import { coverageIssues, findUnidentified, loadPractices, sectionIssues, validatePractices, type CoverageException } from './lib/practices';
 import { findSyncDuplicates } from './lib/hygiene';
 
 const t = loadTaxonomy('taxonomy');
 const ps = loadPractices('src/content/docs');
+const exceptions: CoverageException[] = existsSync('taxonomy/exceptions.yaml')
+  ? (parse(readFileSync('taxonomy/exceptions.yaml', 'utf8'))?.exceptions ?? [])
+  : [];
 const issues = [
   ...validateTaxonomy(t),
   ...validatePractices(ps, t, { checkPath: true }),
+  ...coverageIssues(ps, t, exceptions),
   ...ps.flatMap((p) => sectionIssues(p)),
   ...findUnidentified('src/content/docs', t),
   ...findSyncDuplicates('.'),

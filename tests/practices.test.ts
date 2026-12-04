@@ -1,6 +1,6 @@
 // author: Stephen Eaton
 import { describe, expect, test } from 'bun:test';
-import { loadTaxonomy } from '../scripts/lib/taxonomy';
+import { loadTaxonomy, makeTaxonomy } from '../scripts/lib/taxonomy';
 import { loadPractices, validatePractices, type Practice } from '../scripts/lib/practices';
 
 const t = loadTaxonomy('taxonomy');
@@ -107,7 +107,31 @@ describe('review dates', () => {
   });
 });
 
-import { sectionIssues } from '../scripts/lib/practices';
+import { sectionIssues, coverageIssues } from '../scripts/lib/practices';
+describe('coverage', () => {
+  const tax = makeTaxonomy('0.0.1', [
+    { id: 'D.AA', label: 'A', definition: 'A a.', status: 'active' },
+    { id: 'D.AA.BB', broader: 'D.AA', label: 'B', definition: 'A b.', status: 'active' },
+    { id: 'D.AA.CC', broader: 'D.AA', label: 'C', definition: 'A c.', status: 'active' },
+  ], t.facets);
+  const at = (domain: string) => p({ domain });
+  const covered = [at('D.AA.BB'), at('D.AA.CC')];
+  const codes = (ps = covered, ex: { id: string; reason: string; owner: string }[] = []) =>
+    coverageIssues(ps, tax, ex).map((i) => i.code);
+
+  test('a leaf with no active practice is a gap', () => expect(codes([at('D.AA.BB')])).toEqual(['E_COVERAGE']));
+  test('an exception records the gap', () =>
+    expect(codes([at('D.AA.BB')], [{ id: 'D.AA.CC', reason: 'covered by a vendor guide', owner: 'stephen' }])).toEqual([]));
+  test('an exception that is no longer needed is a failure', () =>
+    expect(codes(covered, [{ id: 'D.AA.BB', reason: 'x', owner: 's' }])).toEqual(['E_COVERAGE_STALE']));
+  test('an exception for an unknown or non-leaf domain is a failure', () =>
+    expect(codes(covered, [{ id: 'D.AA', reason: 'x', owner: 's' }])).toEqual(['E_COVERAGE_EXCEPTION']));
+  test('an invalid exception does not suppress the gap', () =>
+    expect(codes([at('D.AA.BB')], [{ id: 'D.AA.CC', reason: '', owner: '' }])).toEqual(['E_COVERAGE', 'E_COVERAGE_EXCEPTION']));
+  test('a deprecated practice does not cover its domain', () =>
+    expect(coverageIssues([p({ domain: 'D.AA.BB', status: 'deprecated', superseded_by: 'BP-0100' }), at('D.AA.CC')], tax).map((i) => i.code))
+      .toContain('E_COVERAGE'));
+});
 describe('page template', () => {
   const section = (h: string) => `## ${h}\n\n1. **MUST** x`;
   const full = ['Rules', 'When to apply', 'Procedure', 'Examples', 'Anti-patterns', 'Checklist'].map(section).join('\n\n');

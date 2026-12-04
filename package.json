@@ -15,7 +15,7 @@
     "versions": "bun scripts/version-guard.ts",
     "verify-deploy": "bun scripts/verify-deploy.ts",
     "duplicates": "bun scripts/duplicates.ts",
-    "verify": "bun test && bun run check && bun run evals && bun run build && bun run linkcheck && bun run versions && bun run security",
+    "verify": "bun test && bun run check && bun run duplicates && bun run evals && bun run build && bun run linkcheck && bun run versions && bun run security",
     "issue-forms": "bun scripts/gen-issue-forms.ts",
     "security": "bun scripts/security.ts --dist dist"
   },
