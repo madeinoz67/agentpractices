@@ -7,9 +7,9 @@ type: guideline
 roles: [implementer, planner, any]
 stage: [plan, build]
 status: draft
-version: 1.1.0
-updated: 2026-12-03
-reviewed: 2026-12-03
+version: 2.0.0
+updated: 2026-12-04
+reviewed: 2026-12-04
 review_by: 2027-11-27
 related: [BP-0016, BP-0017, BP-0007, BP-0005]
 sources:
@@ -30,12 +30,12 @@ sources:
 3. **MUST** state the boundaries: what agents must not change (generated files, vendored code, migrations, secrets), and which actions need a human (deploys, releases, data changes).
 4. **MUST** write instructions that can be checked ("Run `bun test` before committing"), not aspirations ("Write good tests").
 5. **MUST NOT** put secrets, credentials, internal hostnames or personal data in it. It is committed and read by every tool and contributor.
-6. **SHOULD** keep it short — aim for under about 200 lines — and link to longer docs instead of copying them. Every line is loaded into every session.
+6. **SHOULD** keep it short, with the target chosen from the file's shape: a router of pointers, measured in tens of lines, or a brief of commands, conventions and boundaries, up to about 200 lines. Either way the cap is a project number, link to longer docs instead of copying them, and remember that every line is loaded into every session.
 7. **SHOULD** use these sections, in this order, leaving out any that do not apply: project overview, setup and commands, code style and conventions, testing, security and boundaries, commit and pull-request rules.
 8. **SHOULD**, in a monorepo, add an `AGENTS.md` in each subproject for what differs there. Agents use the nearest file in the directory tree, so do not repeat the root file.
 9. **SHOULD** update it in the same change that alters a command, convention or boundary, and review it when agents repeatedly make the same mistake.
 10. **MAY** cite practices from this site by ID (for example "follow BP-0001@1.0.0 for CLI output") instead of restating them.
-11. **MUST** enforce the size limit with a static check that fails CI when the file grows past it, rather than relying on a reviewer to notice the growth.
+11. **MUST** enforce the size limit with a static check that a pull request cannot raise or remove for itself, so the limit is a control rather than a reviewer noticing the growth.
 12. **MUST** keep the file a router: each line either states something the agent needs immediately or points at the one document to read next, so no instruction is explained twice.
 13. **SHOULD** remove a line when a model update or a deterministic check makes it unnecessary, so the file shrinks as agent capability grows.
 
@@ -49,7 +49,7 @@ Every repository that Claude Code, Codex, Copilot, Cursor, Gemini CLI, Jules, Am
 2. Run every command you list, from a clean checkout, before committing the file.
 3. Write the boundaries section from real incidents and near misses.
 4. Ask an agent to do a small task using only the file; fix whatever it had to guess.
-5. Add the size check to CI, with the limit written as a number a reader can see.
+5. Add the size check to CI, with the limit written as a number a reader can see, running from the default branch so a pull request cannot edit its own limit.
 6. Review the file on a cadence against what the model now handles unaided, and delete what is no longer needed.
 
 ## Examples
@@ -94,7 +94,7 @@ Go CLI for electronics inventory. Single binary; no external services.
 - [ ] Boundaries and human-only actions stated
 - [ ] No secrets or internal details
 - [ ] Under about 200 lines; links instead of copies
-- [ ] The size limit is enforced by a check that fails CI
+- [ ] The size limit is enforced by a check a pull request cannot raise or remove for itself
 - [ ] The file routes to the one document to read next rather than explaining a topic twice
 - [ ] Lines that agent capability no longer needs have been removed
 
