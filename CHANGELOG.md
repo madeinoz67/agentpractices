@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Skills: each skill ships an eval suite (rubric, real tasks, deterministic runner), and `bun run evals` is part of `verify`.
+- create-practice 0.3.2: `scaffold --dry-run` reports the plan and writes nothing.
+- Issue scan: the bootstrap skip is removed, so a missing scanner fails the job.
+- Contributing: a test enforces the `AGENTS.md` size cap.
 - agentpractices 0.2.3: SKILL.md gives a usage error exit 2, matching the script, and a test pins the claim.
 - Security: a pull request is scanned by the default branch's scanner (`security.ts --root`), so a change cannot weaken the gate that checks it.
 - create-practice 0.3.1: the pull request fills the template.
