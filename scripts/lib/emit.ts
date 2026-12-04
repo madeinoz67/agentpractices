@@ -9,12 +9,12 @@ import { contentHash } from './version-guard';
 export const reportUrl = (id: string, version: string) =>
   `${REPO_URL}/issues/new?${new URLSearchParams({ template: 'report-practice-problem.yml', title: `[Problem]: ${id}@${version}`, practice: `${id}@${version}` })}`;
 
-export interface EmitOpts { baseUrl: string }
+export interface EmitOpts { baseUrl: string; corpusVersion?: string }
 export const pageUrl = (base: string, slug: string) => (slug ? `${base}${slug}/` : base);
 export const mdUrl = (base: string, slug: string) => `${base}${slug || 'index'}.md`;
 
 export interface CatalogEntry extends Omit<Practice, 'file' | 'body' | 'slug'> { slug: string; content_hash: string; domain_path: string[]; url: string; md_url: string; report_url: string }
-export interface Catalog { version: number; taxonomy_version: string; generated: string; base_url: string; count: number; practices: CatalogEntry[] }
+export interface Catalog { version: number; corpus_version: string; taxonomy_version: string; generated: string; base_url: string; count: number; practices: CatalogEntry[] }
 
 export function buildCatalog(ps: Practice[], t: Taxonomy, o: EmitOpts & { generated: string }): Catalog {
   const practices = ps.map(({ file: _f, body: _b, ...p }) => ({
@@ -25,7 +25,7 @@ export function buildCatalog(ps: Practice[], t: Taxonomy, o: EmitOpts & { genera
     md_url: mdUrl(o.baseUrl, p.slug),
     report_url: reportUrl(p.id, p.version),
   }));
-  return { version: 1, taxonomy_version: t.version, generated: o.generated, base_url: o.baseUrl, count: practices.length, practices };
+  return { version: 1, corpus_version: o.corpusVersion ?? '', taxonomy_version: t.version, generated: o.generated, base_url: o.baseUrl, count: practices.length, practices };
 }
 
 const CONTEXT = {
@@ -88,6 +88,7 @@ export function buildLlmsTxt(ps: Practice[], t: Taxonomy, o: EmitOpts & { title:
   const lines = [
     `# ${o.title}`, '', `> ${o.description}`, '',
     'Each practice has a permanent ID (BP-NNNN) and a semver version; cite as BP-NNNN@x.y.z.',
+    ...(o.corpusVersion ? [`The corpus version is ${o.corpusVersion}; it names the whole corpus, practices keep their own versions.`] : []),
     'Fetch the raw .md of a practice; its "## Rules" section uses MUST/SHOULD/MAY (RFC 2119).',
     'Filter by domain, role, stage or type with catalog.json. Practices with status draft are proposals.', '',
     '## Machine indexes', '',

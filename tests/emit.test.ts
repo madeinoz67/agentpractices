@@ -12,7 +12,7 @@ const ps = loadPractices('tests/fixtures/docs');
 const SKOS = 'http://www.w3.org/2004/02/skos/core#';
 
 describe('buildCatalog', () => {
-  const cat = buildCatalog(ps, t, { baseUrl: BASE, generated: '2026-11-24T00:00:00Z' });
+  const cat = buildCatalog(ps, t, { baseUrl: BASE, generated: '2026-11-24T00:00:00Z', corpusVersion: '1.0.0' });
   test('urls carry base path', () => {
     expect(cat.practices[0].url).toBe(`${BASE}software-engineering/cli/sample/`);
     expect(cat.practices[0].md_url).toBe(`${BASE}software-engineering/cli/sample.md`);
@@ -21,6 +21,7 @@ describe('buildCatalog', () => {
     expect(cat.practices[0].content_hash).toBe(contentHash(ps[0])));
   test('domain_path labels root-first', () => expect(cat.practices[0].domain_path).toEqual(['Software Engineering', 'CLI Design']));
   test('header fields', () => {
+    expect(cat.corpus_version).toBe('1.0.0');
     expect(cat.taxonomy_version).toBe(t.version);
     expect(cat.base_url).toBe(BASE);
     expect(cat.generated).toBe('2026-11-24T00:00:00Z');
@@ -72,8 +73,9 @@ describe('buildTaxonomyJson', () => {
 });
 
 describe('buildLlmsTxt', () => {
-  const txt = buildLlmsTxt(ps, t, { baseUrl: BASE, title: 'Agent Best Practices', description: 'Desc.' });
+  const txt = buildLlmsTxt(ps, t, { baseUrl: BASE, title: 'Agent Best Practices', description: 'Desc.', corpusVersion: '1.0.0' });
   test('llmstxt.org shape: H1 then blockquote', () => expect(txt.startsWith('# Agent Best Practices\n\n> Desc.\n')).toBe(true));
+  test('names the corpus version', () => expect(txt).toContain('The corpus version is 1.0.0'));
   test('practice listed under its top domain with md link and description', () => {
     const section = txt.split('\n## Software Engineering\n')[1];
     expect(section).toContain(`- [Sample practice](${BASE}software-engineering/cli/sample.md): BP-9001@1.0.0 [draft] A sample.`);
