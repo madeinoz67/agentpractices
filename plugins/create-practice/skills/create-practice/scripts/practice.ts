@@ -6,8 +6,9 @@
 //   similar  --title T [--text]  existing practices that may duplicate a proposal
 //   propose  --draft draft.json  validate a proposal; print the issue title, labels, body and a prefilled URL
 //   scaffold --repo DIR --id BP-NNNN --domain D.X.Y --title T --description D --type T --roles a,b --stage s,t
-//            [--slug S] [--fast] [--related BP-1,BP-2] [--issue N]
-//                                write the practice file in its domain folder and a CHANGELOG line
+//            [--slug S] [--fast] [--related BP-1,BP-2] [--issue N] [--dry-run]
+//                                write the practice file in its domain folder and a CHANGELOG line;
+//                                --dry-run reports the same plan and writes nothing
 //
 // JSON on stdout. One line on stderr and exit 1 on failure.
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
@@ -424,8 +425,8 @@ export function changelogWith(changelog: string, line: string): string {
 
 // ---------- CLI ----------
 
-const USAGE = 'usage: practice.ts taxonomy [--repo DIR] | similar --title T [--text X] | propose --draft FILE [--repo DIR] | scaffold --repo DIR --id BP-NNNN --domain D.X --title T --description D --type T --roles a,b --stage s [--slug S] [--fast] [--related BP-1,BP-2] [--issue N]';
-const BOOL = new Set(['fast', 'no-overlap']);
+const USAGE = 'usage: practice.ts taxonomy [--repo DIR] | similar --title T [--text X] | propose --draft FILE [--repo DIR] | scaffold --repo DIR --id BP-NNNN --domain D.X --title T --description D --type T --roles a,b --stage s [--slug S] [--fast] [--related BP-1,BP-2] [--issue N] [--dry-run]';
+const BOOL = new Set(['fast', 'no-overlap', 'dry-run']);
 
 export function parseArgs(argv: string[]): Record<string, string | true> {
   const out: Record<string, string | true> = {};
@@ -500,22 +501,28 @@ async function main(argv: string[]) {
       const taken = findId(docs, id);
       if (taken.length) throw new Error(`${id} is already used by ${taken.map((f) => relative(repo, f)).join(', ')}`);
       const file = join(docs, folder, `${typeof a.slug === 'string' ? slugify(a.slug) : fileSlug(o.title)}.md`);
+      const issue = typeof a.issue === 'string' ? ` (#${a.issue.replace(/^#/, '')})` : '';
+      const line = `- ${id} ${o.title} (${domain}, draft)${issue}.`;
+      const warn = versionWarning(pluginVersion(OWN_MANIFEST), repo);
+      const plan = {
+        file: relative(repo, file), changelog_line: line, review_by: addMonths(o.today, o.fast ? 3 : 6),
+        todo: 'replace every TODO, then run bun run verify', ...(warn ? { version_warning: warn } : {}),
+      };
+      // BP-0145: the dry run validates and reports the plan, and writes nothing.
+      if (a['dry-run'] === true) {
+        if (existsSync(file)) throw new Error(`${relative(repo, file)} already exists`);
+        if (warn) console.error(warn);
+        return say({ dry_run: true, ...plan });
+      }
       mkdirSync(dirname(file), { recursive: true });
       // Exclusive create: the existence check and the write are one operation, so nothing can slip in between.
       try { writeFileSync(file, practiceMarkdown(o), { flag: 'wx' }); } catch (e) {
         if ((e as NodeJS.ErrnoException).code === 'EEXIST') throw new Error(`${relative(repo, file)} already exists`);
         throw e;
       }
-      const issue = typeof a.issue === 'string' ? ` (#${a.issue.replace(/^#/, '')})` : '';
-      const line = `- ${id} ${o.title} (${domain}, draft)${issue}.`;
-      const cl = join(repo, 'CHANGELOG.md');
-      writeFileSync(cl, changelogWith(readFileSync(cl, 'utf8'), line));
-      const warn = versionWarning(pluginVersion(OWN_MANIFEST), repo);
+      writeFileSync(join(repo, 'CHANGELOG.md'), changelogWith(readFileSync(join(repo, 'CHANGELOG.md'), 'utf8'), line));
       if (warn) console.error(warn);
-      return say({
-        file: relative(repo, file), changelog_line: line, review_by: addMonths(o.today, o.fast ? 3 : 6),
-        todo: 'replace every TODO, then run bun run verify', ...(warn ? { version_warning: warn } : {}),
-      });
+      return say(plan);
     }
     default:
       throw new Error(USAGE);

@@ -42,7 +42,7 @@ It calls `plugins/create-practice/skills/create-practice/scripts/practice.ts` (B
 ```sh
 bun install
 bun run dev        # local site
-bun run verify     # test + check + build + linkcheck (same as CI)
+bun run verify     # tests, evals, checks, build, link check, version guard and security (same as CI)
 ```
 
 ## Outputs

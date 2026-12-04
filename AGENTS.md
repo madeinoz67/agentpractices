@@ -12,6 +12,7 @@ This repository is the source of the best-practice corpus at https://agentpracti
 bun install                      # install dependencies
 bun run check                    # validate the taxonomy and the practice pages
 bun test                         # run the test suite
+bun run evals                    # run the skill eval suite (deterministic half)
 bun run build                    # build the site and the agent output into dist/
 bun run linkcheck                # check every internal link in dist/
 bun run versions                 # fail when content changed without a version bump
@@ -24,7 +25,7 @@ bun run issue-forms              # regenerate the issue forms after a taxonomy c
 ## Rules
 
 1. Never push, force-push or merge to `main`. Work on a branch per issue (`fix/<issue>-<slug>`), open a pull request using `.github/PULL_REQUEST_TEMPLATE.md` with `Closes #<issue>`, and leave review and merge to the owner (BP-0078). CI fails when a template section is empty. After the merge (or close), delete the branch locally and remotely, remove any worktree, and `git fetch --prune`. Without access to the remote, hand over the branch and the pull request text.
-2. Run `bun run verify` before every commit; it must pass (tests, taxonomy/practice check, build, link check).
+2. Run `bun run verify` before every commit; it must pass (tests, skill evals, taxonomy/practice check, build, link check, version guard, security).
 3. Use Bun for all scripts. Every new script or code file starts with an `author: Stephen Eaton` comment.
 4. Taxonomy changes go in `taxonomy/*.yaml` only. Never delete or reuse a `D.*` or `BP-NNNN` ID — deprecate with `replaced_by` / `superseded_by`.
 5. A practice lives in the folder `dirOf(domain)` (slugified taxonomy labels); `bun run check` enforces it (`E_PATH`).
