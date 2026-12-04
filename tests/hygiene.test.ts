@@ -1,6 +1,6 @@
 // author: Stephen Eaton
 import { expect, test } from 'bun:test';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { findSyncDuplicates } from '../scripts/lib/hygiene';
@@ -17,6 +17,12 @@ test('a sync duplicate in a nested directory is an error', () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+// BP-0015 rule 11: the size limit is a check, not something a reviewer has to notice.
+test('AGENTS.md stays inside the brief-size cap', () => {
+  const lines = readFileSync('AGENTS.md', 'utf8').split('\n').length;
+  expect(lines).toBeLessThanOrEqual(200);
 });
 
 test('a file whose name merely contains a digit is not flagged', () => {
