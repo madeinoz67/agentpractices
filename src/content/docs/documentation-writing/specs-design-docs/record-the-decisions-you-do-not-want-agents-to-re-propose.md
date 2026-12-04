@@ -7,9 +7,9 @@ type: guideline
 roles: [planner, implementer, reviewer]
 stage: [plan, build]
 status: draft
-version: 1.0.0
-updated: 2026-12-03
-reviewed: 2026-12-03
+version: 1.1.0
+updated: 2026-12-04
+reviewed: 2026-12-04
 review_by: 2027-06-03
 related: [BP-0058, BP-0085, BP-0105, BP-0015]
 superseded_by: null
@@ -29,7 +29,7 @@ The opposite failure is quieter and more expensive. A record written two years a
 ## Rules
 
 1. **MUST** keep architecture decision records in the repository, numbered sequentially, never reusing a number.
-2. **MUST** write each record with Context (the forces at play), Decision (in active voice), Status, and Consequences (positive, negative and neutral), in one or two pages.
+2. **MUST** write each record with Context (the forces at play), Decision (in active voice), Status, Date, and Consequences (positive, negative and neutral), in one or two pages.
 3. **MUST** record the product-shaped "no" as well as the "yes": a rejected approach names the existing primitive or decision that already covers the need.
 4. **MUST** give every record a revisit condition: the circumstance in which the decision should be reopened.
 5. **MUST** mark a reversed decision superseded and link it to its replacement, keeping the original, rather than editing or deleting it.
@@ -37,6 +37,8 @@ The opposite failure is quieter and more expensive. A record written two years a
 7. **MUST** write or update the record in the same change that implements the decision, so record and code do not drift.
 8. **MUST NOT** use a decision record in place of an issue or ticket: a ticket is work not yet done, a record is a commitment already made.
 9. **SHOULD** keep a monorepo's records inside the project they govern, with only cross-project decisions at the root.
+10. **MUST** add the record's path to the `adrs` list of every primitive it shapes, in the same change that writes it, so an agent reading the catalogue arrives at the decision ([BP-0152](/agent-engineering/context-memory/keep-a-primitives-catalogue-so-agents-reuse-what-exists/)).
+11. **MUST** write the Context after the decision is made, describing what forced it, rather than as a design brief for the work it leads to.
 
 ## When to apply
 
@@ -46,12 +48,14 @@ Skip it for anything a reader can recover from the code or the tests. A record t
 
 In a monorepo, put the records next to the code they govern so a reader working in one project does not have to read the whole history of the other projects.
 
+Do not write a record because a pull request shipped. A record that exists to justify a merge already made is history, not a decision, and it will not stop the next agent from re-proposing the alternative.
+
 ## Procedure
 
 1. Create a `docs/decisions/` directory with a numbered template, starting at `0001`.
 2. Write what forced the decision, what was decided, and what got better, worse and neither.
 3. Add the revisit condition, as something a reader could recognise when it happens.
-4. Link the record from the code, the catalogue of building blocks, or the architecture document that a reader will actually be looking at.
+4. Add the record's path to the `adrs` list of each primitive it shapes, and link the record from the architecture document a reader will actually be looking at.
 5. When a decision changes, write the new record and set the old one's status to superseded with a link to the new one.
 6. Give agents the directory as part of their instructions, and require a citation in the plan for any record the change follows or breaks.
 7. Review the records that have passed their revisit condition on a cadence.
@@ -75,7 +79,7 @@ flag system or the vendor SDK.
 
 ## Status
 
-Accepted.
+Accepted. 2026-11-18.
 
 ## Consequences
 
@@ -115,11 +119,13 @@ An agent's plan, citing what it follows and what it breaks:
 ## Checklist
 
 - [ ] The record is in the repository and numbered sequentially
-- [ ] It carries Context, Decision, Status and Consequences in one or two pages
+- [ ] It carries Context, Decision, Status, Date and Consequences in one or two pages
 - [ ] A rejected approach names what already covers the need
 - [ ] It has a revisit condition a reader would recognise
 - [ ] A reversed decision is marked superseded and links to its replacement, not edited
 - [ ] The agent read the bearing records and cited them in the plan
 - [ ] The record was written or updated in the change that implemented it
 - [ ] No record is being used in place of an issue
+- [ ] The record's path is in the `adrs` list of every primitive it shapes
+- [ ] The Context was written after the decision, not as a design brief
 - [ ] A monorepo keeps its records in the project they govern
