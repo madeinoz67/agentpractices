@@ -23,7 +23,7 @@ bun run issue-forms              # regenerate the issue forms after a taxonomy c
 
 ## Rules
 
-1. Never push, force-push or merge to `main`. Work on a branch per issue (`fix/<issue>-<slug>`), open a pull request with `Closes #<issue>`, and leave review and merge to the owner (BP-0078). After the merge (or close), delete the branch locally and remotely, remove any worktree, and `git fetch --prune`. Without access to the remote, hand over the branch and the pull request text.
+1. Never push, force-push or merge to `main`. Work on a branch per issue (`fix/<issue>-<slug>`), open a pull request using `.github/PULL_REQUEST_TEMPLATE.md` with `Closes #<issue>`, and leave review and merge to the owner (BP-0078). CI fails when a template section is empty. After the merge (or close), delete the branch locally and remotely, remove any worktree, and `git fetch --prune`. Without access to the remote, hand over the branch and the pull request text.
 2. Run `bun run verify` before every commit; it must pass (tests, taxonomy/practice check, build, link check).
 3. Use Bun for all scripts. Every new script or code file starts with an `author: Stephen Eaton` comment.
 4. Taxonomy changes go in `taxonomy/*.yaml` only. Never delete or reuse a `D.*` or `BP-NNNN` ID — deprecate with `replaced_by` / `superseded_by`.

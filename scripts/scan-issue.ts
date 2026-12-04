@@ -1,9 +1,11 @@
 // author: Stephen Eaton
 // Scan an issue/PR/comment body (from env, never interpolated into the shell) with the deterministic injection rules.
-// Writes `count` and `rules` to GITHUB_OUTPUT. Never echoes the untrusted text back. Always exits 0; the workflow decides.
-// Usage: SCAN_TITLE=... SCAN_BODY=... bun scripts/scan-issue.ts
+// Writes `count`, `rules` and, for a pull request, `template_missing` to GITHUB_OUTPUT.
+// Never echoes the untrusted text back. Always exits 0; the workflow decides.
+// Usage: SCAN_KIND=... SCAN_TITLE=... SCAN_BODY=... bun scripts/scan-issue.ts
 import { appendFileSync } from 'node:fs';
 import { scanText } from './lib/injection';
+import { emptySections } from './lib/pr-template';
 
 export const DEPENDABOT = 'dependabot[bot]';
 const BADGE = /^.*\]\(https:\/\/dependabot-badges\.githubapp\.com\/badges\/compatibility_score\?[^)\s]*\).*$/gm;
@@ -20,5 +22,10 @@ const body = author === DEPENDABOT ? normaliseDependabot(process.env.SCAN_BODY ?
 const text = [process.env.SCAN_TITLE ?? '', body].join('\n');
 const findings = scanText('issue.md', text).filter((f) => f.level === 'error');
 const rules = [...new Set(findings.map((f) => f.rule))].sort();
+// The template is the rubric the pull request is graded against (BP-0153 rule 8); a bot fills it in its own way.
+const templateMissing = process.env.SCAN_KIND === 'pull_request' && !author.endsWith('[bot]') ? emptySections(body) : [];
 console.log(`issue scan: ${findings.length} finding(s)${rules.length ? `: ${rules.join(', ')}` : ''}`);
-if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `count=${findings.length}\nrules=${rules.join(',')}\n`);
+if (templateMissing.length) console.log(`pr template: empty ${templateMissing.join(', ')}`);
+if (process.env.GITHUB_OUTPUT) {
+  appendFileSync(process.env.GITHUB_OUTPUT, `count=${findings.length}\nrules=${rules.join(',')}\ntemplate_missing=${templateMissing.join(',')}\n`);
+}
