@@ -94,3 +94,23 @@ test('Expressive Code DEL separator is exempt only inside data-code in HTML', ()
   expect(scanText('p.html', '<p>a\u007Fb</p>', { hardOnly: true }).map((f) => f.rule)).toEqual(['INJ_CONTROL']);
   expect(scanText('p.md', 'data-code="a\u007Fb"', { hardOnly: true }).map((f) => f.rule)).toEqual(['INJ_CONTROL']);
 });
+
+test('an HTML comment inside a fenced code block is visible code, not hidden content', () => {
+  const fenced = '```markdown\n## Intent\n\n<!-- what this change is for -->\n```';
+  expect(rules(fenced)).toEqual([]);
+  // Outside a fence the same line is still hidden content.
+  expect(rules('text\n<!-- hidden -->')).toContain('INJ_HIDDEN_HTML');
+  // Closing the fence puts the scan back on.
+  expect(rules('```\ncode\n```\n<!-- hidden -->')).toContain('INJ_HIDDEN_HTML');
+});
+
+test('every other rule still applies inside a fenced code block', () => {
+  expect(rules('```\nrm -rf a' + String.fromCodePoint(0x200b) + 'b\n```')).toContain('INJ_INVISIBLE');
+  expect(rules('```\na\u0007b\n```')).toContain('INJ_CONTROL');
+  expect(rules('```\n<script>alert(1)</script>\n```')).toContain('INJ_HIDDEN_HTML');
+});
+
+test('the fence exemption is markdown only', () => {
+  expect(scanText('x.html', '```\n<!-- c -->\n```').map((f) => f.rule)).toContain('INJ_HIDDEN_HTML');
+  expect(scanText('x.md', '```\n<!-- c -->\n```').map((f) => f.rule)).not.toContain('INJ_HIDDEN_HTML');
+});
