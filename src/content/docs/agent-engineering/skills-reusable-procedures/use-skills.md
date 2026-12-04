@@ -7,9 +7,9 @@ type: guideline
 roles: [any]
 stage: [plan, build, operate]
 status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
+version: 1.1.0
+updated: 2026-12-04
+reviewed: 2026-12-04
 review_by: 2027-11-27
 related: [BP-0018, BP-0016, BP-0005, BP-0011]
 sources:
@@ -54,6 +54,7 @@ sources:
 
 11. **SHOULD** remember that a loaded skill stays in the context for the rest of the session and may be trimmed after compaction. Re-load it before relying on its details later ([BP-0011](/agent-engineering/context-memory/manage-short-term-memory/)).
 12. **SHOULD** report a skill that is wrong or out of date to its owner, with the task and the evidence, instead of silently working around it.
+13. **MUST** re-review a skill when its body changes, and record the digest of the copy that actually executes, so an installation that refreshes itself from the network cannot run content nobody reviewed.
 
 ## When to apply
 
@@ -78,5 +79,6 @@ Bad: the agent ignores the matching skill and invents its own tag names; or it i
 - [ ] Followed the skill's steps and scripts; deviations explained
 - [ ] Mechanism fits the need (instruction file, rule, skill, hook, tool, sub-agent)
 - [ ] Third-party skills reviewed and pinned
+- [ ] A skill that changes its body is re-reviewed, and the digest that runs is recorded
 - [ ] Side-effect skills user-invoked with confirmation
 
