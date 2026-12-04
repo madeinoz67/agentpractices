@@ -49,9 +49,7 @@ bun run verify     # tests, evals, checks, build, link check, version guard and 
 
 `llms.txt`, `llms-full.txt`, `llms-small.txt`, `catalog.json`, `taxonomy.jsonld` (SKOS), `taxonomy.json`, `deploy.json`, `AGENTS.md`, and `<page>.md` for every page.
 
-## Releases
-
-The corpus has its own version, separate from each practice's version: `corpus.json` carries it, `catalog.json` and `llms.txt` publish it, and each release is tagged `corpus-x.y.z` with an entry in [`RELEASES.md`](RELEASES.md). Every deploy publishes `deploy.json` with the commit it was built from; `bun run verify-deploy` proves the live site serves that commit.
+`deploy.json` records the commit and the corpus identity the build came from, so a deploy can be proven rather than assumed: `bun run verify-deploy` compares the live site with the commit and smoke-checks the content.
 
 ## Contributing
 

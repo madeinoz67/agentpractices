@@ -35,13 +35,12 @@ test('catalog.json generated is the source commit time, not the build time', () 
   }
 });
 
-test('deploy.json names the commit, the corpus version and the corpus identity', () => {
+test('deploy.json names the commit and the corpus identity', () => {
   const out = mkdtempSync(join(tmpdir(), 'postbuild-'));
   try {
     execFileSync('bun', ['scripts/postbuild.ts', out], { encoding: 'utf8' });
     const deploy = JSON.parse(readFileSync(join(out, 'deploy.json'), 'utf8'));
     expect(deploy.commit).toBe(execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim());
-    expect(deploy.corpus_version).toBe(JSON.parse(readFileSync('corpus.json', 'utf8')).version);
     expect(deploy.identity).toMatch(/^sha256:[0-9a-f]{64}$/);
   } finally {
     rmSync(out, { recursive: true, force: true });

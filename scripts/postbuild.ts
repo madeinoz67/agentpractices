@@ -16,15 +16,14 @@ const walk = (d: string): string[] => readdirSync(d).flatMap((n) => (statSync(jo
 
 const t = loadTaxonomy('taxonomy');
 const ps = loadPractices(DOCS);
-const corpus = JSON.parse(readFileSync('corpus.json', 'utf8')) as { version: string };
 const generated = sourceCommitTime();
-write('catalog.json', JSON.stringify(buildCatalog(ps, t, { baseUrl: BASE_URL, generated, corpusVersion: corpus.version }), null, 2));
+write('catalog.json', JSON.stringify(buildCatalog(ps, t, { baseUrl: BASE_URL, generated }), null, 2));
 write('taxonomy.jsonld', JSON.stringify(buildSkos(t, { baseUrl: BASE_URL }), null, 2));
 write('taxonomy.json', JSON.stringify(buildTaxonomyJson(t), null, 2));
-write('llms.txt', buildLlmsTxt(ps, t, { baseUrl: BASE_URL, title: TITLE, description: DESCRIPTION, corpusVersion: corpus.version }));
+write('llms.txt', buildLlmsTxt(ps, t, { baseUrl: BASE_URL, title: TITLE, description: DESCRIPTION }));
 // The deploy's identity, so production can be proven against the commit (BP-0148).
 write('deploy.json', JSON.stringify({
-  commit: sourceCommitSha(), generated, corpus_version: corpus.version, count: ps.length, identity: corpusIdentity(ps),
+  commit: sourceCommitSha(), generated, count: ps.length, identity: corpusIdentity(ps),
 }, null, 2));
 let n = 0;
 for (const f of walk(DOCS)) {
