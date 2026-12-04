@@ -3,7 +3,7 @@ name: create-practice
 description: Propose and write a new best practice for the agentpractices.dev corpus (madeinoz67/agentpractices) — duplicate search, domain choice from the taxonomy, MUST/SHOULD/MAY rules, the Propose a practice issue, then, once the owner assigns a BP-NNNN ID, the practice page, CHANGELOG line, bun run verify and a pull request. USE WHEN someone wants to add, propose, contribute, draft or write up a practice, turn a lesson learned or a postmortem into a practice, or implement an accepted practice issue, even if they only say "this should be a best practice". NOT FOR applying existing practices to a task (use agentpractices), changing a published practice's rules, or reporting a bad rule.
 compatibility: Requires Bun 1.0 or later to run scripts/practice.ts. Filing issues and pull requests uses the GitHub CLI (gh) when it is available.
 metadata:
-  version: 0.3.1
+  version: 0.3.2
 ---
 
 # Create a practice
@@ -122,7 +122,7 @@ bun <skill base directory>/scripts/practice.ts scaffold --repo . --id BP-0085 --
   --related BP-0062 --issue 47
 ```
 
-It refuses an ID already used in the repo and an existing file, writes the page into the folder its domain requires (`dirOf`, enforced by `bun run check` as `E_PATH`) with `status: draft`, `version: 1.0.0`, today's `updated`/`reviewed` and a `review_by` six months on (`--fast` for three, for fast-moving topics such as model choice, pricing and protocol specs), and adds a line to `CHANGELOG.md` under *Unreleased*.
+It refuses an ID already used in the repo and an existing file, writes the page into the folder its domain requires (`dirOf`, enforced by `bun run check` as `E_PATH`) with `status: draft`, `version: 1.0.0`, today's `updated`/`reviewed` and a `review_by` six months on (`--fast` for three, for fast-moving topics such as model choice, pricing and protocol specs), and adds a line to `CHANGELOG.md` under *Unreleased*. Add `--dry-run` to see the file path, the changelog line and `review_by` without writing anything.
 
 ### 3. Write the page
 

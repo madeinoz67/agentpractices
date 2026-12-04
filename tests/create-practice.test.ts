@@ -145,6 +145,25 @@ describe('scaffold end to end on a copy of the repo', () => {
     expect(existsSync(join(repo, out.file))).toBe(true);
     expect(readFileSync(join(repo, 'CHANGELOG.md'), 'utf8')).toContain('- BP-0999 Pin MCP server versions (D.AGT.TOOL, draft) (#47).');
   });
+  test('--dry-run reports the plan and writes nothing', () => {
+    const before = readFileSync(join(repo, 'CHANGELOG.md'), 'utf8');
+    const r = run('--id', 'BP-0998', '--dry-run', ...base);
+    expect(r.stderr.toString()).toBe('');
+    expect(r.exitCode).toBe(0);
+    const out = JSON.parse(r.stdout.toString());
+    expect(out.dry_run).toBe(true);
+    expect(out.file).toBe('src/content/docs/agent-engineering/tool-use/pin-mcp-server-versions.md');
+    expect(existsSync(join(repo, out.file))).toBe(false);
+    expect(readFileSync(join(repo, 'CHANGELOG.md'), 'utf8')).toBe(before);
+  });
+
+  test('--dry-run refuses a page that already exists', () => {
+    expect(run('--id', 'BP-0997', ...base).exitCode).toBe(0);
+    const again = run('--id', 'BP-0996', '--dry-run', ...base);
+    expect(again.exitCode).toBe(1);
+    expect(again.stderr.toString()).toContain('already exists');
+  });
+
   const withRepoVersion = (version: string) => {
     mkdirSync(join(repo, 'plugins/create-practice/.claude-plugin'), { recursive: true });
     writeFileSync(join(repo, 'plugins/create-practice/.claude-plugin/plugin.json'), JSON.stringify({ version }));
