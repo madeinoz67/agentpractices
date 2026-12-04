@@ -3,7 +3,7 @@ name: agentpractices
 description: Apply the published agent best practices at agentpractices.dev to the task at hand. USE WHEN starting a plan, implementation, review, security or documentation task that should follow published practice, or when someone asks which practice or BP rule applies, or when a citation such as BP-NNNN@x.y.z needs checking. Fetches catalog.json, selects practices by domain, role and stage, reads each Rules section, and cites BP-NNNN@x.y.z. Use it before the work starts, not after. NOT FOR editing the corpus itself, or when the task has no software or agent-engineering content.
 compatibility: Requires Bun 1.0 or later to run scripts/practices.ts.
 metadata:
-  version: 0.2.2
+  version: 0.2.3
 ---
 
 # Agentpractices
@@ -35,7 +35,7 @@ bun <skill base directory>/scripts/practices.ts list --domain D.AGT --role imple
 
 Flags are optional: `--domain`, `--role`, `--stage`, `--type`, `--status`, `--limit`. A domain filter covers its children: `D.SWE` also matches `D.SWE.CLI`. Repeat `--domain` or write a comma-separated list; both add up, so `--domain D.AGT.SKL --domain D.AGT.TOOL` returns the same as `--domain D.AGT.SKL,D.AGT.TOOL`. A `role` filter also returns practices whose `roles` contains `any`.
 
-Every flag value is checked against the published taxonomy before the search runs. An unknown flag or an unknown domain, role, stage, type or status exits 1 with one line on stderr naming the valid values, so a typo cannot pass for `no practice matched`.
+Every flag value is checked against the published taxonomy before the search runs. An unknown flag or an unknown domain, role, stage, type or status exits 2 (a usage error) with one line on stderr naming the valid values, and prints nothing to stdout, so a typo cannot pass for `no practice matched`.
 
 To see the domain tree, run `domains`:
 
