@@ -97,7 +97,14 @@ export interface ScanOptions { hardOnly?: boolean }
 export function scanText(file: string, text: string, opts: ScanOptions = {}): Finding[] {
   const out: Finding[] = [];
   const lines = text.split(/\r?\n/);
+  // A comment inside a fenced code block renders as visible code, so it is not hidden content.
+  // Track fences for markdown sources only; every other rule still applies inside one.
+  const isMarkdown = /\.(md|mdx)$/i.test(file);
+  let inFence = false;
   lines.forEach((raw, i) => {
+    const fenceLine = isMarkdown && /^\s{0,3}(`{3,}|~{3,})/.test(raw);
+    const inFencedBlock = inFence;
+    if (fenceLine) inFence = !inFence;
     let line = i === 0 ? raw.replace(/^\uFEFF/, '') : raw;
     // Expressive Code stores copy-button text in data-code="..." with U+007F as its newline separator. Exempt only that.
     if (file.endsWith('.html')) line = line.replace(/data-code="[^"]*"/g, (m) => m.replace(/\u007F/g, ' '));
@@ -128,6 +135,7 @@ export function scanText(file: string, text: string, opts: ScanOptions = {}): Fi
         if (SVG_ACTIVE.test(line)) { add(r.id, r.level, 'active content in SVG'); seen.add(r.id); }
         continue;
       }
+      if (r.id === 'INJ_HIDDEN_HTML' && r.re.source === '<!--' && inFencedBlock) continue;
       if (r.re.test(n) || (r.id === 'INJ_HIDDEN_HTML' && r.re.test(line))) { add(r.id, r.level, r.msg); seen.add(r.id); }
     }
     for (const m of n.matchAll(BASE64_RUN)) {
