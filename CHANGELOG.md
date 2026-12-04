@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- BP-0153 Make the pull request template the rubric a change is graded against (D.SWE.VCS, draft) (#229).
 - BP-0015 2.0.0: the size rule names the router and brief shapes, and the check must resist the pull request it governs (#221).
 - BP-0150 1.1.0: add the date, the catalogue register and the after-the-fact context (#227).
 - BP-0147 2.0.0: rule 6 now reclaims the flag's stored state, and the example uses a code registry (#222).
