@@ -7,7 +7,7 @@ type: guideline
 roles: [implementer, planner, any]
 stage: [plan, build]
 status: draft
-version: 2.0.0
+version: 3.0.0
 updated: 2026-12-04
 reviewed: 2026-12-04
 review_by: 2027-11-27
@@ -26,7 +26,7 @@ sources:
 ## Rules
 
 1. **MUST** put an `AGENTS.md` at the repository root of any repo that coding agents work in. It is the tool-neutral instruction file; keep tool-specific files thin (see [BP-0017](/agent-engineering/instructions-prompting/one-source-of-truth-for-agent-instructions/)).
-2. **MUST** include the exact commands to build, test, lint and run the project, as code blocks an agent can copy and run. Agents will run listed test commands and try to fix failures, so list only commands that work.
+2. **MUST** make the exact commands to build, test, lint and run the project reachable in one hop: as code blocks an agent can copy and run, either in this file or in the single document that the router names (rule 12). Agents will run listed test commands and try to fix failures, so list only commands that work.
 3. **MUST** state the boundaries: what agents must not change (generated files, vendored code, migrations, secrets), and which actions need a human (deploys, releases, data changes).
 4. **MUST** write instructions that can be checked ("Run `bun test` before committing"), not aspirations ("Write good tests").
 5. **MUST NOT** put secrets, credentials, internal hostnames or personal data in it. It is committed and read by every tool and contributor.
