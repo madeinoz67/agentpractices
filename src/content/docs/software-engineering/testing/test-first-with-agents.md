@@ -7,10 +7,10 @@ type: pattern
 roles: [implementer, any]
 stage: [build, verify]
 status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-11-27
+version: 1.0.2
+updated: 2026-12-04
+reviewed: 2026-12-04
+review_by: 2027-06-04
 related: [BP-0038, BP-0002, BP-0008, BP-0034]
 sources:
   - title: "Anthropic — Claude Code best practices"
@@ -42,6 +42,30 @@ Any agent change that adds or alters behaviour in code that has, or should have,
 5. Run the full suite; fix anything else that broke.
 6. Refactor if needed, keeping everything green.
 7. Commit; report commands and results.
+
+## Examples
+
+The loop, in order:
+
+```text
+1. Write the failing test:
+   it('prints JSON when --json is passed', ...)
+2. Run it: `bun test cli.test.ts` → fails with the expected assertion
+3. Smallest change: add the flag and the encoder
+4. Run it again: pass. Then `bun test` → all pass
+```
+
+A test that fails for the wrong reason is not the signal yet:
+
+```text
+FAIL cli.test.ts — Cannot find module './json'   ← setup error, fix it first
+```
+
+Then check the test can fail for the right reason:
+
+```text
+Revert the encoder only → FAIL with the expected assertion; restore it → PASS.
+```
 
 ## Anti-patterns
 

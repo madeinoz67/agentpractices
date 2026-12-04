@@ -7,10 +7,10 @@ type: reference
 roles: [planner, orchestrator]
 stage: [plan, build]
 status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-11-27
+version: 1.0.2
+updated: 2026-12-04
+reviewed: 2026-12-04
+review_by: 2027-06-04
 related: [BP-0042, BP-0048, BP-0064, BP-0002, BP-0008, BP-0059, BP-0041, BP-0061, BP-0066]
 sources:
   - title: "Anthropic — Building effective agents"
@@ -35,6 +35,10 @@ A **workflow** runs models and tools through code paths you define; an **agent**
 3. **MUST** give every loop, fan-out and autonomous run explicit stop conditions: maximum iterations, budget, time, and a verifiable "done" check ([BP-0059](/agent-engineering/workflow/validate-with-proof-not-claims/), [BP-0041](/operations/cost-performance/budget-and-control-agent-cost/)).
 4. **SHOULD** combine patterns deliberately and name them in the design (for example "router → chain per route, with a human checkpoint before send"), so reviewers know which failure modes to look for.
 5. **SHOULD** measure each pattern in place: success rate, cost and latency per completed task, and where it fails ([BP-0051](/operations/observability/observe-agent-workflows/)).
+
+## When to apply
+
+Designing a multi-step agent capability and choosing between a single call, a chain, a router, a fan-out and a loop. Not for a task a single call does well, and not as a menu chosen by ambition rather than measurement.
 
 ## The patterns
 

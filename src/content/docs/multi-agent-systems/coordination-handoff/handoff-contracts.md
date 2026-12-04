@@ -7,10 +7,10 @@ type: pattern
 roles: [orchestrator, implementer, reviewer]
 stage: [plan, build]
 status: adopted
-version: 2.0.0
-updated: 2026-12-01
-reviewed: 2026-12-01
-review_by: 2027-12-01
+version: 2.0.1
+updated: 2026-12-04
+reviewed: 2026-12-04
+review_by: 2027-06-04
 related: [BP-0002, BP-0005]
 ---
 ## Rules
@@ -51,6 +51,26 @@ deliverable: <url or path>
 evidence: [<command> → <result>]
 open_issues: []
 ```
+
+## Examples
+
+A result that can be accepted, because every claim carries its evidence:
+
+```yaml
+status: complete
+deliverable: https://github.com/madeinoz67/go-parts/pull/214
+evidence: ["bun test → 87 pass", "parts list --json | jq . → parses"]
+open_issues: []
+```
+
+A result that cannot, and the reply:
+
+```yaml
+status: complete
+deliverable: branch feat/json
+evidence: ["tested locally"]
+```
+→ "Re-send with the command and its output. 'Tested locally' is not evidence (rule 3)."
 
 ## Anti-patterns
 

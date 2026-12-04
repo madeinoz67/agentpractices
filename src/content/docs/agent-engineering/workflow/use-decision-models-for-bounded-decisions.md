@@ -7,10 +7,10 @@ type: pattern
 roles: [planner, orchestrator, implementer]
 stage: [plan, build, operate]
 status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-11-27
+version: 1.0.2
+updated: 2026-12-04
+reviewed: 2026-12-04
+review_by: 2027-06-04
 related: [BP-0049, BP-0047, BP-0041, BP-0040, BP-0050, BP-0006, BP-0062, BP-0059]
 sources:
   - title: "OMG — Decision Model and Notation (DMN)"
@@ -62,6 +62,10 @@ There are three kinds of component. Most good designs use more than one.
 
 9. **MUST** record each decision with its inputs (or a reference), model versions and probabilities, the policy version and the rule ID that matched ([BP-0040](/operations/observability/keep-an-audit-trail/)).
 10. **SHOULD** cascade from cheapest to most capable: rules first, then the typed model, then an LLM for the borderline remainder, then a person. Measure quality, latency and cost per 1,000 decisions at each layer before and after ([BP-0041](/operations/cost-performance/budget-and-control-agent-cost/), [BP-0006](/operations/evaluation/evaluate-agent-output/)).
+
+## When to apply
+
+A decision that repeats at volume with a bounded set of outcomes: routing, allow or deny, escalation, or a gate between phases. Not for a one-off judgement call, and not where the options are not known in advance.
 
 ## Where they fit in agent workflows
 

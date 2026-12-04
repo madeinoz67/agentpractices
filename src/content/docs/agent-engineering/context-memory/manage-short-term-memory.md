@@ -7,10 +7,10 @@ type: guideline
 roles: [any]
 stage: [build, operate]
 status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-11-27
+version: 1.0.2
+updated: 2026-12-04
+reviewed: 2026-12-04
+review_by: 2027-06-04
 related: [BP-0002, BP-0010, BP-0012, BP-0013]
 sources:
   - title: "Anthropic — Effective context engineering for AI agents"
@@ -51,6 +51,33 @@ Goal: every data command supports --json (BP-0001). Done when: tests pass, jq pa
 - [ ] U2 list --json — next
 Decisions: field names snake_case (matches API). Open: does `show` include stock history?
 Touched: cmd/list.go, schema/list.json
+```
+
+## Examples
+
+A long log, reduced to its conclusion before the next step:
+
+```text
+$ bun test 2>&1 | tail -3
+ 214 pass
+ 0 fail
+```
+
+Keep the command and the three lines; drop the other 211.
+
+Before acting on something loaded earlier, reload it:
+
+```text
+[after compaction]
+Agent: re-read cmd/list.go:40-70 before editing (rule 4), rather than trusting the earlier read.
+```
+
+A sub-agent returns conclusions and references, not its transcript:
+
+```yaml
+conclusion: the 500 comes from a nil map write in handler.go:88
+evidence: ["bun test handler.test.ts → fails at 88"]
+references: [handler.go:88, handler.test.ts:31]
 ```
 
 ## Anti-patterns

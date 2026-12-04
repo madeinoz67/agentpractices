@@ -1,0 +1,5 @@
+# author: Stephen Eaton
+# Leaf domains with no active practice, each with a reason and an owner (BP-0014 rule 6).
+# bun run check fails when a domain has neither a practice nor an entry here, and when an entry is
+# stale because the domain now has a practice. Remove the entry in the same change that adds one.
+exceptions: []

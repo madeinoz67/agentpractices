@@ -7,10 +7,10 @@ type: guideline
 roles: [orchestrator, planner, implementer, reviewer, researcher]
 stage: [plan, build, operate]
 status: draft
-version: 1.1.1
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-11-27
+version: 1.1.2
+updated: 2026-12-04
+reviewed: 2026-12-04
+review_by: 2027-06-04
 related: [BP-0048, BP-0042, BP-0041, BP-0006, BP-0046]
 sources:
   - title: "Claude Platform docs — Choosing a model"
@@ -56,6 +56,10 @@ sources:
 8. **MUST** record the model and effort used for each step in traces, so cost and quality can be compared ([BP-0039](/operations/observability/trace-agent-runs/)).
 9. **MUST** re-check the table and re-run evaluations when a provider releases or retires a model. Date the table.
 10. **SHOULD** enforce these settings in configuration (agent definitions, gateway routes, [BP-0046](/operations/model-gateways-routing/route-model-traffic-through-a-gateway/)), not in prose an agent may ignore.
+
+## When to apply
+
+Setting up any agent or workflow with more than one role, and again after a model release, a price change or a quality complaint. Not for a single-role script whose model and effort are already measured.
 
 ## Starting points by role
 
