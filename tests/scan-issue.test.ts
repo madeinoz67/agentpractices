@@ -28,11 +28,16 @@ const filled = (over: Record<string, string> = {}) => REQUIRED.map((n) => `## ${
 
 test('the template check reports a missing heading, an empty one, and nothing when every section is filled', () => {
   expect(emptySections(filled())).toEqual([]);
-  expect(emptySections(filled().replace('## Cleanup', '## Leftovers'))).toEqual(['Cleanup']);
-  expect(emptySections(filled({ Verification: '' }))).toEqual(['Verification']);
+  expect(emptySections(filled().replace('## System', '## Leftovers'))).toEqual(['System']);
+  expect(emptySections(filled({ Testing: '' }))).toEqual(['Testing']);
   // Content belongs to its own section, and the heading match ignores case and trailing spaces.
-  expect(emptySections('## Intent\n\n## What changed\n\nx').slice(0, 1)).toEqual(['Intent']);
+  expect(emptySections('## Intent\n\n## System\n\nx').slice(0, 1)).toEqual(['Intent']);
   expect(emptySections(filled().replace('## Intent', '## INTENT   '))).toEqual([]);
+});
+
+test('the template guidance comment does not count as content', () => {
+  expect(emptySections('## Intent\n\nDoor: two-way\n\n## System\n\n<!-- which building blocks -->\n\n## Testing\n\n- `bun run verify` pass'))
+    .toEqual(['System']);
 });
 
 test('the scan applies the template to a pull request only, and never to a bot', () => {

@@ -12,7 +12,9 @@ import { applyAllowlist, HARD_RULES, scanText, type AllowEntry, type Finding } f
 
 const ALLOWLIST = 'security/injection-allowlist.yaml';
 // Everything an agent reads from the site, or that becomes part of it.
-const SOURCE_ROOTS = ['src/content/docs', 'taxonomy', '.github/ISSUE_TEMPLATE', '.github/PULL_REQUEST_TEMPLATE.md', 'AGENTS.md', 'README.md', 'CHANGELOG.md', '.claude-plugin', 'skills', 'plugins', 'public'];
+// .github/PULL_REQUEST_TEMPLATE.md is deliberately excluded: BP-0153 prescribes HTML-comment
+// guidance in the template, which INJ_HIDDEN_HTML would flag. The file is code-owner reviewed.
+const SOURCE_ROOTS = ['src/content/docs', 'taxonomy', '.github/ISSUE_TEMPLATE', 'AGENTS.md', 'README.md', 'CHANGELOG.md', '.claude-plugin', 'skills', 'plugins', 'public'];
 const SOURCE_EXT = /\.(md|mdx|ya?ml|json|txt|svg)$/i;
 const DIST_EXT = /\.(html|md|txt|json|jsonld|xml|svg)$/i;
 
