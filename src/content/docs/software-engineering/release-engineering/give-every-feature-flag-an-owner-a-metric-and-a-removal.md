@@ -7,9 +7,9 @@ type: guideline
 roles: [implementer, reviewer, orchestrator]
 stage: [build, verify, operate]
 status: draft
-version: 1.0.0
-updated: 2026-12-03
-reviewed: 2026-12-03
+version: 2.0.0
+updated: 2026-12-04
+reviewed: 2026-12-04
 review_by: 2027-06-03
 related: [BP-0102, BP-0104, BP-0125]
 superseded_by: null
@@ -33,7 +33,7 @@ The rules below make a flag a thing with a lifetime rather than a switch nobody 
 3. **MUST** enforce the removal condition with a check rather than a reminder: a scheduled report or a test that fails, naming every flag past its removal condition.
 4. **MUST** ship an unfinished or risky change dark behind a flag rather than on a long-lived branch, so it merges and can be switched off without a revert.
 5. **MUST** record each flag's default state, the rule that turns it on (segment, percentage, environment) and who may flip it.
-6. **MUST** delete the flag and its dead branch in the same change that makes the new behaviour permanent, rather than leaving the flag on in perpetuity.
+6. **MUST** delete the flag, its dead branch and the state the flag stored, in the same change that makes the new behaviour permanent, and record the deletion, rather than leaving the flag switched on forever or its data behind.
 7. **MUST** state in the change's evidence what was tested with the flag on and with it off, before the flag is defaulted on.
 8. **SHOULD** hold a cap on live flags per repository and treat reaching it as a signal to clean up, not to raise the cap.
 9. **MUST** make the removal condition machine-readable, so a cleanup job can act on it without a person reading the flag list.
@@ -59,35 +59,48 @@ Do not build a flag system for a one-off script, or for a change that ships and 
 
 ## Examples
 
-A release toggle for a new checkout screen, as a register entry:
+A release toggle for a new checkout screen, declared in a code registry that only code review can change:
 
-```yaml
-# config/flags.yaml
-- name: checkout_v2
-  owner: alex.moreau
-  metric: "conversion rate on /checkout, compared with the old path"
-  removal: "2027-03-01 or when 100% of accounts are on v2, whichever is first"
-  default: off
-  rollout: "internal, then 5%, then 100%"
-  can_flip: [alex.moreau, release-eng]
+```ts
+export const featureFlagDefinitions = [
+  {
+    key: 'checkout_v2',
+    owner: 'alex.moreau',
+    description: 'New checkout screen, replacing the single-page form.',
+    defaultEnabled: false,
+    defaultAudience: 'internal',
+    successMetric: {
+      eventType: 'checkout_completed',
+      measure: 'event_count',
+      goal: 'increase',
+      hypothesis: 'The staged screen completes more checkouts than the one-page form.',
+    },
+    removeWhen: 'All accounts are on v2; delete the flag and its gate sites.',
+    reviewBy: '2027-03-01',
+  },
+]
 ```
+
+The `owner` field is this practice's addition. A registry can enforce a metric and a removal condition without it, and the reference implementation does. It is recorded here because a metric and a date do not answer the question the removal actually asks, which is who decides.
+
+Adding or removing a key is a code review. Dropping a key leaves the rows that hold its runtime state behind, visible as stale until someone deletes them, so the removal has a second half.
 
 The check that enforces the exit, as a test that fails CI:
 
 ```ts
-// tests/flags.test.ts
-import { readFileSync } from "node:fs";
+// registry.node.test.ts
+import { featureFlagDefinitions } from './registry.ts'
 
-const flags = YAML.parse(readFileSync("config/flags.yaml", "utf8"));
-const now = new Date();
-
-test("no flag is past its removal condition", () => {
-  const expired = flags.filter((f) => new Date(f.removal) < now);
-  expect(expired.map((f) => f.name)).toEqual([]);
-});
+test('no flag is past its reviewBy date', () => {
+  const now = new Date()
+  const expired = featureFlagDefinitions.filter(
+    (f) => f.reviewBy && new Date(f.reviewBy) < now,
+  )
+  expect(expired.map((f) => f.key)).toEqual([])
+})
 ```
 
-A scheduled job catches the date-based ones nightly; the test catches them at the next pull request. Between the two, a flag cannot quietly outlive its condition.
+The test catches an expired date at the next pull request. A scheduled job catches the ones whose removal condition is a named event, because no date will ever pass. Between the two, a flag cannot quietly outlive its condition.
 
 A kill switch for a schema migration: the migration runs behind `accounts_backfill_v2`, the flag's removal condition is "the old column is dropped", and the migration is not finished until the column is gone and the flag with it.
 

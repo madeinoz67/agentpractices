@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- BP-0147 2.0.0: rule 6 now reclaims the flag's stored state, and the example uses a code registry (#222).
 - BP-0152 1.0.1: align the example with the real catalogue schema and check command (#223).
 - BP-0105 2.0.0: move the primitives catalogue to BP-0152 and keep a pointer (#219).
 - BP-0152 Keep a primitives catalogue so agents reuse what exists (D.AGT.CTX, draft) (#218).
