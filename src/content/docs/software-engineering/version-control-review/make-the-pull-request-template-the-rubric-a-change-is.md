@@ -64,40 +64,42 @@ A template shaped as a rubric:
 ```markdown
 ## Intent
 
-What this change is for, not how it works.
+<!-- What this change is for, not how it works. -->
 
 **Door:** `two-way` | `one-way`
+<!--
+`two-way`: cheap to reverse. Ship it, change it if wrong.
+`one-way`: expensive to undo, such as a stored shape, a public contract or
+deleted user data. Spend the review here, and say below what cannot be undone.
+-->
 
-> `two-way`: cheap to reverse. Ship it, change it if wrong.
-> `one-way`: expensive to undo, such as a stored shape, a public contract or
-> deleted user data. Spend the review here, and say below what cannot be undone.
-
-**What cannot be undone:** (only when Door is `one-way`)
+**What cannot be undone:** <!-- only when Door is `one-way` -->
 
 **Cleanup:** `none` | `needed` | `done`
+<!--
+`none`: no leftover old path.
+`needed`: something is left to delete later. Say what, below.
+`done`: the leftovers were removed in this change.
+-->
 
-> `none`: no leftover old path.
-> `needed`: something is left to delete later. Say what, below.
-> `done`: the leftovers were removed in this change.
-
-**What to delete:** (only when Cleanup is `needed`)
+**What to delete:** <!-- only when Cleanup is `needed` -->
 
 ## System
 
-Which building blocks this touches, and whether it composes, extends or adds.
+<!-- Which building blocks this touches, and whether it composes, extends or adds. -->
 
 - Primitive: `feature-flags`
 - Grade: `extends` (adds a segment field to the register)
 
 ## Testing
 
-The commands you ran and their results, not a claim that it works.
+<!-- The commands you ran and their results, not a claim that it works. -->
 
 - `bun run verify` — pass
 - `npm run control-kody -- request GET /workspaces --contains "Files"` — pass
 ```
 
-In the repository each of those guidance lines is an HTML comment above its field, so GitHub hides it from a reviewer reading the rendered pull request while the author still sees it in the editor. They are shown here as visible text because a practice page is read raw as well as rendered: a comment would be invisible on the page and present in the markdown, which is the asymmetry an author should not build into anything an agent reads.
+Each guidance line is an HTML comment above its field. GitHub hides it from a reviewer reading the rendered pull request, and the author still sees it in the editor, which is what makes the template teach the rubric rather than demand a form.
 
 The intent section is what the reviewer reads first and often alone. The door and cleanup are the two decisions a diff cannot show: whether this can be undone, and whether it leaves something behind. The system section names what the change does to the building blocks, which is the part that compounds.
 
