@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- BP-0019 1.1.0: a skill that refreshes itself must be re-reviewed, with the running digest recorded (#237).
 - BP-0155 Give every temporary code path a removal condition (D.SWE.QLT, draft) (#236).
 - BP-0015 3.0.0: rule 2 allows the commands in the one document the router names (#235).
 - BP-0154 Route production signal into agent work behind a verified, rate-limited gate (D.AGT.WF, draft) (#233).
