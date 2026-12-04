@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Deploy: `deploy.json` carries the build commit and the corpus identity; `verify-deploy.ts` proves the live commit after each deploy and refuses a rollback (BP-0148).
 - Skills: each skill ships an eval suite (rubric, real tasks, deterministic runner), and `bun run evals` is part of `verify`.
 - create-practice 0.3.2: `scaffold --dry-run` reports the plan and writes nothing.
 - Issue scan: the bootstrap skip is removed, so a missing scanner fails the job.

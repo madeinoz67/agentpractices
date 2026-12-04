@@ -13,6 +13,7 @@
     "evals": "bun skills/agentpractices/evals/run.ts && bun plugins/create-practice/skills/create-practice/evals/run.ts",
     "linkcheck": "bun scripts/linkcheck.ts",
     "versions": "bun scripts/version-guard.ts",
+    "verify-deploy": "bun scripts/verify-deploy.ts",
     "duplicates": "bun scripts/duplicates.ts",
     "verify": "bun test && bun run check && bun run evals && bun run build && bun run linkcheck && bun run versions && bun run security",
     "issue-forms": "bun scripts/gen-issue-forms.ts",

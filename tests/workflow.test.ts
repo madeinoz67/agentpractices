@@ -28,6 +28,20 @@ test('deploy is gated by the prompt-injection scan of source and built output', 
   expect(JSON.parse(readFileSync('package.json', 'utf8')).scripts.security).toContain('--dist dist');
 });
 
+// BP-0148: the deploy is proven against the commit, not assumed from a green step.
+test('the deploy proves the live commit and refuses a rollback', () => {
+  const preflight = wf.jobs.build.steps.find((s: any) => s.run === "bun scripts/verify-deploy.ts --preflight --expect '${{ github.sha }}'");
+  expect(preflight).toBeDefined();
+  expect(preflight.if).toBe("github.event_name != 'pull_request'");
+  const job = wf.jobs['verify-deploy'];
+  expect(job).toBeDefined();
+  expect(job.needs).toBe('deploy');
+  expect(job.permissions).toEqual({ contents: 'read' });
+  expect(job.steps.some((s: any) => s.run === "bun scripts/verify-deploy.ts --expect '${{ github.sha }}'")).toBe(true);
+  const checkout = wf.jobs.build.steps.find((s: any) => String(s.uses).startsWith('actions/checkout@'));
+  expect(checkout.with['fetch-depth']).toBe(0);
+});
+
 // BP-0075 rule 10: a pull request must not control the scanner that checks it.
 test('a pull request is scanned by the default branch scanner, not its own', () => {
   const w = parse(readFileSync('.github/workflows/content-scan.yml', 'utf8'));

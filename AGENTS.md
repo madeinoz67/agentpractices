@@ -17,6 +17,7 @@ bun run build                    # build the site and the agent output into dist
 bun run linkcheck                # check every internal link in dist/
 bun run versions                 # fail when content changed without a version bump
 bun run security                 # prompt-injection and hidden-content scan
+bun run verify-deploy            # prove the live site serves the deployed commit (after a deploy)
 bun run verify                   # all of the above in order; run this before every commit
 bun run dev                      # local preview while editing a page
 bun run issue-forms              # regenerate the issue forms after a taxonomy change

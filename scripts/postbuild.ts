@@ -6,7 +6,8 @@ import { loadTaxonomy } from './lib/taxonomy';
 import { loadPractices } from './lib/practices';
 import { buildCatalog, buildLlmsTxt, buildSkos, buildTaxonomyJson } from './lib/emit';
 import { BASE_URL, DESCRIPTION, TITLE } from './lib/site';
-import { sourceCommitTime } from './lib/generated';
+import { sourceCommitSha, sourceCommitTime } from './lib/generated';
+import { corpusIdentity } from './lib/version-guard';
 
 const DOCS = 'src/content/docs';
 const OUT = process.argv[2] ?? 'dist';
@@ -15,10 +16,15 @@ const walk = (d: string): string[] => readdirSync(d).flatMap((n) => (statSync(jo
 
 const t = loadTaxonomy('taxonomy');
 const ps = loadPractices(DOCS);
-write('catalog.json', JSON.stringify(buildCatalog(ps, t, { baseUrl: BASE_URL, generated: sourceCommitTime() }), null, 2));
+const generated = sourceCommitTime();
+write('catalog.json', JSON.stringify(buildCatalog(ps, t, { baseUrl: BASE_URL, generated }), null, 2));
 write('taxonomy.jsonld', JSON.stringify(buildSkos(t, { baseUrl: BASE_URL }), null, 2));
 write('taxonomy.json', JSON.stringify(buildTaxonomyJson(t), null, 2));
 write('llms.txt', buildLlmsTxt(ps, t, { baseUrl: BASE_URL, title: TITLE, description: DESCRIPTION }));
+// The deploy's identity, so production can be proven against the commit (BP-0148).
+write('deploy.json', JSON.stringify({
+  commit: sourceCommitSha(), generated, count: ps.length, identity: corpusIdentity(ps),
+}, null, 2));
 let n = 0;
 for (const f of walk(DOCS)) {
   const slug = relative(DOCS, f).replace(/\\/g, '/').replace(/\.mdx?$/, '');

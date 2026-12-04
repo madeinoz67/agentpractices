@@ -47,7 +47,9 @@ bun run verify     # tests, evals, checks, build, link check, version guard and 
 
 ## Outputs
 
-`llms.txt`, `llms-full.txt`, `llms-small.txt`, `catalog.json`, `taxonomy.jsonld` (SKOS), `taxonomy.json`, `AGENTS.md`, and `<page>.md` for every page.
+`llms.txt`, `llms-full.txt`, `llms-small.txt`, `catalog.json`, `taxonomy.jsonld` (SKOS), `taxonomy.json`, `deploy.json`, `AGENTS.md`, and `<page>.md` for every page.
+
+`deploy.json` records the commit and the corpus identity the build came from, so a deploy can be proven rather than assumed: `bun run verify-deploy` compares the live site with the commit and smoke-checks the content.
 
 ## Contributing
 
