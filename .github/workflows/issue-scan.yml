@@ -67,6 +67,7 @@ jobs:
       - run: bun install --frozen-lockfile --ignore-scripts
       - id: scan
         env:
+          SCAN_KIND: pull_request
           SCAN_TITLE: ${{ github.event.pull_request.title }}
           SCAN_BODY: ${{ github.event.pull_request.body }}
           SCAN_AUTHOR: ${{ github.event.pull_request.user.login }}
@@ -77,6 +78,13 @@ jobs:
             exit 0
           fi
           bun scripts/scan-issue.ts
+      - name: Check the pull request template
+        if: steps.scan.outputs.template_missing != ''
+        env:
+          MISSING: ${{ steps.scan.outputs.template_missing }}
+        run: |
+          echo "::error title=PR template::Empty section(s): $MISSING. Fill every section of .github/PULL_REQUEST_TEMPLATE.md."
+          exit 1
       - if: steps.scan.outputs.count != '0'
         env:
           RULES: ${{ steps.scan.outputs.rules }}
