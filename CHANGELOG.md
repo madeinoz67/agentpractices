@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- BP-0147 Give every feature flag an owner, a metric and a removal condition (D.SWE.REL, draft) (#204).
+- BP-0148 Prove the deployed version, not just the green build (D.OPS.OBS, draft) (#205).
+- BP-0149 Let a one-way or two-way door set the review budget (D.SWE.VCS, draft) (#206).
+- BP-0150 Record the decisions you do not want agents to re-propose (D.DOC.SPC, draft) (#207).
+- BP-0151 Have agents file the friction they hit, then work it (D.AGT.WF, draft) (#208).
+- BP-0015 1.1.0: add a size check enforced in CI, the router rule, and pruning by capability (#209).
 - BP-0105 1.1.0: add the primitives catalogue, the reuse gate, the composes-extends-adds grade and the CI check (#210).
 - BP-0146 Name event streams with one documented convention that fits every platform (D.SWE.API, draft) (#202).
 - BP-0001 2.0.0: point the dry-run rule at BP-0145 (#200).
