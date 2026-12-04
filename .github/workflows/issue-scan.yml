@@ -33,13 +33,7 @@ jobs:
         env:
           SCAN_TITLE: ${{ github.event_name == 'issues' && github.event.issue.title || '' }}
           SCAN_BODY: ${{ github.event.comment.body || github.event.issue.body }}
-        run: |
-          if [ ! -f scripts/scan-issue.ts ]; then
-            echo "::notice::scanner not on the default branch yet (bootstrap PR); skipping"
-            echo "count=0" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          bun scripts/scan-issue.ts
+        run: bun scripts/scan-issue.ts
       - if: steps.scan.outputs.count != '0'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -71,13 +65,7 @@ jobs:
           SCAN_TITLE: ${{ github.event.pull_request.title }}
           SCAN_BODY: ${{ github.event.pull_request.body }}
           SCAN_AUTHOR: ${{ github.event.pull_request.user.login }}
-        run: |
-          if [ ! -f scripts/scan-issue.ts ]; then
-            echo "::notice::scanner not on the default branch yet (bootstrap PR); skipping"
-            echo "count=0" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          bun scripts/scan-issue.ts
+        run: bun scripts/scan-issue.ts
       - name: Check the pull request template
         if: steps.scan.outputs.template_missing != ''
         env:
