@@ -1,0 +1,23 @@
+# author: Stephen Eaton
+# A pull request must not control the scanner that checks it (BP-0075 rule 10): the default branch's
+# scanner scans the pull request's tree. Pull requests only, so this job never runs in a privileged
+# context, and it never executes code from the pull request. The build job scans the built output.
+name: Content scan
+on:
+  pull_request:
+permissions: {}
+jobs:
+  content-scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: candidate, persist-credentials: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: '${{ github.event.repository.default_branch }}', path: trusted, persist-credentials: false }
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - run: bun install --frozen-lockfile --ignore-scripts
+        working-directory: trusted
+      - run: bun scripts/security.ts --root ../candidate
+        working-directory: trusted
