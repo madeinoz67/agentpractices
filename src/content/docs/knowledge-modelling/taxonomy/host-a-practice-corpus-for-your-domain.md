@@ -11,7 +11,7 @@ version: 3.0.0
 updated: 2026-12-04
 reviewed: 2026-12-04
 review_by: 2027-06-04
-related: [BP-0004, BP-0014, BP-0015]
+related: [BP-0004, BP-0014, BP-0015, BP-0148]
 superseded_by: null
 sources:
   - title: W3C SKOS Reference
