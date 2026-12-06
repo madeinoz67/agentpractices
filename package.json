@@ -13,7 +13,7 @@
     "build": "astro build && bun scripts/postbuild.ts",
     "check": "bun scripts/check.ts",
     "test": "bun test",
-    "evals": "bun skills/agentpractices/evals/run.ts && bun plugins/create-practice/skills/create-practice/evals/run.ts",
+    "evals": "bun skills/agentpractices/evals/run.ts && bun plugins/create-practice/skills/create-practice/evals/run.ts && bun plugins/use-practices/skills/use-practices/evals/run.ts",
     "linkcheck": "bun scripts/linkcheck.ts",
     "versions": "bun scripts/version-guard.ts",
     "verify-deploy": "bun scripts/verify-deploy.ts",
