@@ -1,0 +1,44 @@
+{
+  "name": "agentpractices",
+  "version": "1.0.0",
+  "description": "Pin the agentpractices.dev practices that govern a repository.",
+  "author": "Stephen Eaton",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "agentpractices": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "bun": ">=1.4.5"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/madeinoz67/agentpractices.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://agentpractices.dev/",
+  "bugs": {
+    "url": "https://github.com/madeinoz67/agentpractices/issues"
+  },
+  "keywords": [
+    "best-practices",
+    "agents",
+    "governance",
+    "lockfile",
+    "cli"
+  ],
+  "scripts": {
+    "test": "bun test",
+    "build": "bun ../../scripts/build-cli.ts"
+  },
+  "devDependencies": {
+    "yaml": "^2.9.1"
+  }
+}

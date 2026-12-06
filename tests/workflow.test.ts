@@ -61,7 +61,7 @@ test('a pull request is scanned by the default branch scanner, not its own', () 
 });
 
 test('least-privilege tokens and SHA-pinned actions in every workflow', () => {
-  for (const name of ['deploy.yml', 'security.yml', 'issue-scan.yml', 'content-scan.yml']) {
+  for (const name of ['deploy.yml', 'security.yml', 'issue-scan.yml', 'content-scan.yml', 'release.yml']) {
     const w = parse(readFileSync(`.github/workflows/${name}`, 'utf8'));
     expect(w.permissions).toEqual({});
     for (const [id, job] of Object.entries<any>(w.jobs)) {

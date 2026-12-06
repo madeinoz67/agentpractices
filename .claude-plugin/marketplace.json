@@ -14,6 +14,11 @@
       "name": "create-practice",
       "source": "./plugins/create-practice",
       "description": "Propose and write new practices for agentpractices.dev: duplicate search, domain choice, MUST/SHOULD/MAY rules, the proposal issue, then the page, verify and pull request once the owner assigns a BP-NNNN ID"
+    },
+    {
+      "name": "use-practices",
+      "source": "./plugins/use-practices",
+      "description": "Pin the practices that govern a repository in a manifest and lock, vendor the exact versions agents read, and gate CI on a stale, tampered or expired state. Ships the CLI: init, add, remove, lock, sync, check"
     }
   ]
 }

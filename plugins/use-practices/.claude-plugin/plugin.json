@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin.json",
+  "name": "use-practices",
+  "version": "1.0.0",
+  "displayName": "Use Practices",
+  "description": "Pins the agentpractices.dev practices that govern a repository in a manifest and lock, vendors the exact versions agents read, and gates CI on a stale, tampered or expired state. Ships the CLI: init, add, remove, lock, sync, check. Never edits the lock or vendored files by hand. Contacts the catalogue URL in the manifest only; no telemetry.",
+  "author": {
+    "name": "Stephen Eaton"
+  },
+  "homepage": "https://agentpractices.dev/",
+  "repository": "https://github.com/madeinoz67/agentpractices",
+  "license": "MIT",
+  "keywords": [
+    "best-practices",
+    "agent-skills",
+    "governance",
+    "lockfile",
+    "supply-chain"
+  ]
+}

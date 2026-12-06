@@ -38,14 +38,18 @@ The corpus also ships as Claude Code plugins from the site repository, in one ma
 /plugin marketplace add madeinoz67/agentpractices
 /plugin install agentpractices@agentpractices-marketplace
 /plugin install create-practice@agentpractices-marketplace
+/plugin install use-practices@agentpractices-marketplace
 ```
 
 | Plugin | For | What it does |
 | --- | --- | --- |
 | `agentpractices` | Agents applying practices | Carries this contract, so the agent does not write its own fetch and filter each time |
 | `create-practice` | People and agents writing practices | Runs [Add a practice](/contributing/add-a-practice/) end to end; see [Contribute with the create-practice skill](/contributing/create-practice-skill/) |
+| `use-practices` | Repositories adopting a pinned set | Pins the governing practices in `agentpractices.toml`, resolves `agentpractices.lock.json`, vendors `.agentpractices/`, and gates CI with `check` |
 
 The `agentpractices` skill calls `skills/agentpractices/scripts/practices.ts` with five commands: `list`, `get`, `check`, `domains` and `sync`. It reads the files in the table above. It contacts `agentpractices.dev` only and sends nothing.
+
+The `use-practices` skill calls the CLI bundled at `plugins/use-practices/skills/use-practices/scripts/agentpractices.js`. The manifest is hand-edited intent; the lock and `.agentpractices/` are generated, and the skill never edits them by hand. The same CLI ships on npm as `agentpractices` and as compiled release binaries.
 
 The plugins are optional. The `curl` route below stays valid, and it is cheaper for an agent that has a shell.
 
