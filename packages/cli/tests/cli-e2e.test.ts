@@ -16,7 +16,7 @@ describe('cli shell', () => {
   test('--version prints the version', () => {
     const r = run('--version');
     expect(r.code).toBe(0);
-    expect(r.out.trim()).toBe('1.0.0');
+    expect(r.out.trim()).toBe('1.0.1');
   });
 
   test('-h and --help print usage with the docs link', () => {

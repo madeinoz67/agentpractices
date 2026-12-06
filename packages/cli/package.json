@@ -1,12 +1,12 @@
 {
   "name": "agentpractices",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Pin the agentpractices.dev practices that govern a repository.",
   "author": "Stephen Eaton",
   "license": "MIT",
   "type": "module",
   "bin": {
-    "agentpractices": "./dist/cli.js"
+    "agentpractices": "dist/cli.js"
   },
   "files": [
     "dist",

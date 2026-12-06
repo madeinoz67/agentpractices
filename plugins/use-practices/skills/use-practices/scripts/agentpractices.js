@@ -9493,7 +9493,7 @@ async function runSync(parsed) {
 }
 
 // packages/cli/src/version.ts
-var VERSION2 = "1.0.0";
+var VERSION2 = "1.0.1";
 
 // packages/cli/src/cli.ts
 var DOCS = "https://agentpractices.dev/";

@@ -23,9 +23,9 @@ describe('use-practices packaging', () => {
     const fm = /^---\n([\s\S]*?)\n---/.exec(skill);
     expect(fm).not.toBeNull();
     const version = /^\s+version:\s*(\S+)$/m.exec(fm![1])![1];
-    expect(plugin.version).toBe('1.0.0');
-    expect(pkg.version).toBe('1.0.0');
-    expect(version).toBe('1.0.0');
+    expect(plugin.version).toBe('1.0.1');
+    expect(pkg.version).toBe('1.0.1');
+    expect(version).toBe('1.0.1');
     expect(/^name:\s*use-practices$/m.test(fm![1])).toBe(true);
   });
 
@@ -56,7 +56,7 @@ describe('use-practices packaging', () => {
     expect(existsSync(BUNDLE)).toBe(true);
     const run = Bun.spawnSync(['bun', BUNDLE, '--version'], { stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
     expect(run.exitCode).toBe(0);
-    expect(run.stdout.toString().trim()).toBe('1.0.0');
+    expect(run.stdout.toString().trim()).toBe('1.0.1');
     const check = Bun.spawnSync(['bun', 'scripts/build-cli.ts', '--check'], {
       cwd: ROOT,
       stdout: 'pipe',
@@ -78,8 +78,8 @@ describe('use-practices packaging', () => {
 
   test('the npm package metadata is publishable', () => {
     expect(pkg.name).toBe('agentpractices');
-    expect(pkg.version).toBe('1.0.0');
-    expect(pkg.bin.agentpractices).toBe('./dist/cli.js');
+    expect(pkg.version).toBe('1.0.1');
+    expect(pkg.bin.agentpractices).toBe('dist/cli.js');
     expect(pkg.files).toEqual(['dist', 'README.md']);
     expect(pkg.publishConfig.access).toBe('public');
     expect(pkg.engines.bun).toBeTruthy();
@@ -141,6 +141,6 @@ describe('use-practices packaging', () => {
     expect(readme).toContain('use-practices');
     expect(readme).toContain('packages/cli/README.md');
     const changelog = readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8');
-    expect(changelog).toContain('use-practices 1.0.0');
+    expect(changelog).toContain('use-practices 1.0.1');
   });
 });

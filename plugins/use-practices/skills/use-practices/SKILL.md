@@ -3,7 +3,7 @@ name: use-practices
 description: Pin the agentpractices.dev practices that govern this repository in a hand-edited manifest and a generated lock, vendor the exact versions agents read, and gate work on a stale, tampered or expired state. USE WHEN adopting practices in a repo, adding or removing a practice, locking or syncing, checking a lock in CI or a worktree, citing a rule as BP-NNNN rN, or preparing a reviewer conformance table. NOT FOR writing new practices (use create-practice), or editing agentpractices.lock.json or .agentpractices/ by hand.
 compatibility: Requires Bun 1.4.5 or later to run scripts/agentpractices.js.
 metadata:
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 # Use practices
@@ -35,7 +35,7 @@ bun <skill base directory>/scripts/agentpractices.js init
 Phase 1 does not install the SessionStart hook, CI workflow, `AGENTS.md` block or `CODEOWNERS`. Add the CI gate yourself until phase 2:
 
 ```sh
-bunx agentpractices@1.0.0 check
+bunx agentpractices@1.0.1 check
 ```
 
 Use the online `check` in CI so a same-version catalogue change is caught. Use `check --frozen` for worktree setup and offline runs; it verifies internal consistency only.
