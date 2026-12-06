@@ -1,0 +1,119 @@
+# agentpractices
+
+Pin the [agentpractices.dev](https://agentpractices.dev/) practices that govern a repository, vendor the exact versions agents read, and gate CI on a stale, tampered or expired state.
+
+A project declares the practices that govern it in a hand-edited manifest, `agentpractices.toml`. The CLI resolves that manifest into a generated lock, `agentpractices.lock.json`, and pinned Markdown in `.agentpractices/BP-NNNN@<version>.md`. Agents read the pinned copies, never the live site.
+
+```sh
+bunx agentpractices@1.0.0 init
+git add agentpractices.toml agentpractices.lock.json .agentpractices
+```
+
+Phase 1 ships six commands: `init`, `add`, `remove`, `lock`, `sync` and `check`. `prime`, `update`, `outdated`, `tree`, `why`, `show`, `bindings` and `waive` are phase 2.
+
+## Commands
+
+| Command | Does |
+| --- | --- |
+| `init [--catalog <url>] [--dry-run]` | Inspect the repository, write the manifest, vendor the selected practices and write the lock |
+| `add <id…> [--mode enforce\|advise] [--bind <rule>=<check>]` | Add practices to `[select].include`, set the mode and add bindings, then relock |
+| `add --domain <d> \| --role <r> \| --stage <s>` | Widen the selection filters, relock, and report what newly resolved |
+| `remove <id…> [--reason <text>]` | Drop explicit includes; when a filter still selects the practice, add it to `exclude` with `mode = "off"` and the reason |
+| `lock [--upgrade] [--upgrade-practice <id>] [--allow major] [--locked]` | Resolve the manifest into the lock; `--locked` writes nothing and fails when the lock would change |
+| `sync [--frozen]` | Make `.agentpractices/` match the lock; `--frozen` works offline and never fetches |
+| `check [--locked\|--frozen] [--quiet]` | Validate the lock, the vendored bytes, bindings, waivers and catalogue freshness. Never writes |
+
+Global flags: `--json`, `-q`/`--quiet`, `--dry-run` (for mutating commands), `--timeout <ms>`, `--root <dir>`, `-h`/`--help`, `--version`, `--plain`.
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Success |
+| `1` | Config error, network failure or general failure |
+| `2` | Stale lock; also a usage error (stderr distinguishes) |
+| `3` | Integrity failure: a hash mismatch, or a changed hash under an unchanged version |
+
+`check` reports every problem and exits by priority `3 > 1 > 2 > 0`. An integrity failure blocks agent work until a person reviews it.
+
+## JSON output
+
+Every command supports `--json` on stdout. Failures print `{"error":{"kind","message","exitCode"}}` to stderr.
+
+| Command | Shape |
+| --- | --- |
+| `init` | `{command, manifest, lock, practices:[{id,version,vendored}], dryRun}` |
+| `add` | `{command, added:[id], newlySelected:[id], manifestChanged, lock:{added,removed,upgraded,kept}, dryRun}` |
+| `remove` | `{command, removed:[id], excluded:[id], lock:{added,removed,upgraded,kept}, dryRun}` |
+| `lock` | `{command, changed, added:[id], removed:[id], upgraded:[id], kept:[id], practices:[{id,version}], dryRun}` |
+| `sync` | `{command, fetched:[id], deleted:[path], kept:[id], verified:[id], dryRun}` |
+| `check` | `{command, ok, exitCode, problems:[{code,severity,message}], frozen}` |
+
+`check` problems carry severity `config`, `stale`, `integrity` or `info`. `info` never changes the exit code: a `review_by` that has passed, or a patch/minor update whose policy is not `auto`.
+
+## The manifest and the lock
+
+The manifest is hand-edited intent:
+
+```toml
+schema  = 1
+catalog = "https://agentpractices.dev/catalog.json"
+channel = "include-draft"
+
+[select]
+domains = ["D.AGT.*", "D.SWE.CLI"]
+roles   = ["implementer", "reviewer"]
+stage   = ["plan", "build", "verify"]
+
+[update]
+patch = "auto"
+minor = "pr"
+major = "manual"
+
+[practice."BP-0042"]
+mode    = "enforce"
+tighten = [4]
+enforce = [{ rule = 2, check = "lint:cli-exit-codes" }]
+
+[[waiver]]
+practice    = "BP-0042"
+rule        = 3
+reason      = "Legacy exit code 2 kept for v1 compatibility"
+expires     = "2027-03-31"
+approved_by = "madeinoz67"
+```
+
+The lock is generated, sorted and never hand-edited. It pins each practice's version, the catalogue's `content_hash`, the vendored file's `file_sha256`, the vendored path, the parsed `rules`, the effective `mode`, `tighten` and `enforce`, and the `selected_by` reasons. It records the catalogue's top-level metadata and `manifest_sha256`.
+
+`content_hash` is **not** a hash of the raw bytes. It is `sha256:` + SHA-256 of a normalized JSON payload over the parsed frontmatter fields and body (title, description, domain, type, roles, stage, status, related, superseded_by, sources, body), exactly as the site computes it. The CLI recomputes it from the fetched Markdown and compares it to the catalogue. `file_sha256` is a separate SHA-256 of the exact vendored bytes, so a local edit is caught offline. `check` and `sync` recompute `content_hash` and `rules` from every vendored file, not only `file_sha256`; a lock edited to match a tampered file still fails.
+
+## Security
+
+- Every fetch is same-origin with the catalogue URL. Redirects are followed manually, and every hop is checked.
+- Bodies are capped at 5 MB each; the catalogue at 20 MB. URLs with embedded credentials are refused.
+- Fetched content is never executed. Only JSON, TOML and YAML are parsed, with safe parsers.
+- Practice IDs and versions are validated before a path is built; vendored reads reject symlinks and non-regular files.
+- A fetched page whose frontmatter `id` or `version` does not match the catalogue entry is rejected before anything is written.
+
+`file:` catalogues are accepted for local and test use. The default is `https://agentpractices.dev/catalog.json`.
+
+## Release channels
+
+The same build ships three ways at the same version as the `use-practices` plugin:
+
+- npm: `bunx agentpractices@1.0.0`
+- the `use-practices` Claude Code plugin (bundled single-file JS)
+- compiled release binaries attached to GitHub releases
+
+A release tag `v1.0.0` must match `packages/cli/package.json`'s version. Publishing needs the `NPM_TOKEN` repository secret.
+
+## Develop
+
+```sh
+bun install
+bun test packages/cli/tests
+bun scripts/build-cli.ts          # writes dist/cli.js and the plugin bundle
+bun scripts/build-cli.ts --check  # fails when the committed plugin bundle is stale
+```
+
+Every source file starts with `author: Stephen Eaton`. The CLI is MIT licensed.

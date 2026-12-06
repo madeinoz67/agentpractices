@@ -2,6 +2,7 @@
 import { describe, expect, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { parse } from 'yaml';
 
 const ROOT = join(import.meta.dir, '..');
 const PLUGIN = join(ROOT, 'plugins/use-practices');
@@ -73,5 +74,58 @@ describe('use-practices packaging', () => {
   test('the eval runner is part of bun run evals', () => {
     const rootPkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
     expect(rootPkg.scripts.evals).toContain('plugins/use-practices/skills/use-practices/evals/run.ts');
+  });
+
+  test('the npm package metadata is publishable', () => {
+    expect(pkg.name).toBe('agentpractices');
+    expect(pkg.version).toBe('1.0.0');
+    expect(pkg.bin.agentpractices).toBe('./dist/cli.js');
+    expect(pkg.files).toEqual(['dist', 'README.md']);
+    expect(pkg.publishConfig.access).toBe('public');
+    expect(pkg.engines.bun).toBeTruthy();
+  });
+
+  test('npm pack contains the build, README and manifest only', () => {
+    const build = Bun.spawnSync(['bun', 'scripts/build-cli.ts'], { cwd: ROOT, stdout: 'ignore', stderr: 'ignore' });
+    expect(build.exitCode).toBe(0);
+    const packed = Bun.spawnSync(['npm', 'pack', '--dry-run', '--json'], {
+      cwd: join(ROOT, 'packages/cli'),
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    expect(packed.exitCode).toBe(0);
+    const data = JSON.parse(packed.stdout.toString());
+    const paths = data[0].files.map((f: { path: string }) => f.path);
+    expect(paths).toContain('dist/cli.js');
+    expect(paths).toContain('README.md');
+    expect(paths).toContain('package.json');
+    expect(paths.some((p: string) => p.startsWith('tests/'))).toBe(false);
+  });
+
+  test('the release workflow is gated, pinned and publishes both channels', () => {
+    const wf = parse(readFileSync(join(ROOT, '.github/workflows/release.yml'), 'utf8')) as any;
+    expect(wf.permissions).toEqual({});
+    const job = wf.jobs.release;
+    expect(job.permissions).toEqual({ contents: 'write', 'id-token': 'write' });
+    for (const step of job.steps) if (step.uses) expect(step.uses).toMatch(/@[0-9a-f]{40}$/);
+    const runs = job.steps.map((s: any) => s.run ?? '').join('\n');
+    expect(JSON.stringify(job)).toContain('secrets.NPM_TOKEN');
+    expect(runs).toContain('npm publish --provenance --access public');
+    for (const target of ['bun-linux-x64', 'bun-linux-arm64', 'bun-darwin-x64', 'bun-darwin-arm64']) {
+      expect(runs).toContain(target);
+    }
+    expect(runs).toContain('v$version');
+    expect(runs).toContain('GITHUB_REF_NAME');
+  });
+
+  test('the site, README and CHANGELOG document use-practices', () => {
+    const site = readFileSync(join(ROOT, 'src/content/docs/how-agents-use-this-site.md'), 'utf8');
+    expect(site).toContain('use-practices');
+    expect(site).toContain('/plugin install use-practices@agentpractices-marketplace');
+    const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
+    expect(readme).toContain('use-practices');
+    expect(readme).toContain('packages/cli/README.md');
+    const changelog = readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8');
+    expect(changelog).toContain('use-practices 1.0.0');
   });
 });
