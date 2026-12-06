@@ -1,6 +1,6 @@
 // author: Stephen Eaton
 import { describe, expect, test } from 'bun:test';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseManifest } from '../src/lib/manifest';
 import { lockRepo, makeRepo, manifestFor, type Repo } from './helpers';
@@ -33,6 +33,7 @@ describe('add', () => {
       expect(j.added).toEqual(['BP-0002']);
       expect(j.newlySelected).toEqual(['BP-0002']);
       expect(manifestOf(repo).select.include).toEqual(['BP-0001', 'BP-0002']);
+      expect(manifestOf(repo).practice['BP-0002']).toBeUndefined();
       expect(lockOf(repo).practices['BP-0002'].version).toBe('1.0.0');
       expect(existsSync(join(repo.root, '.agentpractices', 'BP-0002@1.0.0.md'))).toBe(true);
     } finally {
@@ -167,6 +168,41 @@ describe('add', () => {
       repo.cleanup();
     }
   });
+
+  test('a config on a deprecated practice is rejected', async () => {
+    const repo = makeRepo([
+      { id: 'BP-0001', version: '1.0.0', status: 'deprecated', superseded_by: 'BP-0002' },
+      { id: 'BP-0002', version: '1.0.0' },
+    ]);
+    try {
+      const before = readFileSync(join(repo.root, MANIFEST), 'utf8');
+      const r = run('add', 'BP-0001', '--mode', 'advise', '--root', repo.root);
+      expect(r.code).toBe(1);
+      expect(r.err).toContain('deprecated');
+      expect(readFileSync(join(repo.root, MANIFEST), 'utf8')).toBe(before);
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  test('a failed add restores the manifest', async () => {
+    const repo = makeRepo([
+      { id: 'BP-0001', version: '1.0.0', domain: 'D.SWE.CLI' },
+      { id: 'BP-0002', version: '1.0.0', domain: 'D.SEC.INJ' },
+    ]);
+    try {
+      const m = manifestFor(repo, 'channel = "include-draft"\n[select]\ndomains = ["D.SWE.CLI"]\ninclude = ["BP-0001"]\n');
+      await lockRepo(repo, m.manifest, m.manifestRaw);
+      const before = readFileSync(join(repo.root, MANIFEST), 'utf8');
+      mkdirSync(join(repo.root, '.agentpractices', 'BP-0002@1.0.0.md'), { recursive: true });
+      const r = run('add', 'BP-0002', '--root', repo.root);
+      expect(r.code).toBe(1);
+      expect(readFileSync(join(repo.root, MANIFEST), 'utf8')).toBe(before);
+      expect(lockOf(repo).practices['BP-0002']).toBeUndefined();
+    } finally {
+      repo.cleanup();
+    }
+  });
 });
 
 describe('remove', () => {
@@ -243,6 +279,41 @@ describe('remove', () => {
       expect(jsonOf(r).dryRun).toBe(true);
       expect(readFileSync(join(repo.root, MANIFEST), 'utf8')).toBe(before);
       expect(readFileSync(join(repo.root, LOCK), 'utf8')).toBe(lockBefore);
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  test('removes a waiver for the removed practice', async () => {
+    const repo = makeRepo([{ id: 'BP-0001', version: '1.0.0' }, { id: 'BP-0002', version: '1.0.0' }]);
+    try {
+      const m = manifestFor(
+        repo,
+        'channel = "include-draft"\n[select]\ninclude = ["BP-0001", "BP-0002"]\n[[waiver]]\npractice = "BP-0001"\nrule = 1\nreason = "x"\nexpires = "2027-03-31"\napproved_by = "x"\n',
+      );
+      await lockRepo(repo, m.manifest, m.manifestRaw);
+      const r = run('remove', 'BP-0001', '--reason', 'retired', '--root', repo.root, '--json');
+      expect(r.code).toBe(0);
+      expect(jsonOf(r).waiversRemoved).toEqual(['BP-0001 r1']);
+      expect(manifestOf(repo).waiver).toEqual([]);
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  test('removes a successor that is in the lock through supersession', async () => {
+    const repo = makeRepo([
+      { id: 'BP-0001', version: '1.0.0', domain: 'D.OLD', status: 'deprecated', superseded_by: 'BP-0002' },
+      { id: 'BP-0002', version: '1.0.0', domain: 'D.NEW' },
+    ]);
+    try {
+      const m = manifestFor(repo, 'channel = "include-draft"\n[select]\ndomains = ["D.OLD.*"]\n');
+      await lockRepo(repo, m.manifest, m.manifestRaw);
+      expect(lockOf(repo).practices['BP-0002']).toBeDefined();
+      const r = run('remove', 'BP-0002', '--reason', 'retired', '--root', repo.root, '--json');
+      expect(r.code).toBe(0);
+      expect(jsonOf(r).excluded).toEqual(['BP-0002']);
+      expect(lockOf(repo).practices['BP-0002']).toBeUndefined();
     } finally {
       repo.cleanup();
     }

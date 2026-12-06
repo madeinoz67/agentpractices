@@ -112,7 +112,12 @@ export function createTransport(baseUrl: string, opts: TransportOptions = {}): T
           continue;
         }
         if (!res.ok) throw new NetworkError(`cannot reach ${current.href}: HTTP ${res.status}`);
-        return await readCapped(res, cap, current.href);
+        try {
+          return await readCapped(res, cap, current.href);
+        } catch (e) {
+          if (e instanceof NetworkError) throw e;
+          throw new NetworkError(`cannot read ${current.href}: ${(e as Error).message}`);
+        }
       }
       throw new NetworkError(`cannot reach ${url}: too many redirects`);
     },

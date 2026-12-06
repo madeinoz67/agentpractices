@@ -1,10 +1,11 @@
 // author: Stephen Eaton
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ParsedArgv } from '../args';
 import { loadCatalog } from '../catalog';
 import { ConfigError, StaleError, UsageError } from '../errors';
-import { applyLock, locksEqual, planLock, readLock, type LockPlan } from '../lock';
+import { writeAtomic } from '../fs';
+import { applyLock, locksEqual, planLock, readLock, type Lock, type LockPlan } from '../lock';
 import { parseManifest, validateManifest } from '../manifest';
 import { writeJson, writeLine } from '../output';
 import { resolveSelection } from '../resolve';
@@ -68,7 +69,17 @@ export async function runLock(parsed: ParsedArgv): Promise<number> {
   const today = new Date().toISOString().slice(0, 10);
   validateManifest(manifest, { today });
 
-  const existing = await readLock(globals.root);
+  const preWarnings: string[] = [];
+  let existing: Lock | null = null;
+  try {
+    existing = await readLock(globals.root);
+  } catch (e) {
+    if (e instanceof ConfigError) {
+      preWarnings.push(`existing lock is unreadable; rebuilding it from the manifest: ${e.message}`);
+    } else {
+      throw e;
+    }
+  }
   const transport = createTransport(manifest.catalog, {
     timeoutMs: globals.timeoutMs,
     quiet: globals.quiet || globals.json,
@@ -90,23 +101,23 @@ export async function runLock(parsed: ParsedArgv): Promise<number> {
   });
 
   if (locked) {
-    if (!existing) throw new StaleError('no agentpractices.lock.json; run `agentpractices lock`');
+    if (!existing) throw new StaleError('no readable agentpractices.lock.json; run `agentpractices lock`');
     if (!locksEqual(plan.lock, existing, { ignoreCatalogMetadata: true })) {
       throw new StaleError('agentpractices.lock.json is out of date; run `agentpractices lock`');
     }
-    report(parsed, plan, false, true, plan.warnings);
+    report(parsed, plan, false, true, [...preWarnings, ...plan.warnings]);
     return 0;
   }
 
-  let warnings = plan.warnings;
+  let warnings = [...preWarnings, ...plan.warnings];
   if (!globals.dryRun) {
     const original = manifestRaw;
-    if (plan.manifestChanged) writeFileSync(manifestPath, plan.manifestRaw);
+    if (plan.manifestChanged) writeAtomic(manifestPath, plan.manifestRaw);
     try {
       const result = await applyLock(plan, globals.root);
-      warnings = result.warnings;
+      warnings = [...preWarnings, ...result.warnings];
     } catch (e) {
-      if (plan.manifestChanged) writeFileSync(manifestPath, original);
+      if (plan.manifestChanged) writeAtomic(manifestPath, original);
       throw e;
     }
   }

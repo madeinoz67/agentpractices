@@ -6919,6 +6919,12 @@ class NetworkError extends CliError {
   }
 }
 
+class IoError extends CliError {
+  constructor(message) {
+    super("io", message, 1);
+  }
+}
+
 // packages/cli/src/lib/args.ts
 var GLOBAL_BOOL = new Map([
   ["-h", "help"],
@@ -7011,7 +7017,105 @@ function parseArgv(argv) {
 
 // packages/cli/src/lib/commands/add.ts
 import { existsSync as existsSync4, readFileSync as readFileSync4 } from "fs";
-import { join as join4 } from "path";
+import { join as join5 } from "path";
+
+var composer = require_composer();
+var Document = require_Document();
+var Schema = require_Schema();
+var errors = require_errors();
+var Alias = require_Alias();
+var identity = require_identity();
+var Pair = require_Pair();
+var Scalar = require_Scalar();
+var YAMLMap = require_YAMLMap();
+var YAMLSeq = require_YAMLSeq();
+var cst = require_cst();
+var lexer = require_lexer();
+var lineCounter = require_line_counter();
+var parser = require_parser();
+var publicApi = require_public_api();
+var visit = require_visit();
+var $Composer = composer.Composer;
+var $Document = Document.Document;
+var $Schema = Schema.Schema;
+var $YAMLError = errors.YAMLError;
+var $YAMLParseError = errors.YAMLParseError;
+var $YAMLWarning = errors.YAMLWarning;
+var $Alias = Alias.Alias;
+var $isAlias = identity.isAlias;
+var $isCollection = identity.isCollection;
+var $isDocument = identity.isDocument;
+var $isMap = identity.isMap;
+var $isNode = identity.isNode;
+var $isPair = identity.isPair;
+var $isScalar = identity.isScalar;
+var $isSeq = identity.isSeq;
+var $Pair = Pair.Pair;
+var $Scalar = Scalar.Scalar;
+var $YAMLMap = YAMLMap.YAMLMap;
+var $YAMLSeq = YAMLSeq.YAMLSeq;
+var $Lexer = lexer.Lexer;
+var $LineCounter = lineCounter.LineCounter;
+var $Parser = parser.Parser;
+var $parse = publicApi.parse;
+var $parseAllDocuments = publicApi.parseAllDocuments;
+var $parseDocument = publicApi.parseDocument;
+var $stringify = publicApi.stringify;
+var $visit = visit.visit;
+var $visitAsync = visit.visitAsync;
+
+// packages/cli/src/lib/frontmatter.ts
+var ID = /^BP-\d{4}$/;
+var SEMVER = /^\d+\.\d+\.\d+$/;
+function parseMarkdown(raw) {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(raw);
+  if (!m)
+    throw new IntegrityError("markdown has no YAML frontmatter");
+  let data;
+  try {
+    data = $parse(m[1]);
+  } catch (e) {
+    throw new IntegrityError(`invalid YAML frontmatter: ${e.message}`);
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new IntegrityError("frontmatter is not a YAML mapping");
+  }
+  return { data, body: raw.slice(m[0].length) };
+}
+var asArray = (v) => Array.isArray(v) ? v.map(String) : [];
+function practiceFromMarkdown(raw) {
+  const { data, body } = parseMarkdown(raw);
+  const id = String(data.id ?? "");
+  const version = String(data.version ?? "");
+  if (!ID.test(id))
+    throw new IntegrityError(`frontmatter id ${JSON.stringify(data.id)} is not BP-NNNN`);
+  if (!SEMVER.test(version))
+    throw new IntegrityError(`${id}: frontmatter version ${JSON.stringify(data.version)} is not semver`);
+  const sources = Array.isArray(data.sources) ? data.sources.map((s) => {
+    const o = s ?? {};
+    return {
+      title: String(o.title ?? ""),
+      url: String(o.url ?? ""),
+      ...o.note === undefined ? {} : { note: String(o.note) }
+    };
+  }) : [];
+  return {
+    id,
+    version,
+    frontmatter: data,
+    title: String(data.title ?? ""),
+    description: String(data.description ?? ""),
+    domain: String(data.domain ?? ""),
+    type: String(data.type ?? ""),
+    roles: asArray(data.roles),
+    stage: asArray(data.stage),
+    status: String(data.status ?? ""),
+    related: asArray(data.related),
+    superseded_by: data.superseded_by == null ? null : String(data.superseded_by),
+    sources,
+    body
+  };
+}
 
 // packages/cli/src/lib/hash.ts
 import { createHash } from "crypto";
@@ -7054,15 +7158,265 @@ function canonicalJson(value) {
 `;
 }
 
-// packages/cli/src/lib/manifest.ts
-var ID = /^BP-\d{4}$/;
-var DOMAIN = /^D(\.[A-Z]{2,4}){1,3}(\.\*)?$/;
-var CHECK = /^(reviewer|(ci|lint|hook|test):.+)$/;
+// packages/cli/src/lib/rules.ts
+var NUMBERED = /^(\d+)\.\s+\*\*(MUST NOT|MUST|SHOULD NOT|SHOULD|MAY)\*\*/;
+var BOLD = /\*\*(MUST NOT|MUST|SHOULD NOT|SHOULD|MAY)\*\*/;
+var base = (keyword) => keyword.startsWith("MUST") ? "MUST" : keyword.startsWith("SHOULD") ? "SHOULD" : "MAY";
+function parseRules(markdown) {
+  const start = /^##[ \t]+Rules[ \t]*$/m.exec(markdown);
+  if (!start)
+    throw new IntegrityError('practice has no "## Rules" section');
+  const rest = markdown.slice(start.index + start[0].length);
+  const next = /^##[ \t]+/m.exec(rest);
+  const section = next ? rest.slice(0, next.index) : rest;
+  const rules = [];
+  for (const line of section.split(`
+`)) {
+    const m = NUMBERED.exec(line);
+    if (m) {
+      rules.push({ n: Number(m[1]), keyword: base(m[2]) });
+      continue;
+    }
+    if (/^\s*\d+\.\s/.test(line))
+      throw new IntegrityError(`rule line has no bold MUST/SHOULD/MAY keyword: ${line.trim().slice(0, 80)}`);
+    if (/^\S/.test(line) && BOLD.test(line))
+      throw new IntegrityError(`rule keyword is not on a numbered item: ${line.trim().slice(0, 80)}`);
+  }
+  if (!rules.length)
+    throw new IntegrityError('"## Rules" has no numbered rules');
+  for (let i = 0;i < rules.length; i++) {
+    if (rules[i].n !== i + 1) {
+      throw new IntegrityError(`rules are not numbered sequentially from 1: found ${rules[i].n} at position ${i + 1}`);
+    }
+  }
+  return rules;
+}
+
+// packages/cli/src/lib/semver.ts
+function parseSemver(v) {
+  const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(v);
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+function semverLevel(from, to) {
+  const a = parseSemver(from);
+  const b = parseSemver(to);
+  if (!a || !b)
+    throw new Error(`invalid semver: ${!a ? from : to}`);
+  if (a[0] !== b[0])
+    return b[0] > a[0] ? "major" : "older";
+  if (a[1] !== b[1])
+    return b[1] > a[1] ? "minor" : "older";
+  if (a[2] !== b[2])
+    return b[2] > a[2] ? "patch" : "older";
+  return "none";
+}
+
+// packages/cli/src/lib/catalog.ts
+var ID2 = /^BP-\d{4}$/;
+var HASH = /^sha256:[0-9a-f]{64}$/;
+var DOMAIN = /^D(\.[A-Z]{2,4}){1,3}$/;
 var STAGES = ["plan", "build", "verify", "operate"];
+var isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+function reqStr(v, path) {
+  if (typeof v !== "string")
+    throw new IntegrityError(`catalogue: ${path} must be a string`);
+  return v;
+}
+function strArray(v, path) {
+  if (v === undefined)
+    return [];
+  if (!Array.isArray(v) || v.some((x) => typeof x !== "string")) {
+    throw new IntegrityError(`catalogue: ${path} must be an array of strings`);
+  }
+  return v;
+}
+function parseSource(v, path) {
+  if (!isObject(v))
+    throw new IntegrityError(`catalogue: ${path} must be an object`);
+  const title = reqStr(v.title, `${path}.title`);
+  const url = reqStr(v.url, `${path}.url`);
+  const note = v.note === undefined ? undefined : reqStr(v.note, `${path}.note`);
+  return { title, url, ...note === undefined ? {} : { note } };
+}
+function parseEntry(v, i) {
+  const path = `practices[${i}]`;
+  if (!isObject(v))
+    throw new IntegrityError(`catalogue: ${path} must be an object`);
+  const id = reqStr(v.id, `${path}.id`);
+  if (!ID2.test(id))
+    throw new IntegrityError(`catalogue: ${path}.id ${JSON.stringify(id)} is not BP-NNNN`);
+  const version = reqStr(v.version, `${path}.version`);
+  if (!parseSemver(version))
+    throw new IntegrityError(`catalogue: ${id}.version ${JSON.stringify(version)} is not semver`);
+  const contentHash = reqStr(v.content_hash, `${path}.content_hash`);
+  if (!HASH.test(contentHash))
+    throw new IntegrityError(`catalogue: ${id}.content_hash is not sha256:<64 hex>`);
+  if (!Array.isArray(v.sources))
+    throw new IntegrityError(`catalogue: ${id}.sources must be an array`);
+  const sources = v.sources.map((s, j) => parseSource(s, `${id}.sources[${j}]`));
+  return {
+    id,
+    title: reqStr(v.title, `${path}.title`),
+    description: reqStr(v.description, `${path}.description`),
+    domain: reqStr(v.domain, `${path}.domain`),
+    type: reqStr(v.type, `${path}.type`),
+    roles: strArray(v.roles, `${path}.roles`),
+    stage: strArray(v.stage, `${path}.stage`),
+    status: reqStr(v.status, `${path}.status`),
+    version,
+    updated: reqStr(v.updated, `${path}.updated`),
+    ...v.reviewed === undefined ? {} : { reviewed: reqStr(v.reviewed, `${path}.reviewed`) },
+    review_by: reqStr(v.review_by, `${path}.review_by`),
+    related: strArray(v.related, `${path}.related`),
+    superseded_by: v.superseded_by == null ? null : reqStr(v.superseded_by, `${path}.superseded_by`),
+    sources,
+    slug: reqStr(v.slug, `${path}.slug`),
+    content_hash: contentHash,
+    domain_path: strArray(v.domain_path, `${path}.domain_path`),
+    url: reqStr(v.url, `${path}.url`),
+    md_url: reqStr(v.md_url, `${path}.md_url`),
+    report_url: reqStr(v.report_url, `${path}.report_url`)
+  };
+}
+function parseCatalog(raw) {
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch (e) {
+    throw new NetworkError(`catalogue is not JSON: ${e.message}`);
+  }
+  if (!isObject(data))
+    throw new IntegrityError("catalogue is not a JSON object");
+  if (data.version !== 1)
+    throw new ConfigError(`unsupported catalogue version ${JSON.stringify(data.version)}`);
+  const taxonomy_version = reqStr(data.taxonomy_version, "taxonomy_version");
+  const generated = reqStr(data.generated, "generated");
+  if (!Array.isArray(data.practices))
+    throw new IntegrityError("catalogue: practices must be an array");
+  if (data.count !== data.practices.length) {
+    throw new IntegrityError(`catalogue: count ${data.count} does not match ${data.practices.length} practices`);
+  }
+  const practices = data.practices.map((p, i) => parseEntry(p, i));
+  const seen = new Set;
+  for (const p of practices) {
+    if (seen.has(p.id))
+      throw new IntegrityError(`catalogue: duplicate practice ${p.id}`);
+    seen.add(p.id);
+  }
+  return {
+    version: 1,
+    taxonomy_version,
+    generated,
+    ...data.base_url === undefined ? {} : { base_url: reqStr(data.base_url, "base_url") },
+    count: practices.length,
+    practices
+  };
+}
+function parseDomainNode(v, path) {
+  if (!isObject(v))
+    throw new ConfigError(`taxonomy: ${path} must be an object`);
+  const id = reqStr(v.id, `${path}.id`);
+  if (!DOMAIN.test(id))
+    throw new ConfigError(`taxonomy: ${path}.id ${JSON.stringify(id)} is not D.*`);
+  const label = reqStr(v.label, `${path}.label`);
+  const children = v.children === undefined ? [] : v.children;
+  if (!Array.isArray(children))
+    throw new ConfigError(`taxonomy: ${path}.children must be an array`);
+  return { id, label, children: children.map((c, i) => parseDomainNode(c, `${path}.children[${i}]`)) };
+}
+function parseTaxonomy(raw) {
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch (e) {
+    throw new ConfigError(`taxonomy is not JSON: ${e.message}`);
+  }
+  if (!isObject(data))
+    throw new ConfigError("taxonomy is not a JSON object");
+  const version = reqStr(data.version, "taxonomy.version");
+  if (!Array.isArray(data.domains))
+    throw new ConfigError("taxonomy.domains must be an array");
+  const domains = data.domains.map((d, i) => parseDomainNode(d, `domains[${i}]`));
+  const facets = {};
+  if (data.facets !== undefined) {
+    if (!isObject(data.facets))
+      throw new ConfigError("taxonomy.facets must be an object");
+    for (const [name, values] of Object.entries(data.facets)) {
+      if (!Array.isArray(values))
+        throw new ConfigError(`taxonomy.facets.${name} must be an array`);
+      facets[name] = values.map((x, i) => {
+        if (!isObject(x) || typeof x.id !== "string")
+          throw new ConfigError(`taxonomy.facets.${name}[${i}] must have an id`);
+        return { id: x.id };
+      });
+    }
+  }
+  return { version, domains, facets };
+}
+function flattenDomains(nodes) {
+  return nodes.flatMap((n) => [n, ...flattenDomains(n.children)]);
+}
+function buildVocabulary(catalog, taxonomy) {
+  const domains = new Set;
+  const roles = new Set(["any"]);
+  const stages = new Set;
+  if (taxonomy) {
+    for (const d of flattenDomains(taxonomy.domains))
+      domains.add(d.id);
+    for (const r of taxonomy.facets.role ?? [])
+      roles.add(r.id);
+    for (const s of taxonomy.facets.stage ?? [])
+      stages.add(s.id);
+  }
+  for (const p of catalog.practices) {
+    domains.add(p.domain);
+    for (const r of p.roles)
+      roles.add(r);
+    for (const s of p.stage)
+      stages.add(s);
+  }
+  if (!stages.size)
+    for (const s of STAGES)
+      stages.add(s);
+  return { domains: [...domains].sort(), roles: [...roles].sort(), stages: [...stages].sort() };
+}
+async function loadCatalog(catalogUrl, transport) {
+  const catalog = parseCatalog(await transport.get(catalogUrl, { maxBytes: 20 * 1024 * 1024 }));
+  const warnings = [];
+  let taxonomy = null;
+  try {
+    const taxonomyUrl = new URL("taxonomy.json", catalogUrl).href;
+    taxonomy = parseTaxonomy(await transport.get(taxonomyUrl));
+  } catch (e) {
+    warnings.push(`taxonomy.json unavailable (${e.message}); filters are validated from the catalogue only`);
+  }
+  const byId = new Map(catalog.practices.map((p) => [p.id, p]));
+  return { catalog, taxonomy, vocabulary: buildVocabulary(catalog, taxonomy), byId, catalogUrl, warnings };
+}
+function verifyPractice(raw, entry) {
+  const practice = practiceFromMarkdown(raw);
+  if (practice.id !== entry.id)
+    throw new IntegrityError(`served ${practice.id} for ${entry.id}`);
+  if (practice.version !== entry.version) {
+    throw new IntegrityError(`${entry.id}: served version ${practice.version}, expected ${entry.version}`);
+  }
+  const hash = contentHash(practice);
+  if (hash !== entry.content_hash) {
+    throw new IntegrityError(`${entry.id}@${entry.version}: content hash ${hash} does not match the catalogue's ${entry.content_hash}`);
+  }
+  const rules = parseRules(raw);
+  return { practice, rules, fileSha256: sha256Hex(raw), contentHash: hash };
+}
+
+// packages/cli/src/lib/manifest.ts
+var ID3 = /^BP-\d{4}$/;
+var DOMAIN2 = /^D(\.[A-Z]{2,4}){1,3}(\.\*)?$/;
+var CHECK = /^(reviewer|(ci|lint|hook|test):.+)$/;
+var STAGES2 = ["plan", "build", "verify", "operate"];
 var POLICIES = ["auto", "pr", "manual"];
 var MODES = ["enforce", "advise", "off"];
 var CHANNELS = ["adopted", "include-draft"];
-var isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+var isObject2 = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 function checkKeys(obj, allowed, path) {
   for (const key of Object.keys(obj)) {
     if (!allowed.includes(key))
@@ -7080,7 +7434,7 @@ function nonEmpty(v, path) {
     throw new ConfigError(`${path} must be a non-empty string`);
   return v;
 }
-function strArray(v, path) {
+function strArray2(v, path) {
   if (v === undefined)
     return [];
   if (!Array.isArray(v))
@@ -7117,7 +7471,7 @@ function parseBindings(v, path) {
     throw new ConfigError(`${path} must be an array`);
   return v.map((b, i) => {
     const p = `${path}[${i}]`;
-    if (!isObject(b))
+    if (!isObject2(b))
       throw new ConfigError(`${p} must be an inline table`);
     checkKeys(b, ["rule", "check"], p);
     const rule = positiveInt(b.rule, `${p}.rule`);
@@ -7129,7 +7483,7 @@ function parseBindings(v, path) {
 }
 function parsePracticeConfig(id, v) {
   const path = `practice."${id}"`;
-  if (!isObject(v))
+  if (!isObject2(v))
     throw new ConfigError(`${path} must be a table`);
   checkKeys(v, ["mode", "reason", "tighten", "enforce"], path);
   const mode = v.mode === undefined ? "enforce" : oneOf(v.mode, MODES, `${path}.mode`);
@@ -7143,26 +7497,26 @@ function parsePracticeConfig(id, v) {
 function parseSelect(v) {
   if (v === undefined)
     return { domains: [], roles: [], stage: [], include: [], exclude: [] };
-  if (!isObject(v))
+  if (!isObject2(v))
     throw new ConfigError("manifest.select must be a table");
   checkKeys(v, ["domains", "roles", "stage", "include", "exclude"], "select");
-  const domains = strArray(v.domains, "select.domains");
+  const domains = strArray2(v.domains, "select.domains");
   for (const d of domains)
-    if (!DOMAIN.test(d))
+    if (!DOMAIN2.test(d))
       throw new ConfigError(`select.domains: ${d} is not a D.* filter`);
-  const roles = strArray(v.roles, "select.roles");
+  const roles = strArray2(v.roles, "select.roles");
   for (const r of roles)
     if (!r.trim())
       throw new ConfigError("select.roles must contain non-empty strings");
-  const stage = strArray(v.stage, "select.stage");
+  const stage = strArray2(v.stage, "select.stage");
   for (const s of stage) {
-    if (!STAGES.includes(s))
+    if (!STAGES2.includes(s))
       throw new ConfigError(`select.stage: ${s} is not plan|build|verify|operate`);
   }
-  const include = strArray(v.include, "select.include");
-  const exclude = strArray(v.exclude, "select.exclude");
+  const include = strArray2(v.include, "select.include");
+  const exclude = strArray2(v.exclude, "select.exclude");
   for (const id of [...include, ...exclude]) {
-    if (!ID.test(id))
+    if (!ID3.test(id))
       throw new ConfigError(`select.include/exclude: ${id} is not BP-NNNN`);
   }
   return { domains, roles, stage, include, exclude };
@@ -7170,7 +7524,7 @@ function parseSelect(v) {
 function parseUpdate(v) {
   if (v === undefined)
     return { patch: "auto", minor: "pr", major: "manual" };
-  if (!isObject(v))
+  if (!isObject2(v))
     throw new ConfigError("manifest.update must be a table");
   checkKeys(v, ["patch", "minor", "major"], "update");
   return {
@@ -7182,13 +7536,13 @@ function parseUpdate(v) {
 function parseRoles(v) {
   if (v === undefined)
     return {};
-  if (!isObject(v))
+  if (!isObject2(v))
     throw new ConfigError("manifest.roles must be a table");
   const out = {};
   for (const [role, agents] of Object.entries(v)) {
     if (!role.trim())
       throw new ConfigError("roles: role name must be non-empty");
-    out[role] = strArray(agents, `roles.${role}`);
+    out[role] = strArray2(agents, `roles.${role}`);
     if (!out[role].length)
       throw new ConfigError(`roles.${role} must name at least one agent`);
   }
@@ -7197,11 +7551,11 @@ function parseRoles(v) {
 function parsePractices(v) {
   if (v === undefined)
     return {};
-  if (!isObject(v))
+  if (!isObject2(v))
     throw new ConfigError("manifest.practice must be a table");
   const out = {};
   for (const [id, cfg] of Object.entries(v)) {
-    if (!ID.test(id))
+    if (!ID3.test(id))
       throw new ConfigError(`practice: ${id} is not BP-NNNN`);
     out[id] = parsePracticeConfig(id, cfg);
   }
@@ -7225,10 +7579,10 @@ function plusMonths(iso, months) {
 }
 function parseWaiver(v, i) {
   const path = `waiver[${i}]`;
-  if (!isObject(v))
+  if (!isObject2(v))
     throw new ConfigError(`${path} must be a table`);
   checkKeys(v, ["practice", "rule", "reason", "expires", "approved_by"], path);
-  if (typeof v.practice !== "string" || !ID.test(v.practice)) {
+  if (typeof v.practice !== "string" || !ID3.test(v.practice)) {
     throw new ConfigError(`${path}.practice must be BP-NNNN`);
   }
   const rule = positiveInt(v.rule, `${path}.rule`);
@@ -7262,7 +7616,7 @@ function parseManifest(raw) {
   } catch (e) {
     throw new ConfigError(`invalid TOML: ${e.message}`);
   }
-  if (!isObject(data))
+  if (!isObject2(data))
     throw new ConfigError("manifest must be a TOML table");
   checkKeys(data, ["schema", "catalog", "channel", "select", "update", "roles", "practice", "waiver"], "manifest");
   if (data.schema !== 1)
@@ -7392,362 +7746,6 @@ function writeError(err, json = false) {
 `);
 }
 
-// packages/cli/src/lib/commands/commit.ts
-import { existsSync as existsSync3, readFileSync as readFileSync3, writeFileSync as writeFileSync3 } from "fs";
-import { join as join3 } from "path";
-
-var composer = require_composer();
-var Document = require_Document();
-var Schema = require_Schema();
-var errors = require_errors();
-var Alias = require_Alias();
-var identity = require_identity();
-var Pair = require_Pair();
-var Scalar = require_Scalar();
-var YAMLMap = require_YAMLMap();
-var YAMLSeq = require_YAMLSeq();
-var cst = require_cst();
-var lexer = require_lexer();
-var lineCounter = require_line_counter();
-var parser = require_parser();
-var publicApi = require_public_api();
-var visit = require_visit();
-var $Composer = composer.Composer;
-var $Document = Document.Document;
-var $Schema = Schema.Schema;
-var $YAMLError = errors.YAMLError;
-var $YAMLParseError = errors.YAMLParseError;
-var $YAMLWarning = errors.YAMLWarning;
-var $Alias = Alias.Alias;
-var $isAlias = identity.isAlias;
-var $isCollection = identity.isCollection;
-var $isDocument = identity.isDocument;
-var $isMap = identity.isMap;
-var $isNode = identity.isNode;
-var $isPair = identity.isPair;
-var $isScalar = identity.isScalar;
-var $isSeq = identity.isSeq;
-var $Pair = Pair.Pair;
-var $Scalar = Scalar.Scalar;
-var $YAMLMap = YAMLMap.YAMLMap;
-var $YAMLSeq = YAMLSeq.YAMLSeq;
-var $Lexer = lexer.Lexer;
-var $LineCounter = lineCounter.LineCounter;
-var $Parser = parser.Parser;
-var $parse = publicApi.parse;
-var $parseAllDocuments = publicApi.parseAllDocuments;
-var $parseDocument = publicApi.parseDocument;
-var $stringify = publicApi.stringify;
-var $visit = visit.visit;
-var $visitAsync = visit.visitAsync;
-
-// packages/cli/src/lib/frontmatter.ts
-var ID2 = /^BP-\d{4}$/;
-var SEMVER = /^\d+\.\d+\.\d+$/;
-function parseMarkdown(raw) {
-  const m = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(raw);
-  if (!m)
-    throw new IntegrityError("markdown has no YAML frontmatter");
-  let data;
-  try {
-    data = $parse(m[1]);
-  } catch (e) {
-    throw new IntegrityError(`invalid YAML frontmatter: ${e.message}`);
-  }
-  if (!data || typeof data !== "object" || Array.isArray(data)) {
-    throw new IntegrityError("frontmatter is not a YAML mapping");
-  }
-  return { data, body: raw.slice(m[0].length) };
-}
-var asArray = (v) => Array.isArray(v) ? v.map(String) : [];
-function practiceFromMarkdown(raw) {
-  const { data, body } = parseMarkdown(raw);
-  const id = String(data.id ?? "");
-  const version = String(data.version ?? "");
-  if (!ID2.test(id))
-    throw new IntegrityError(`frontmatter id ${JSON.stringify(data.id)} is not BP-NNNN`);
-  if (!SEMVER.test(version))
-    throw new IntegrityError(`${id}: frontmatter version ${JSON.stringify(data.version)} is not semver`);
-  const sources = Array.isArray(data.sources) ? data.sources.map((s) => {
-    const o = s ?? {};
-    return {
-      title: String(o.title ?? ""),
-      url: String(o.url ?? ""),
-      ...o.note === undefined ? {} : { note: String(o.note) }
-    };
-  }) : [];
-  return {
-    id,
-    version,
-    frontmatter: data,
-    title: String(data.title ?? ""),
-    description: String(data.description ?? ""),
-    domain: String(data.domain ?? ""),
-    type: String(data.type ?? ""),
-    roles: asArray(data.roles),
-    stage: asArray(data.stage),
-    status: String(data.status ?? ""),
-    related: asArray(data.related),
-    superseded_by: data.superseded_by == null ? null : String(data.superseded_by),
-    sources,
-    body
-  };
-}
-
-// packages/cli/src/lib/rules.ts
-var NUMBERED = /^(\d+)\.\s+\*\*(MUST NOT|MUST|SHOULD NOT|SHOULD|MAY)\*\*/;
-var BOLD = /\*\*(MUST NOT|MUST|SHOULD NOT|SHOULD|MAY)\*\*/;
-var base = (keyword) => keyword.startsWith("MUST") ? "MUST" : keyword.startsWith("SHOULD") ? "SHOULD" : "MAY";
-function parseRules(markdown) {
-  const start = /^##[ \t]+Rules[ \t]*$/m.exec(markdown);
-  if (!start)
-    throw new IntegrityError('practice has no "## Rules" section');
-  const rest = markdown.slice(start.index + start[0].length);
-  const next = /^##[ \t]+/m.exec(rest);
-  const section = next ? rest.slice(0, next.index) : rest;
-  const rules = [];
-  for (const line of section.split(`
-`)) {
-    const m = NUMBERED.exec(line);
-    if (m) {
-      rules.push({ n: Number(m[1]), keyword: base(m[2]) });
-      continue;
-    }
-    if (/^\s*\d+\.\s/.test(line))
-      throw new IntegrityError(`rule line has no bold MUST/SHOULD/MAY keyword: ${line.trim().slice(0, 80)}`);
-    if (/^\S/.test(line) && BOLD.test(line))
-      throw new IntegrityError(`rule keyword is not on a numbered item: ${line.trim().slice(0, 80)}`);
-  }
-  if (!rules.length)
-    throw new IntegrityError('"## Rules" has no numbered rules');
-  for (let i = 0;i < rules.length; i++) {
-    if (rules[i].n !== i + 1) {
-      throw new IntegrityError(`rules are not numbered sequentially from 1: found ${rules[i].n} at position ${i + 1}`);
-    }
-  }
-  return rules;
-}
-
-// packages/cli/src/lib/semver.ts
-function parseSemver(v) {
-  const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(v);
-  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
-}
-function semverLevel(from, to) {
-  const a = parseSemver(from);
-  const b = parseSemver(to);
-  if (!a || !b)
-    throw new Error(`invalid semver: ${!a ? from : to}`);
-  if (a[0] !== b[0])
-    return b[0] > a[0] ? "major" : "older";
-  if (a[1] !== b[1])
-    return b[1] > a[1] ? "minor" : "older";
-  if (a[2] !== b[2])
-    return b[2] > a[2] ? "patch" : "older";
-  return "none";
-}
-
-// packages/cli/src/lib/catalog.ts
-var ID3 = /^BP-\d{4}$/;
-var HASH = /^sha256:[0-9a-f]{64}$/;
-var DOMAIN2 = /^D(\.[A-Z]{2,4}){1,3}$/;
-var STAGES2 = ["plan", "build", "verify", "operate"];
-var isObject2 = (v) => !!v && typeof v === "object" && !Array.isArray(v);
-function reqStr(v, path) {
-  if (typeof v !== "string")
-    throw new IntegrityError(`catalogue: ${path} must be a string`);
-  return v;
-}
-function strArray2(v, path) {
-  if (v === undefined)
-    return [];
-  if (!Array.isArray(v) || v.some((x) => typeof x !== "string")) {
-    throw new IntegrityError(`catalogue: ${path} must be an array of strings`);
-  }
-  return v;
-}
-function parseSource(v, path) {
-  if (!isObject2(v))
-    throw new IntegrityError(`catalogue: ${path} must be an object`);
-  const title = reqStr(v.title, `${path}.title`);
-  const url = reqStr(v.url, `${path}.url`);
-  const note = v.note === undefined ? undefined : reqStr(v.note, `${path}.note`);
-  return { title, url, ...note === undefined ? {} : { note } };
-}
-function parseEntry(v, i) {
-  const path = `practices[${i}]`;
-  if (!isObject2(v))
-    throw new IntegrityError(`catalogue: ${path} must be an object`);
-  const id = reqStr(v.id, `${path}.id`);
-  if (!ID3.test(id))
-    throw new IntegrityError(`catalogue: ${path}.id ${JSON.stringify(id)} is not BP-NNNN`);
-  const version = reqStr(v.version, `${path}.version`);
-  if (!parseSemver(version))
-    throw new IntegrityError(`catalogue: ${id}.version ${JSON.stringify(version)} is not semver`);
-  const contentHash = reqStr(v.content_hash, `${path}.content_hash`);
-  if (!HASH.test(contentHash))
-    throw new IntegrityError(`catalogue: ${id}.content_hash is not sha256:<64 hex>`);
-  if (!Array.isArray(v.sources))
-    throw new IntegrityError(`catalogue: ${id}.sources must be an array`);
-  const sources = v.sources.map((s, j) => parseSource(s, `${id}.sources[${j}]`));
-  return {
-    id,
-    title: reqStr(v.title, `${path}.title`),
-    description: reqStr(v.description, `${path}.description`),
-    domain: reqStr(v.domain, `${path}.domain`),
-    type: reqStr(v.type, `${path}.type`),
-    roles: strArray2(v.roles, `${path}.roles`),
-    stage: strArray2(v.stage, `${path}.stage`),
-    status: reqStr(v.status, `${path}.status`),
-    version,
-    updated: reqStr(v.updated, `${path}.updated`),
-    ...v.reviewed === undefined ? {} : { reviewed: reqStr(v.reviewed, `${path}.reviewed`) },
-    review_by: reqStr(v.review_by, `${path}.review_by`),
-    related: strArray2(v.related, `${path}.related`),
-    superseded_by: v.superseded_by == null ? null : reqStr(v.superseded_by, `${path}.superseded_by`),
-    sources,
-    slug: reqStr(v.slug, `${path}.slug`),
-    content_hash: contentHash,
-    domain_path: strArray2(v.domain_path, `${path}.domain_path`),
-    url: reqStr(v.url, `${path}.url`),
-    md_url: reqStr(v.md_url, `${path}.md_url`),
-    report_url: reqStr(v.report_url, `${path}.report_url`)
-  };
-}
-function parseCatalog(raw) {
-  let data;
-  try {
-    data = JSON.parse(raw);
-  } catch (e) {
-    throw new NetworkError(`catalogue is not JSON: ${e.message}`);
-  }
-  if (!isObject2(data))
-    throw new IntegrityError("catalogue is not a JSON object");
-  if (data.version !== 1)
-    throw new ConfigError(`unsupported catalogue version ${JSON.stringify(data.version)}`);
-  const taxonomy_version = reqStr(data.taxonomy_version, "taxonomy_version");
-  const generated = reqStr(data.generated, "generated");
-  if (!Array.isArray(data.practices))
-    throw new IntegrityError("catalogue: practices must be an array");
-  if (data.count !== data.practices.length) {
-    throw new IntegrityError(`catalogue: count ${data.count} does not match ${data.practices.length} practices`);
-  }
-  const practices = data.practices.map((p, i) => parseEntry(p, i));
-  const seen = new Set;
-  for (const p of practices) {
-    if (seen.has(p.id))
-      throw new IntegrityError(`catalogue: duplicate practice ${p.id}`);
-    seen.add(p.id);
-  }
-  return {
-    version: 1,
-    taxonomy_version,
-    generated,
-    ...data.base_url === undefined ? {} : { base_url: reqStr(data.base_url, "base_url") },
-    count: practices.length,
-    practices
-  };
-}
-function parseDomainNode(v, path) {
-  if (!isObject2(v))
-    throw new ConfigError(`taxonomy: ${path} must be an object`);
-  const id = reqStr(v.id, `${path}.id`);
-  if (!DOMAIN2.test(id))
-    throw new ConfigError(`taxonomy: ${path}.id ${JSON.stringify(id)} is not D.*`);
-  const label = reqStr(v.label, `${path}.label`);
-  const children = v.children === undefined ? [] : v.children;
-  if (!Array.isArray(children))
-    throw new ConfigError(`taxonomy: ${path}.children must be an array`);
-  return { id, label, children: children.map((c, i) => parseDomainNode(c, `${path}.children[${i}]`)) };
-}
-function parseTaxonomy(raw) {
-  let data;
-  try {
-    data = JSON.parse(raw);
-  } catch (e) {
-    throw new ConfigError(`taxonomy is not JSON: ${e.message}`);
-  }
-  if (!isObject2(data))
-    throw new ConfigError("taxonomy is not a JSON object");
-  const version = reqStr(data.version, "taxonomy.version");
-  if (!Array.isArray(data.domains))
-    throw new ConfigError("taxonomy.domains must be an array");
-  const domains = data.domains.map((d, i) => parseDomainNode(d, `domains[${i}]`));
-  const facets = {};
-  if (data.facets !== undefined) {
-    if (!isObject2(data.facets))
-      throw new ConfigError("taxonomy.facets must be an object");
-    for (const [name, values] of Object.entries(data.facets)) {
-      if (!Array.isArray(values))
-        throw new ConfigError(`taxonomy.facets.${name} must be an array`);
-      facets[name] = values.map((x, i) => {
-        if (!isObject2(x) || typeof x.id !== "string")
-          throw new ConfigError(`taxonomy.facets.${name}[${i}] must have an id`);
-        return { id: x.id };
-      });
-    }
-  }
-  return { version, domains, facets };
-}
-function flattenDomains(nodes) {
-  return nodes.flatMap((n) => [n, ...flattenDomains(n.children)]);
-}
-function buildVocabulary(catalog, taxonomy) {
-  const domains = new Set;
-  const roles = new Set(["any"]);
-  const stages = new Set;
-  if (taxonomy) {
-    for (const d of flattenDomains(taxonomy.domains))
-      domains.add(d.id);
-    for (const r of taxonomy.facets.role ?? [])
-      roles.add(r.id);
-    for (const s of taxonomy.facets.stage ?? [])
-      stages.add(s.id);
-  }
-  for (const p of catalog.practices) {
-    domains.add(p.domain);
-    for (const r of p.roles)
-      roles.add(r);
-    for (const s of p.stage)
-      stages.add(s);
-  }
-  if (!stages.size)
-    for (const s of STAGES2)
-      stages.add(s);
-  return { domains: [...domains].sort(), roles: [...roles].sort(), stages: [...stages].sort() };
-}
-async function loadCatalog(catalogUrl, transport) {
-  const catalog = parseCatalog(await transport.get(catalogUrl, { maxBytes: 20 * 1024 * 1024 }));
-  const warnings = [];
-  let taxonomy = null;
-  try {
-    const taxonomyUrl = new URL("taxonomy.json", catalogUrl).href;
-    taxonomy = parseTaxonomy(await transport.get(taxonomyUrl));
-  } catch (e) {
-    warnings.push(`taxonomy.json unavailable (${e.message}); filters are validated from the catalogue only`);
-  }
-  const byId = new Map(catalog.practices.map((p) => [p.id, p]));
-  return { catalog, taxonomy, vocabulary: buildVocabulary(catalog, taxonomy), byId, catalogUrl, warnings };
-}
-function verifyPractice(raw, entry) {
-  const practice = practiceFromMarkdown(raw);
-  if (practice.id !== entry.id)
-    throw new IntegrityError(`served ${practice.id} for ${entry.id}`);
-  if (practice.version !== entry.version) {
-    throw new IntegrityError(`${entry.id}: served version ${practice.version}, expected ${entry.version}`);
-  }
-  const hash = contentHash(practice);
-  if (hash !== entry.content_hash) {
-    throw new IntegrityError(`${entry.id}@${entry.version}: content hash ${hash} does not match the catalogue's ${entry.content_hash}`);
-  }
-  const rules = parseRules(raw);
-  return { practice, rules, fileSha256: sha256Hex(raw), contentHash: hash };
-}
-
-// packages/cli/src/lib/lock.ts
-import { existsSync as existsSync2, readFileSync as readFileSync2, writeFileSync as writeFileSync2 } from "fs";
-import { join as join2 } from "path";
-
 // packages/cli/src/lib/transport.ts
 var PROTOCOLS = new Set(["http:", "https:", "file:"]);
 function redact(url) {
@@ -7849,19 +7847,58 @@ function createTransport(baseUrl, opts = {}) {
         }
         if (!res.ok)
           throw new NetworkError(`cannot reach ${current.href}: HTTP ${res.status}`);
-        return await readCapped(res, cap, current.href);
+        try {
+          return await readCapped(res, cap, current.href);
+        } catch (e) {
+          if (e instanceof NetworkError)
+            throw e;
+          throw new NetworkError(`cannot read ${current.href}: ${e.message}`);
+        }
       }
       throw new NetworkError(`cannot reach ${url}: too many redirects`);
     }
   };
 }
 
+// packages/cli/src/lib/commands/commit.ts
+import { existsSync as existsSync3, readFileSync as readFileSync3 } from "fs";
+import { join as join4 } from "path";
+
+// packages/cli/src/lib/fs.ts
+import { renameSync, rmSync, writeFileSync } from "fs";
+import { basename, dirname, join } from "path";
+function writeAtomic(path, text) {
+  const tmp = join(dirname(path), `.${basename(path)}.${process.pid}.${Math.random().toString(16).slice(2)}.tmp`);
+  try {
+    writeFileSync(tmp, text);
+    renameSync(tmp, path);
+  } catch (e) {
+    rmSync(tmp, { force: true });
+    throw new IoError(`cannot write ${path}: ${e.message}`);
+  }
+}
+
+// packages/cli/src/lib/lock.ts
+import { existsSync as existsSync2, readFileSync as readFileSync2 } from "fs";
+import { join as join3 } from "path";
+
 // packages/cli/src/lib/vendored.ts
-import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "fs";
-import { join } from "path";
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync as renameSync2, rmSync as rmSync2, writeFileSync as writeFileSync2 } from "fs";
+import { join as join2 } from "path";
 var ID4 = /^BP-\d{4}$/;
 var VERSION = /^\d+\.\d+\.\d+$/;
 var VENDORED = /^BP-\d{4}@\d+\.\d+\.\d+\.md$/;
+var TEMP = /^\.BP-\d{4}@\d+\.\d+\.\d+\..*\.tmp$/;
+function vendoredDir(root) {
+  const dir = join2(root, ".agentpractices");
+  if (existsSync(dir)) {
+    const stat = lstatSync(dir);
+    if (stat.isSymbolicLink() || !stat.isDirectory()) {
+      throw new IntegrityError("refusing .agentpractices: it is not a real directory");
+    }
+  }
+  return dir;
+}
 function vendoredPath(id, version) {
   if (!ID4.test(id))
     throw new IntegrityError(`refusing practice id ${JSON.stringify(id)}`);
@@ -7870,7 +7907,7 @@ function vendoredPath(id, version) {
   return `.agentpractices/${id}@${version}.md`;
 }
 function listVendored(root) {
-  const dir = join(root, ".agentpractices");
+  const dir = vendoredDir(root);
   if (!existsSync(dir))
     return [];
   return readdirSync(dir).filter((name) => VENDORED.test(name)).sort();
@@ -7898,10 +7935,11 @@ async function readVendored(root, lock, id) {
   const p = lock.practices[id];
   if (!p)
     throw new IntegrityError(`lock has no practice ${id}`);
+  vendoredDir(root);
   const expected = vendoredPath(id, p.version);
   if (p.vendored !== expected)
     throw new IntegrityError(`${id}: lock says vendored ${p.vendored}, expected ${expected}`);
-  const path = join(root, expected);
+  const path = join2(root, expected);
   let stat;
   try {
     stat = lstatSync(path);
@@ -7916,22 +7954,36 @@ async function readVendored(root, lock, id) {
 }
 async function writeVendored(root, id, version, raw) {
   const rel = vendoredPath(id, version);
-  const dir = join(root, ".agentpractices");
-  mkdirSync(dir, { recursive: true });
-  const path = join(root, rel);
+  const dir = join2(root, ".agentpractices");
+  try {
+    mkdirSync(dir, { recursive: true });
+  } catch (e) {
+    throw new IoError(`cannot create .agentpractices: ${e.message}`);
+  }
+  vendoredDir(root);
+  const path = join2(root, rel);
   if (existsSync(path) && lstatSync(path).isSymbolicLink())
     throw new IntegrityError(`${id}: refusing to write through ${rel}`);
-  const tmp = join(dir, `.${id}@${version}.${process.pid}.${Math.random().toString(16).slice(2)}.tmp`);
-  writeFileSync(tmp, raw);
-  renameSync(tmp, path);
+  const tmp = join2(dir, `.${id}@${version}.${process.pid}.${Math.random().toString(16).slice(2)}.tmp`);
+  try {
+    writeFileSync2(tmp, raw);
+    renameSync2(tmp, path);
+  } catch (e) {
+    rmSync2(tmp, { force: true });
+    throw new IoError(`cannot write ${rel}: ${e.message}`);
+  }
 }
 async function pruneVendored(root, lock) {
+  const dir = vendoredDir(root);
+  if (!existsSync(dir))
+    return [];
   const keep = new Set(Object.values(lock.practices).map((p) => p.vendored.split("/").pop()));
   const deleted = [];
-  for (const name of listVendored(root)) {
-    if (keep.has(name))
+  for (const name of readdirSync(dir)) {
+    const stale = TEMP.test(name) || VENDORED.test(name) && !keep.has(name);
+    if (!stale)
       continue;
-    rmSync(join(root, ".agentpractices", name), { force: true });
+    rmSync2(join2(dir, name), { force: true });
     deleted.push(`.agentpractices/${name}`);
   }
   return deleted;
@@ -8069,7 +8121,7 @@ function validateLock(v) {
   return { lockfileVersion: 1, manifest_sha256, catalog, practices, waivers };
 }
 async function readLock(root) {
-  const path = join2(root, "agentpractices.lock.json");
+  const path = join3(root, "agentpractices.lock.json");
   if (!existsSync2(path))
     return null;
   let data;
@@ -8319,7 +8371,7 @@ async function applyLock(plan, root, hooks = {}) {
   for (const [id, f] of toWrite)
     await write(root, id, plan.lock.practices[id].version, f.raw);
   if (plan.changed)
-    writeFileSync2(join2(root, "agentpractices.lock.json"), serializeLock(plan.lock));
+    writeAtomic(join3(root, "agentpractices.lock.json"), serializeLock(plan.lock));
   try {
     deleted.push(...await prune(root, plan.lock));
   } catch (e) {
@@ -8531,16 +8583,16 @@ async function commitManifestChange(opts) {
   });
   if (opts.dryRun)
     return { plan, result: null };
-  const manifestPath = join3(opts.root, "agentpractices.toml");
+  const manifestPath = join4(opts.root, "agentpractices.toml");
   const original = existsSync3(manifestPath) ? readFileSync3(manifestPath, "utf8") : "";
   const rawToWrite = plan.manifestChanged ? plan.manifestRaw : opts.manifestRaw;
-  writeFileSync3(manifestPath, rawToWrite);
+  writeAtomic(manifestPath, rawToWrite);
   try {
     const result = await applyLock(plan, opts.root);
     return { plan, result };
   } catch (e) {
     if (original)
-      writeFileSync3(manifestPath, original);
+      writeAtomic(manifestPath, original);
     throw e;
   }
 }
@@ -8579,7 +8631,7 @@ async function runAdd(parsed) {
   for (const id of ids)
     if (!ID6.test(id))
       throw new UsageError(`${id} is not BP-NNNN`);
-  const manifestPath = join4(globals.root, "agentpractices.toml");
+  const manifestPath = join5(globals.root, "agentpractices.toml");
   if (!existsSync4(manifestPath))
     throw new ConfigError("no agentpractices.toml; run `agentpractices init` first");
   const originalRaw = readFileSync4(manifestPath, "utf8");
@@ -8589,6 +8641,24 @@ async function runAdd(parsed) {
       throw new ConfigError(`${id} is excluded; remove it from exclude first`);
     if (current.practice[id]?.mode === "off")
       throw new ConfigError(`${id} has mode = "off"; use remove or edit the manifest`);
+  }
+  if (mode || bindings.length) {
+    const transport = createTransport(current.catalog, {
+      timeoutMs: globals.timeoutMs,
+      quiet: globals.quiet || globals.json
+    });
+    const catalog = await loadCatalog(current.catalog, transport);
+    for (const id of ids) {
+      let entry = catalog.byId.get(id);
+      const seen = new Set;
+      while (entry?.status === "deprecated" && entry.superseded_by && !seen.has(entry.id)) {
+        seen.add(entry.id);
+        entry = catalog.byId.get(entry.superseded_by);
+      }
+      if (entry && entry.id !== id) {
+        throw new ConfigError(`${id} is deprecated; configure its successor ${entry.id} instead`);
+      }
+    }
   }
   const next = JSON.parse(JSON.stringify(current));
   for (const d of domains)
@@ -8603,6 +8673,8 @@ async function runAdd(parsed) {
   for (const id of ids) {
     if (!next.select.include.includes(id))
       next.select.include.push(id);
+    if (!mode && !bindings.length && !next.practice[id])
+      continue;
     const cfg = next.practice[id] ?? { mode: "enforce", tighten: [], enforce: [] };
     if (mode)
       cfg.mode = mode;
@@ -8649,14 +8721,14 @@ async function runAdd(parsed) {
 
 // packages/cli/src/lib/commands/check.ts
 import { existsSync as existsSync5, readFileSync as readFileSync5 } from "fs";
-import { join as join5 } from "path";
+import { join as join6 } from "path";
 async function check(opts) {
   const problems = [];
   const add = (severity, code, message) => problems.push({ code, severity, message });
   const root = opts.root;
   const today = opts.today ?? new Date().toISOString().slice(0, 10);
-  const manifestPath = join5(root, "agentpractices.toml");
-  const lockPath = join5(root, "agentpractices.lock.json");
+  const manifestPath = join6(root, "agentpractices.toml");
+  const lockPath = join6(root, "agentpractices.lock.json");
   let manifest = null;
   let manifestRaw = "";
   if (!existsSync5(manifestPath)) {
@@ -8896,9 +8968,9 @@ async function runCheck(parsed) {
 }
 
 // packages/cli/src/lib/commands/init.ts
-import { existsSync as existsSync6, readFileSync as readFileSync6, readdirSync as readdirSync2, rmSync as rmSync2, writeFileSync as writeFileSync4 } from "fs";
-import { join as join6 } from "path";
-var has = (root, ...names) => names.some((name) => existsSync6(join6(root, name)));
+import { existsSync as existsSync6, readFileSync as readFileSync6, readdirSync as readdirSync2, rmSync as rmSync3 } from "fs";
+import { join as join7 } from "path";
+var has = (root, ...names) => names.some((name) => existsSync6(join7(root, name)));
 function inspectRepo(root) {
   const domains = new Set(["D.AGT.*"]);
   const stage = ["plan", "build", "verify"];
@@ -8915,7 +8987,7 @@ function inspectRepo(root) {
     domains.add("D.SEC.*");
   } else {
     try {
-      if (readdirSync2(join6(root, ".github/workflows")).some((name) => /security/i.test(name)))
+      if (readdirSync2(join7(root, ".github/workflows")).some((name) => /security/i.test(name)))
         domains.add("D.SEC.*");
     } catch {}
   }
@@ -8940,7 +9012,7 @@ var GITATTR = [
   ".agentpractices/** text eol=lf"
 ];
 function ensureGitattributes(root) {
-  const path = join6(root, ".gitattributes");
+  const path = join7(root, ".gitattributes");
   const existing = existsSync6(path) ? readFileSync6(path, "utf8") : "";
   const lines = existing.split(`
 `);
@@ -8952,7 +9024,7 @@ function ensureGitattributes(root) {
 ` : "";
   const gap = existing ? `
 ` : "";
-  writeFileSync4(path, existing + lead + gap + missing.join(`
+  writeAtomic(path, existing + lead + gap + missing.join(`
 `) + `
 `);
   return true;
@@ -8975,8 +9047,8 @@ async function runInit(parsed) {
     throw new UsageError("init --pr is phase 2; open the pull request yourself");
   }
   const root = globals.root;
-  const manifestPath = join6(root, "agentpractices.toml");
-  const lockPath = join6(root, "agentpractices.lock.json");
+  const manifestPath = join7(root, "agentpractices.toml");
+  const lockPath = join7(root, "agentpractices.lock.json");
   if (existsSync6(manifestPath) || existsSync6(lockPath)) {
     throw new ConfigError("this repository is already initialized (agentpractices.toml or agentpractices.lock.json exists)");
   }
@@ -9039,18 +9111,18 @@ async function runInit(parsed) {
     warnings();
     return 0;
   }
-  const hadVendored = existsSync6(join6(root, ".agentpractices"));
-  writeFileSync4(manifestPath, manifestRaw);
+  const hadVendored = existsSync6(join7(root, ".agentpractices"));
+  writeAtomic(manifestPath, manifestRaw);
   try {
     await applyLock(plan, root);
   } catch (e) {
-    rmSync2(manifestPath, { force: true });
-    rmSync2(lockPath, { force: true });
+    rmSync3(manifestPath, { force: true });
+    rmSync3(lockPath, { force: true });
     if (!hadVendored) {
-      rmSync2(join6(root, ".agentpractices"), { recursive: true, force: true });
+      rmSync3(join7(root, ".agentpractices"), { recursive: true, force: true });
     } else {
       for (const id of plan.fetched.keys())
-        rmSync2(join6(root, plan.lock.practices[id].vendored), { force: true });
+        rmSync3(join7(root, plan.lock.practices[id].vendored), { force: true });
     }
     throw e;
   }
@@ -9077,8 +9149,8 @@ async function runInit(parsed) {
 }
 
 // packages/cli/src/lib/commands/lock.ts
-import { existsSync as existsSync7, readFileSync as readFileSync7, writeFileSync as writeFileSync5 } from "fs";
-import { join as join7 } from "path";
+import { existsSync as existsSync7, readFileSync as readFileSync7 } from "fs";
+import { join as join8 } from "path";
 var ID7 = /^BP-\d{4}$/;
 function report(parsed, plan, dryRun, locked, warnings) {
   const { globals } = parsed;
@@ -9130,14 +9202,24 @@ async function runLock(parsed) {
   }
   const upgrade = upgradeFlag || upgradePractice !== undefined;
   const allowMajor = allow === "major";
-  const manifestPath = join7(globals.root, "agentpractices.toml");
+  const manifestPath = join8(globals.root, "agentpractices.toml");
   if (!existsSync7(manifestPath))
     throw new ConfigError("no agentpractices.toml; run `agentpractices init` first");
   const manifestRaw = readFileSync7(manifestPath, "utf8");
   const manifest = parseManifest(manifestRaw);
   const today = new Date().toISOString().slice(0, 10);
   validateManifest(manifest, { today });
-  const existing = await readLock(globals.root);
+  const preWarnings = [];
+  let existing = null;
+  try {
+    existing = await readLock(globals.root);
+  } catch (e) {
+    if (e instanceof ConfigError) {
+      preWarnings.push(`existing lock is unreadable; rebuilding it from the manifest: ${e.message}`);
+    } else {
+      throw e;
+    }
+  }
   const transport = createTransport(manifest.catalog, {
     timeoutMs: globals.timeoutMs,
     quiet: globals.quiet || globals.json
@@ -9159,24 +9241,24 @@ async function runLock(parsed) {
   });
   if (locked) {
     if (!existing)
-      throw new StaleError("no agentpractices.lock.json; run `agentpractices lock`");
+      throw new StaleError("no readable agentpractices.lock.json; run `agentpractices lock`");
     if (!locksEqual(plan.lock, existing, { ignoreCatalogMetadata: true })) {
       throw new StaleError("agentpractices.lock.json is out of date; run `agentpractices lock`");
     }
-    report(parsed, plan, false, true, plan.warnings);
+    report(parsed, plan, false, true, [...preWarnings, ...plan.warnings]);
     return 0;
   }
-  let warnings = plan.warnings;
+  let warnings = [...preWarnings, ...plan.warnings];
   if (!globals.dryRun) {
     const original = manifestRaw;
     if (plan.manifestChanged)
-      writeFileSync5(manifestPath, plan.manifestRaw);
+      writeAtomic(manifestPath, plan.manifestRaw);
     try {
       const result = await applyLock(plan, globals.root);
-      warnings = result.warnings;
+      warnings = [...preWarnings, ...result.warnings];
     } catch (e) {
       if (plan.manifestChanged)
-        writeFileSync5(manifestPath, original);
+        writeAtomic(manifestPath, original);
       throw e;
     }
   }
@@ -9186,7 +9268,7 @@ async function runLock(parsed) {
 
 // packages/cli/src/lib/commands/remove.ts
 import { existsSync as existsSync8, readFileSync as readFileSync8 } from "fs";
-import { join as join8 } from "path";
+import { join as join9 } from "path";
 var ID8 = /^BP-\d{4}$/;
 var matchesFilters = (entry, m) => {
   const domainOk = m.select.domains.length === 0 || m.select.domains.some((f) => domainMatches(entry.domain, f));
@@ -9203,7 +9285,7 @@ async function runRemove(parsed) {
     if (!ID8.test(id))
       throw new UsageError(`${id} is not BP-NNNN`);
   const reason = flags.get("reason")?.[0];
-  const manifestPath = join8(globals.root, "agentpractices.toml");
+  const manifestPath = join9(globals.root, "agentpractices.toml");
   if (!existsSync8(manifestPath))
     throw new ConfigError("no agentpractices.toml; run `agentpractices init` first");
   const originalRaw = readFileSync8(manifestPath, "utf8");
@@ -9213,9 +9295,11 @@ async function runRemove(parsed) {
     quiet: globals.quiet || globals.json
   });
   const catalog = await loadCatalog(current.catalog, transport);
+  const existing = await readLock(globals.root);
   const next = JSON.parse(JSON.stringify(current));
   const removed = [];
   const excluded = [];
+  const waiversRemoved = [];
   for (const id of ids) {
     const entry = catalog.byId.get(id);
     if (!entry)
@@ -9225,19 +9309,31 @@ async function runRemove(parsed) {
     }
     const inInclude = next.select.include.includes(id);
     const stillMatches = matchesFilters(entry, next);
-    if (!inInclude && !stillMatches)
+    const inLock = !!existing?.practices[id];
+    if (!inInclude && !stillMatches && !inLock)
       throw new ConfigError(`${id} is not selected`);
     if (inInclude) {
       next.select.include = next.select.include.filter((x) => x !== id);
       removed.push(id);
     }
-    if (stillMatches) {
+    if (stillMatches || !inInclude && inLock) {
       if (!reason?.trim())
         throw new UsageError(`${id} is still selected by a filter; pass --reason <text>`);
       if (!next.select.exclude.includes(id))
         next.select.exclude.push(id);
       next.practice[id] = { mode: "off", reason, tighten: [], enforce: [] };
       excluded.push(id);
+    } else {
+      const cfg = next.practice[id];
+      if (cfg && cfg.mode === "enforce" && cfg.tighten.length === 0 && cfg.enforce.length === 0 && !cfg.reason) {
+        delete next.practice[id];
+      }
+    }
+    const dropped = next.waiver.filter((w) => w.practice === id);
+    if (dropped.length) {
+      next.waiver = next.waiver.filter((w) => w.practice !== id);
+      for (const w of dropped)
+        waiversRemoved.push(`${w.practice} r${w.rule}`);
     }
   }
   const manifestRaw = writeManifest(next);
@@ -9255,11 +9351,12 @@ async function runRemove(parsed) {
       command: "remove",
       removed,
       excluded,
+      waiversRemoved,
       lock: { added: plan.added, removed: plan.removed, upgraded: plan.upgraded, kept: plan.kept },
       dryRun: globals.dryRun
     });
   } else if (!globals.quiet) {
-    writeLine(`removed ${removed.join(", ") || "none"}${excluded.length ? `; excluded ${excluded.join(", ")}` : ""} (${Object.keys(plan.lock.practices).length} practices)`);
+    writeLine(`removed ${removed.join(", ") || "none"}${excluded.length ? `; excluded ${excluded.join(", ")}` : ""}${waiversRemoved.length ? `; removed ${waiversRemoved.length} waiver(s)` : ""} (${Object.keys(plan.lock.practices).length} practices)`);
   }
   for (const w of result ? result.warnings : plan.warnings)
     process.stderr.write(`agentpractices: warning: ${w}
@@ -9268,8 +9365,8 @@ async function runRemove(parsed) {
 }
 
 // packages/cli/src/lib/commands/sync.ts
-import { existsSync as existsSync9, readFileSync as readFileSync9, rmSync as rmSync3 } from "fs";
-import { join as join9 } from "path";
+import { existsSync as existsSync9, readFileSync as readFileSync9, rmSync as rmSync4 } from "fs";
+import { join as join10 } from "path";
 async function planSync(opts) {
   const fetched = [];
   const kept = [];
@@ -9290,7 +9387,7 @@ async function planSync(opts) {
     }
     if (!opts.transport)
       throw new IntegrityError(`${id}: no transport for a repair`);
-    const missing = !existsSync9(join9(opts.root, p.vendored));
+    const missing = !existsSync9(join10(opts.root, p.vendored));
     const raw = await opts.transport.get(p.md_url);
     verifyVendoredSemantics(id, p, raw);
     if (sha256Hex(raw) !== p.file_sha256) {
@@ -9310,7 +9407,7 @@ async function applySync(plan, root) {
   for (const f of plan.fetched)
     await writeVendored(root, f.id, f.version, f.raw);
   for (const p of plan.deleted)
-    rmSync3(join9(root, p), { force: true });
+    rmSync4(join10(root, p), { force: true });
   return {
     fetched: plan.fetched.map((f) => f.id),
     deleted: plan.deleted,
@@ -9326,7 +9423,7 @@ async function runSync(parsed) {
   if (!lock)
     throw new ConfigError("no agentpractices.lock.json; run `agentpractices lock` first");
   const warnings = [];
-  const manifestPath = join9(globals.root, "agentpractices.toml");
+  const manifestPath = join10(globals.root, "agentpractices.toml");
   let manifest = null;
   if (existsSync9(manifestPath)) {
     const raw = readFileSync9(manifestPath, "utf8");
@@ -9488,14 +9585,18 @@ function cliArgs() {
   return raw;
 }
 if (import.meta.main) {
+  const args = cliArgs();
   try {
-    process.exit(await main(cliArgs()));
+    process.exit(await main(args));
   } catch (err) {
+    const json = args.includes("--json");
     if (err instanceof CliError) {
-      writeError(err, false);
+      writeError(err, json);
       process.exit(err.exitCode);
     }
-    process.stderr.write(`agentpractices: internal error: ${err.message}
+    const message = err.message;
+    process.stderr.write(json ? JSON.stringify({ error: { kind: "internal", message, exitCode: 1 } }) + `
+` : `agentpractices: internal error: ${message}
 `);
     process.exit(1);
   }

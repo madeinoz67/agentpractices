@@ -2,9 +2,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ParsedArgv } from '../args';
+import { loadCatalog } from '../catalog';
 import { ConfigError, UsageError } from '../errors';
 import { parseManifest, writeManifest, type Binding, type Manifest, type Stage } from '../manifest';
 import { writeJson, writeLine } from '../output';
+import { createTransport } from '../transport';
 import { commitManifestChange } from './commit';
 
 const ID = /^BP-\d{4}$/;
@@ -48,6 +50,25 @@ export async function runAdd(parsed: ParsedArgv): Promise<number> {
     if (current.practice[id]?.mode === 'off') throw new ConfigError(`${id} has mode = "off"; use remove or edit the manifest`);
   }
 
+  if (mode || bindings.length) {
+    const transport = createTransport(current.catalog, {
+      timeoutMs: globals.timeoutMs,
+      quiet: globals.quiet || globals.json,
+    });
+    const catalog = await loadCatalog(current.catalog, transport);
+    for (const id of ids) {
+      let entry = catalog.byId.get(id);
+      const seen = new Set<string>();
+      while (entry?.status === 'deprecated' && entry.superseded_by && !seen.has(entry.id)) {
+        seen.add(entry.id);
+        entry = catalog.byId.get(entry.superseded_by);
+      }
+      if (entry && entry.id !== id) {
+        throw new ConfigError(`${id} is deprecated; configure its successor ${entry.id} instead`);
+      }
+    }
+  }
+
   const next: Manifest = JSON.parse(JSON.stringify(current)) as Manifest;
   for (const d of domains) if (!next.select.domains.includes(d)) next.select.domains.push(d);
   for (const r of roles) if (!next.select.roles.includes(r)) next.select.roles.push(r);
@@ -55,6 +76,7 @@ export async function runAdd(parsed: ParsedArgv): Promise<number> {
 
   for (const id of ids) {
     if (!next.select.include.includes(id)) next.select.include.push(id);
+    if (!mode && !bindings.length && !next.practice[id]) continue;
     const cfg = next.practice[id] ?? { mode: 'enforce' as const, tighten: [], enforce: [] };
     if (mode) cfg.mode = mode as 'enforce' | 'advise';
     for (const b of bindings) {

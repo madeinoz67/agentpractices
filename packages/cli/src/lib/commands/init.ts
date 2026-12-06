@@ -1,9 +1,10 @@
 // author: Stephen Eaton
-import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ParsedArgv } from '../args';
 import { loadCatalog } from '../catalog';
 import { ConfigError, UsageError } from '../errors';
+import { writeAtomic } from '../fs';
 import { applyLock, planLock } from '../lock';
 import { writeManifest, type Manifest, type Stage } from '../manifest';
 import { writeJson, writeLine } from '../output';
@@ -87,7 +88,7 @@ function ensureGitattributes(root: string): boolean {
   if (!missing.length) return false;
   const lead = existing && !existing.endsWith('\n') ? '\n' : '';
   const gap = existing ? '\n' : '';
-  writeFileSync(path, existing + lead + gap + missing.join('\n') + '\n');
+  writeAtomic(path, existing + lead + gap + missing.join('\n') + '\n');
   return true;
 }
 
@@ -179,7 +180,7 @@ export async function runInit(parsed: ParsedArgv): Promise<number> {
   }
 
   const hadVendored = existsSync(join(root, '.agentpractices'));
-  writeFileSync(manifestPath, manifestRaw);
+  writeAtomic(manifestPath, manifestRaw);
   try {
     await applyLock(plan, root);
   } catch (e) {

@@ -132,14 +132,21 @@ function cliArgs(): string[] {
 }
 
 if (import.meta.main) {
+  const args = cliArgs();
   try {
-    process.exit(await main(cliArgs()));
+    process.exit(await main(args));
   } catch (err) {
+    const json = args.includes('--json');
     if (err instanceof CliError) {
-      writeError(err, false);
+      writeError(err, json);
       process.exit(err.exitCode);
     }
-    process.stderr.write(`agentpractices: internal error: ${(err as Error).message}\n`);
+    const message = (err as Error).message;
+    process.stderr.write(
+      json
+        ? JSON.stringify({ error: { kind: 'internal', message, exitCode: 1 } }) + '\n'
+        : `agentpractices: internal error: ${message}\n`,
+    );
     process.exit(1);
   }
 }

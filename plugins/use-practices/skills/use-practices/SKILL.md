@@ -51,11 +51,11 @@ bun <skill base directory>/scripts/agentpractices.js add BP-0042 --mode advise
 bun <skill base directory>/scripts/agentpractices.js remove BP-0107 --reason "no network services"
 ```
 
-`remove` needs `--reason` when a selection filter still matches the practice, because the CLI then records an exclusion in the manifest. A practice that a filter still selects cannot be removed silently. `add` and `remove` rewrite the manifest canonically; comments between tables are not preserved.
+`remove` needs `--reason` when a selection filter still matches the practice, because the CLI then records an exclusion in the manifest. A practice that a filter still selects cannot be removed silently. `remove` also drops the practice's waivers. A deprecated practice cannot take `--mode` or `--bind`; configure its successor. `add` and `remove` rewrite the manifest canonically; comments between tables are not preserved.
 
 ## Lock, sync and check
 
-- `bun <skill base directory>/scripts/agentpractices.js lock` resolves the manifest against the catalogue. It keeps locked versions unless `--upgrade` is passed. `--locked` writes nothing and fails when the lock would change.
+- `bun <skill base directory>/scripts/agentpractices.js lock` resolves the manifest against the catalogue. It keeps locked versions unless `--upgrade` is passed. `--locked` writes nothing and fails when the lock would change. An unreadable existing lock is rebuilt with a warning.
 - `bun <skill base directory>/scripts/agentpractices.js sync` makes `.agentpractices/` match the lock. `--frozen` works offline and never fetches.
 - `bun <skill base directory>/scripts/agentpractices.js check` validates the lock, the vendored bytes, bindings and waivers, and compares the lock with the manifest and the catalogue. `--locked` is an explicit alias for the default online check. Run the online `check` in CI so a same-version catalogue change is caught. `--frozen` is offline and verifies internal consistency only; use it for worktree setup. Make `check` a required branch check. A locked version that is behind the catalogue cannot be authenticated against the current catalogue; `check` reports `W_UNAUTHENTICATED`, so keep the lock current.
 

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { ParsedArgv } from '../args';
 import { loadCatalog, type CatalogEntry } from '../catalog';
 import { ConfigError, UsageError } from '../errors';
+import { readLock } from '../lock';
 import { parseManifest, writeManifest, type Manifest } from '../manifest';
 import { writeJson, writeLine } from '../output';
 import { domainMatches, roleMatches, stageMatches } from '../resolve';
@@ -35,10 +36,12 @@ export async function runRemove(parsed: ParsedArgv): Promise<number> {
     quiet: globals.quiet || globals.json,
   });
   const catalog = await loadCatalog(current.catalog, transport);
+  const existing = await readLock(globals.root);
 
   const next: Manifest = JSON.parse(JSON.stringify(current)) as Manifest;
   const removed: string[] = [];
   const excluded: string[] = [];
+  const waiversRemoved: string[] = [];
   for (const id of ids) {
     const entry = catalog.byId.get(id);
     if (!entry) throw new ConfigError(`${id} is not in the catalogue`);
@@ -47,16 +50,28 @@ export async function runRemove(parsed: ParsedArgv): Promise<number> {
     }
     const inInclude = next.select.include.includes(id);
     const stillMatches = matchesFilters(entry, next);
-    if (!inInclude && !stillMatches) throw new ConfigError(`${id} is not selected`);
+    const inLock = !!existing?.practices[id];
+    if (!inInclude && !stillMatches && !inLock) throw new ConfigError(`${id} is not selected`);
     if (inInclude) {
       next.select.include = next.select.include.filter((x) => x !== id);
       removed.push(id);
     }
-    if (stillMatches) {
+    if (stillMatches || (!inInclude && inLock)) {
       if (!reason?.trim()) throw new UsageError(`${id} is still selected by a filter; pass --reason <text>`);
       if (!next.select.exclude.includes(id)) next.select.exclude.push(id);
       next.practice[id] = { mode: 'off', reason, tighten: [], enforce: [] };
       excluded.push(id);
+    } else {
+      // An explicit-only practice leaves no config behind when the table is just the default.
+      const cfg = next.practice[id];
+      if (cfg && cfg.mode === 'enforce' && cfg.tighten.length === 0 && cfg.enforce.length === 0 && !cfg.reason) {
+        delete next.practice[id];
+      }
+    }
+    const dropped = next.waiver.filter((w) => w.practice === id);
+    if (dropped.length) {
+      next.waiver = next.waiver.filter((w) => w.practice !== id);
+      for (const w of dropped) waiversRemoved.push(`${w.practice} r${w.rule}`);
     }
   }
 
@@ -76,12 +91,13 @@ export async function runRemove(parsed: ParsedArgv): Promise<number> {
       command: 'remove',
       removed,
       excluded,
+      waiversRemoved,
       lock: { added: plan.added, removed: plan.removed, upgraded: plan.upgraded, kept: plan.kept },
       dryRun: globals.dryRun,
     });
   } else if (!globals.quiet) {
     writeLine(
-      `removed ${removed.join(', ') || 'none'}${excluded.length ? `; excluded ${excluded.join(', ')}` : ''} (${Object.keys(plan.lock.practices).length} practices)`,
+      `removed ${removed.join(', ') || 'none'}${excluded.length ? `; excluded ${excluded.join(', ')}` : ''}${waiversRemoved.length ? `; removed ${waiversRemoved.length} waiver(s)` : ''} (${Object.keys(plan.lock.practices).length} practices)`,
     );
   }
   for (const w of result ? result.warnings : plan.warnings) process.stderr.write(`agentpractices: warning: ${w}\n`);

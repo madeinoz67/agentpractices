@@ -1,8 +1,9 @@
 // author: Stephen Eaton
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { verifyPractice, type LoadedCatalog } from './catalog';
 import { ConfigError, IntegrityError, StaleError } from './errors';
+import { writeAtomic } from './fs';
 import { canonicalJson } from './hash';
 import {
   manifestSha256,
@@ -470,7 +471,7 @@ export async function applyLock(plan: LockPlan, root: string, hooks: ApplyHooks 
     return { changed: false, added: plan.added, removed: plan.removed, upgraded: plan.upgraded, kept: plan.kept, fetched: [], deleted, warnings };
   }
   for (const [id, f] of toWrite) await write(root, id, plan.lock.practices[id].version, f.raw);
-  if (plan.changed) writeFileSync(join(root, 'agentpractices.lock.json'), serializeLock(plan.lock));
+  if (plan.changed) writeAtomic(join(root, 'agentpractices.lock.json'), serializeLock(plan.lock));
   try {
     deleted.push(...(await prune(root, plan.lock)));
   } catch (e) {

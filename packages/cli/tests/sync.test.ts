@@ -199,6 +199,19 @@ describe('sync command', () => {
     }
   });
 
+  test('an upstream that serves a different version at the old md_url is integrity', async () => {
+    const { repo, lock } = await setup();
+    try {
+      rmSync(join(repo.root, VENDORED));
+      const md = join(repo.root, 'md', 'BP-0001@1.0.0.md');
+      writeFileSync(md, readFileSync(md, 'utf8').replace('version: 1.0.0', 'version: 1.0.1'));
+      await expect(planSync({ root: repo.root, lock, transport: repo.transport, frozen: false })).rejects.toThrow(IntegrityError);
+      expect(existsSync(join(repo.root, VENDORED))).toBe(false);
+    } finally {
+      repo.cleanup();
+    }
+  });
+
   test('a lock catalogue URL that differs from the manifest is stale', async () => {
     const { repo, lock } = await setup();
     try {

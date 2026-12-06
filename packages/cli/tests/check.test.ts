@@ -1,6 +1,6 @@
 // author: Stephen Eaton
 import { describe, expect, test } from 'bun:test';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadCatalog } from '../src/lib/catalog';
 import { check } from '../src/lib/commands/check';
@@ -64,6 +64,8 @@ describe('local integrity', () => {
     const repo = makeRepo([{ id: 'BP-0001', version: '1.0.0' }]);
     try {
       await lockAt(repo);
+      rmSync(join(repo.root, VENDORED));
+      expect(checkCLI(repo).code).toBe(3);
       writeFileSync(join(repo.root, VENDORED), '## Truncated');
       expect(checkCLI(repo).code).toBe(3);
 
@@ -87,6 +89,16 @@ describe('local integrity', () => {
       lock.practices['BP-0001'].file_sha256 = sha256Hex(tampered);
       writeFileSync(join(repo.root, LOCK), serializeLock(lock));
       expect(checkCLI(repo).code).toBe(3);
+      const frozen = await check({
+        root: repo.root,
+        frozen: true,
+        transport: {
+          get: async () => {
+            throw new Error('frozen must not fetch');
+          },
+        },
+      });
+      expect(frozen.exitCode).toBe(3);
     } finally {
       repo.cleanup();
     }

@@ -1,11 +1,12 @@
 // author: Stephen Eaton
 import { describe, expect, test } from 'bun:test';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeRepo, manifestFor, updateRepo, type Repo } from './helpers';
 
 const CLI = join(import.meta.dir, '..', 'src', 'cli.ts');
 const LOCK = 'agentpractices.lock.json';
+const MANIFEST = 'agentpractices.toml';
 
 const run = (...args: string[]) => {
   const p = Bun.spawnSync(['bun', CLI, ...args], { stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
@@ -156,6 +157,41 @@ describe('lock command', () => {
       expect(run('lock', '--locked', '--upgrade', '--root', repo.root).code).toBe(2);
       expect(run('lock', '--allow', 'patch', '--root', repo.root).code).toBe(2);
       expect(run('lock', '--upgrade-practice', 'BP-12', '--root', repo.root).code).toBe(2);
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  test('a truncated lock is rebuilt with a warning', () => {
+    const repo = makeRepo([{ id: 'BP-0001', version: '1.0.0' }]);
+    try {
+      expect(run('lock', '--root', repo.root).code).toBe(0);
+      writeFileSync(join(repo.root, LOCK), '{');
+      const r = run('lock', '--root', repo.root, '--json');
+      expect(r.code).toBe(0);
+      expect(r.err).toContain('unreadable');
+      expect(JSON.parse(r.out).changed).toBe(true);
+      expect(run('check', '--root', repo.root).code).toBe(0);
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  test('a failed major upgrade restores the manifest', () => {
+    const repo = makeRepo([{ id: 'BP-0001', version: '1.0.0' }]);
+    try {
+      manifestFor(
+        repo,
+        'channel = "include-draft"\n[select]\ninclude = ["BP-0001"]\n[practice."BP-0001"]\ntighten = [2]\n[[waiver]]\npractice = "BP-0001"\nrule = 1\nreason = "x"\nexpires = "2027-03-31"\napproved_by = "x"\n',
+      );
+      expect(run('lock', '--root', repo.root).code).toBe(0);
+      const before = readFileSync(join(repo.root, MANIFEST), 'utf8');
+      const next = updateRepo(repo, [{ id: 'BP-0001', version: '2.0.0' }]);
+      mkdirSync(join(next.root, '.agentpractices', 'BP-0001@2.0.0.md'), { recursive: true });
+      const r = run('lock', '--upgrade', '--allow', 'major', '--root', next.root);
+      expect(r.code).toBe(1);
+      expect(readFileSync(join(next.root, MANIFEST), 'utf8')).toBe(before);
+      expect(lockOf(next).practices['BP-0001'].version).toBe('1.0.0');
     } finally {
       repo.cleanup();
     }

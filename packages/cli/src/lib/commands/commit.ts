@@ -1,7 +1,8 @@
 // author: Stephen Eaton
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadCatalog } from '../catalog';
+import { writeAtomic } from '../fs';
 import { applyLock, planLock, readLock, type LockApplyResult, type LockPlan } from '../lock';
 import type { Manifest } from '../manifest';
 import { resolveSelection } from '../resolve';
@@ -50,12 +51,12 @@ export async function commitManifestChange(opts: CommitOptions): Promise<CommitR
   const manifestPath = join(opts.root, 'agentpractices.toml');
   const original = existsSync(manifestPath) ? readFileSync(manifestPath, 'utf8') : '';
   const rawToWrite = plan.manifestChanged ? plan.manifestRaw : opts.manifestRaw;
-  writeFileSync(manifestPath, rawToWrite);
+  writeAtomic(manifestPath, rawToWrite);
   try {
     const result = await applyLock(plan, opts.root);
     return { plan, result };
   } catch (e) {
-    if (original) writeFileSync(manifestPath, original);
+    if (original) writeAtomic(manifestPath, original);
     throw e;
   }
 }

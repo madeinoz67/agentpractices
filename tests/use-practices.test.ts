@@ -116,6 +116,14 @@ describe('use-practices packaging', () => {
     }
     expect(runs).toContain('v$version');
     expect(runs).toContain('GITHUB_REF_NAME');
+    const compile = job.steps.findIndex((s: any) => /Compile the release binaries/.test(s.name ?? ''));
+    const publish = job.steps.findIndex((s: any) => /Publish to npm/.test(s.name ?? ''));
+    expect(compile).toBeGreaterThan(-1);
+    expect(publish).toBeGreaterThan(compile);
+    expect(runs).toContain('sha256sum');
+    expect(runs).toContain('SHA256SUMS');
+    expect(runs).toContain('${NODE_AUTH_TOKEN}');
+    expect(runs).not.toContain('npm config set');
   });
 
   test('the site, README and CHANGELOG document use-practices', () => {

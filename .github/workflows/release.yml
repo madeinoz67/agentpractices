@@ -25,22 +25,25 @@ jobs:
       - run: bun run verify
       - run: bun scripts/build-cli.ts --check
       - run: bun scripts/build-cli.ts
-      - name: Publish to npm
-        working-directory: packages/cli
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          npm config set //registry.npmjs.org/:_authToken=$NODE_AUTH_TOKEN
-          npm publish --provenance --access public
       - name: Compile the release binaries
         run: |
           mkdir -p dist/bin
           for target in bun-linux-x64 bun-linux-arm64 bun-darwin-x64 bun-darwin-arm64; do
             bun build --compile --target="$target" packages/cli/src/cli.ts --outfile "dist/bin/agentpractices-$target"
           done
+          cd dist/bin
+          sha256sum agentpractices-* > SHA256SUMS
+      - name: Publish to npm
+        working-directory: packages/cli
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          printf '//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}\n' > .npmrc
+          npm publish --provenance --access public
+          rm -f .npmrc
       - name: Upload the binaries to the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes
-          gh release upload "$GITHUB_REF_NAME" dist/bin/agentpractices-* --clobber
+          gh release upload "$GITHUB_REF_NAME" dist/bin/agentpractices-* dist/bin/SHA256SUMS --clobber

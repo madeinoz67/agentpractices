@@ -105,6 +105,34 @@ describe('transport security', () => {
     });
     await expect(t.get(base)).rejects.toThrow(/timed out/);
   });
+
+  test('a body read failure is a network error', async () => {
+    const body = new ReadableStream({
+      start(controller) {
+        controller.error(new Error('stream broke'));
+      },
+    });
+    const t = createTransport(base, { quiet: true, fetchImpl: fetchOf(async () => new Response(body)) });
+    const err = (await t.get(base).catch((e) => e)) as Error;
+    expect(err).toBeInstanceOf(NetworkError);
+    expect(err.message).toContain('cannot read');
+  });
+
+  test('the default cap is 5 MB and the catalogue cap is 20 MB', async () => {
+    const big = new Response('x', { headers: { 'content-length': String(6 * 1024 * 1024) } });
+    const t = createTransport(base, { quiet: true, fetchImpl: fetchOf(async () => big) });
+    await expect(t.get(base)).rejects.toThrow(/larger than/);
+
+    const seen: number[] = [];
+    const fake: Transport = {
+      async get(_url, opts) {
+        seen.push(opts?.maxBytes ?? 0);
+        throw new NetworkError('stop');
+      },
+    };
+    await expect(loadCatalog(base, fake)).rejects.toThrow(NetworkError);
+    expect(seen[0]).toBe(20 * 1024 * 1024);
+  });
 });
 
 describe('catalogue parsing', () => {

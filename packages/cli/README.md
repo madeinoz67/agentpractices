@@ -18,10 +18,10 @@ Phase 1 ships six commands: `init`, `add`, `remove`, `lock`, `sync` and `check`.
 | Command | Does |
 | --- | --- |
 | `init [--catalog <url>] [--dry-run]` | Inspect the repository, write the manifest, vendor the selected practices, write the lock and add `.gitattributes` LF rules |
-| `add <id…> [--mode enforce\|advise] [--bind <rule>=<check>]` | Add practices to `[select].include`, set the mode and add bindings, then relock |
+| `add <id…> [--mode enforce\|advise] [--bind <rule>=<check>]` | Add practices to `[select].include`, set the mode and add bindings, then relock. A deprecated practice cannot take `--mode` or `--bind`; configure its successor |
 | `add --domain <d> \| --role <r> \| --stage <s>` | Widen the selection filters, relock, and report what newly resolved |
-| `remove <id…> [--reason <text>]` | Drop explicit includes; when a filter still selects the practice, add it to `exclude` with `mode = "off"` and the reason |
-| `lock [--upgrade] [--upgrade-practice <id>] [--allow major] [--locked]` | Resolve the manifest into the lock; `--locked` writes nothing and fails when the lock would change |
+| `remove <id…> [--reason <text>]` | Drop explicit includes; when a filter still selects the practice, add it to `exclude` with `mode = "off"` and the reason. It also removes the practice's waivers |
+| `lock [--upgrade] [--upgrade-practice <id>] [--allow major] [--locked]` | Resolve the manifest into the lock; `--locked` writes nothing and fails when the lock would change. An unreadable existing lock is rebuilt with a warning |
 | `sync [--frozen]` | Make `.agentpractices/` match the lock; `--frozen` works offline and never fetches |
 | `check [--locked\|--frozen] [--quiet]` | Validate the lock, the vendored bytes, bindings, waivers and catalogue freshness. Never writes |
 
@@ -111,7 +111,7 @@ The same build ships three ways at the same version as the `use-practices` plugi
 
 - npm: `bunx agentpractices@1.0.0`
 - the `use-practices` Claude Code plugin (bundled single-file JS)
-- compiled release binaries attached to GitHub releases
+- compiled release binaries attached to GitHub releases, with a `SHA256SUMS` file
 
 A release tag `v1.0.0` must match `packages/cli/package.json`'s version. Publishing needs the `NPM_TOKEN` repository secret.
 

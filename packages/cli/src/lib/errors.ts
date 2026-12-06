@@ -48,3 +48,10 @@ export class NetworkError extends CliError {
     super('network', message, 1);
   }
 }
+
+/** A local read or write failure: exit 1. */
+export class IoError extends CliError {
+  constructor(message: string) {
+    super('io', message, 1);
+  }
+}
