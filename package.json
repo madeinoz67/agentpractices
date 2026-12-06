@@ -5,8 +5,11 @@
   "license": "MIT",
   "type": "module",
   "private": true,
+  "workspaces": ["packages/*"],
   "scripts": {
     "dev": "astro dev",
+    "cli:test": "bun test packages/cli/tests",
+    "cli:build": "bun scripts/build-cli.ts",
     "build": "astro build && bun scripts/postbuild.ts",
     "check": "bun scripts/check.ts",
     "test": "bun test",
