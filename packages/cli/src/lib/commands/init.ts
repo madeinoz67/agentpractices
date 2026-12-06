@@ -1,5 +1,5 @@
 // author: Stephen Eaton
-import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ParsedArgv } from '../args';
 import { loadCatalog } from '../catalog';
@@ -69,6 +69,26 @@ export function inspectRepo(root: string): ProposedSelect {
     stage,
     channel: 'include-draft',
   };
+}
+
+const GITATTR = [
+  '# agentpractices: line endings are part of the hash',
+  'agentpractices.toml text eol=lf',
+  'agentpractices.lock.json text eol=lf',
+  '.agentpractices/** text eol=lf',
+];
+
+/** The manifest, lock and vendored files are byte-hashed; keep LF in the working tree on every platform. */
+function ensureGitattributes(root: string): boolean {
+  const path = join(root, '.gitattributes');
+  const existing = existsSync(path) ? readFileSync(path, 'utf8') : '';
+  const lines = existing.split('\n');
+  const missing = GITATTR.filter((line) => !lines.includes(line));
+  if (!missing.length) return false;
+  const lead = existing && !existing.endsWith('\n') ? '\n' : '';
+  const gap = existing ? '\n' : '';
+  writeFileSync(path, existing + lead + gap + missing.join('\n') + '\n');
+  return true;
 }
 
 function checkCatalogUrl(value: string): string {
@@ -142,7 +162,14 @@ export async function runInit(parsed: ParsedArgv): Promise<number> {
 
   if (globals.dryRun) {
     if (globals.json) {
-      writeJson({ command: 'init', manifest: 'agentpractices.toml', lock: 'agentpractices.lock.json', practices, dryRun: true });
+      writeJson({
+        command: 'init',
+        manifest: 'agentpractices.toml',
+        lock: 'agentpractices.lock.json',
+        practices,
+        gitattributes: false,
+        dryRun: true,
+      });
     } else {
       writeLine(manifestRaw.trimEnd());
       writeLine(`would lock ${practices.length} practices (${draft} draft): ${practices.map((p) => `${p.id}@${p.version}`).join(', ')}`);
@@ -166,11 +193,25 @@ export async function runInit(parsed: ParsedArgv): Promise<number> {
     throw e;
   }
 
+  let wroteGitattributes = false;
+  try {
+    wroteGitattributes = ensureGitattributes(root);
+  } catch (e) {
+    plan.warnings.push(`could not write .gitattributes: ${(e as Error).message}`);
+  }
+
   if (globals.json) {
-    writeJson({ command: 'init', manifest: 'agentpractices.toml', lock: 'agentpractices.lock.json', practices, dryRun: false });
+    writeJson({
+      command: 'init',
+      manifest: 'agentpractices.toml',
+      lock: 'agentpractices.lock.json',
+      practices,
+      gitattributes: wroteGitattributes,
+      dryRun: false,
+    });
   } else if (!globals.quiet) {
     writeLine(
-      `initialized: ${practices.length} practices (${draft} draft); wrote agentpractices.toml, agentpractices.lock.json and ${practices.length} vendored files`,
+      `initialized: ${practices.length} practices (${draft} draft); wrote agentpractices.toml, agentpractices.lock.json and ${practices.length} vendored files${wroteGitattributes ? '; pinned LF line endings in .gitattributes' : ''}`,
     );
   }
   warnings();

@@ -80,7 +80,12 @@ describe('init', () => {
       expect(j.command).toBe('init');
       expect(j.manifest).toBe('agentpractices.toml');
       expect(j.dryRun).toBe(false);
+      expect(j.gitattributes).toBe(true);
       expect(j.practices.map((p: { id: string }) => p.id).sort()).toEqual(['BP-0001', 'BP-0002']);
+      const attributes = readFileSync(join(root, '.gitattributes'), 'utf8');
+      expect(attributes).toContain('agentpractices.toml text eol=lf');
+      expect(attributes).toContain('agentpractices.lock.json text eol=lf');
+      expect(attributes).toContain('.agentpractices/** text eol=lf');
 
       const manifest = parseManifest(readFileSync(join(root, 'agentpractices.toml'), 'utf8'));
       expect(manifest.channel).toBe('include-draft');
@@ -89,6 +94,24 @@ describe('init', () => {
       expect(existsSync(join(root, 'agentpractices.lock.json'))).toBe(true);
       expect(existsSync(join(root, '.agentpractices', 'BP-0001@1.0.0.md'))).toBe(true);
       expect(existsSync(join(root, '.agentpractices', 'BP-0002@1.0.0.md'))).toBe(true);
+    } finally {
+      source.cleanup();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test('preserves an existing .gitattributes and appends the line-ending block', () => {
+    const source = sourceRepo();
+    const root = initRoot(['package.json']);
+    try {
+      writeFileSync(join(root, '.gitattributes'), '*.png binary\n');
+      const r = run('init', '--root', root, '--catalog', source.catalogUrl, '--json');
+      expect(r.code).toBe(0);
+      expect(JSON.parse(r.out).gitattributes).toBe(true);
+      const attributes = readFileSync(join(root, '.gitattributes'), 'utf8');
+      expect(attributes).toContain('*.png binary');
+      expect(attributes).toContain('agentpractices.lock.json text eol=lf');
+      expect(attributes).toContain('.agentpractices/** text eol=lf');
     } finally {
       source.cleanup();
       rmSync(root, { recursive: true, force: true });

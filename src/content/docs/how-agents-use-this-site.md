@@ -45,7 +45,7 @@ The corpus also ships as Claude Code plugins from the site repository, in one ma
 | --- | --- | --- |
 | `agentpractices` | Agents applying practices | Carries this contract, so the agent does not write its own fetch and filter each time |
 | `create-practice` | People and agents writing practices | Runs [Add a practice](/contributing/add-a-practice/) end to end; see [Contribute with the create-practice skill](/contributing/create-practice-skill/) |
-| `use-practices` | Repositories adopting a pinned set | Pins the governing practices in `agentpractices.toml`, resolves `agentpractices.lock.json`, vendors `.agentpractices/`, and gates CI with `check --frozen` |
+| `use-practices` | Repositories adopting a pinned set | Pins the governing practices in `agentpractices.toml`, resolves `agentpractices.lock.json`, vendors `.agentpractices/`, and gates CI with `check` |
 
 The `agentpractices` skill calls `skills/agentpractices/scripts/practices.ts` with five commands: `list`, `get`, `check`, `domains` and `sync`. It reads the files in the table above. It contacts `agentpractices.dev` only and sends nothing.
 

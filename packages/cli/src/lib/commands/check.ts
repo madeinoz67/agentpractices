@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { ParsedArgv } from '../args';
 import { loadCatalog } from '../catalog';
 import { CliError, ConfigError, UsageError } from '../errors';
-import { readLock, serializeLock, type Lock } from '../lock';
+import { locksEqual, planLock, readLock, serializeLock, type Lock } from '../lock';
 import { manifestSha256, parseManifest, validateManifest, type Manifest } from '../manifest';
 import { writeJson, writeLine } from '../output';
 import { resolveSelection } from '../resolve';
@@ -123,6 +123,32 @@ export async function check(opts: CheckOptions): Promise<CheckResult> {
       if (!rule) add('config', 'E_WAIVER', `waiver for ${w.practice} names missing rule ${w.rule}`);
       else if (rule.keyword !== 'MUST') add('config', 'E_WAIVER', `waiver for ${w.practice} rule ${w.rule} is ${rule.keyword}, not MUST`);
     }
+    // Offline: the lock's effective config and waivers must match the manifest.
+    const bindingKey = (b: { rule: number; check: string }) => `${b.rule}:${b.check}`;
+    for (const [id, p] of Object.entries(lock.practices)) {
+      const cfg = manifest.practice[id];
+      if (cfg?.mode === 'off') {
+        add('stale', 'E_LOCK_CONFIG', `${id}: mode = "off" in the manifest but present in the lock; run \`agentpractices lock\``);
+        continue;
+      }
+      const mode = cfg?.mode ?? 'enforce';
+      const tighten = [...(cfg?.tighten ?? [])].sort((a, b) => a - b);
+      const enforce = cfg?.enforce ?? [];
+      const lockTighten = [...p.tighten].sort((a, b) => a - b);
+      const lockEnforce = [...p.enforce];
+      if (
+        p.mode !== mode ||
+        JSON.stringify(lockTighten) !== JSON.stringify(tighten) ||
+        JSON.stringify(lockEnforce.map(bindingKey).sort()) !== JSON.stringify(enforce.map(bindingKey).sort())
+      ) {
+        add('stale', 'E_LOCK_CONFIG', `${id}: lock config differs from the manifest; run \`agentpractices lock\``);
+      }
+    }
+    const sortedWaivers = (ws: { practice: string; rule: number }[]) =>
+      [...ws].sort((a, b) => a.practice.localeCompare(b.practice) || a.rule - b.rule);
+    if (JSON.stringify(sortedWaivers(lock.waivers)) !== JSON.stringify(sortedWaivers(manifest.waiver))) {
+      add('stale', 'E_LOCK_WAIVER', 'lock waivers differ from the manifest; run `agentpractices lock`');
+    }
     for (const [id, p] of Object.entries(lock.practices)) {
       if (p.review_by < today) add('info', 'W_REVIEW', `${id}: review_by ${p.review_by} has passed; a catalogue problem`);
     }
@@ -181,6 +207,32 @@ export async function check(opts: CheckOptions): Promise<CheckResult> {
           } else {
             add('info', 'I_UPDATE', `${id}: ${level} update ${entry.version} available; policy ${policy}`);
           }
+          add(
+            'info',
+            'W_UNAUTHENTICATED',
+            `${id}@${lock.practices[id].version} is behind the catalogue (${entry.version}); its bytes cannot be authenticated against the current catalogue`,
+          );
+        }
+        // Online: the lock must equal what the manifest and catalogue produce.
+        try {
+          const expected = await planLock({
+            root,
+            manifest,
+            manifestRaw,
+            catalog,
+            resolution,
+            existing: lock,
+            transport,
+            upgrade: false,
+            allowMajor: false,
+            today,
+          });
+          if (!locksEqual(expected.lock, lock, { ignoreCatalogMetadata: true })) {
+            add('stale', 'E_LOCK_DRIFT', 'the lock differs from what the manifest and catalogue produce; run `agentpractices lock`');
+          }
+        } catch (e) {
+          if (e instanceof CliError) add(e.exitCode === 3 ? 'integrity' : 'config', 'E_LOCK_DRIFT', e.message);
+          else throw e;
         }
       }
     } catch (e) {

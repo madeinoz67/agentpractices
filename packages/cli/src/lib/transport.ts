@@ -14,6 +14,14 @@ export interface TransportOptions {
 
 const PROTOCOLS = new Set(['http:', 'https:', 'file:']);
 
+/** Never echo a URL's userinfo into stderr: it can carry a secret. */
+function redact(url: URL): string {
+  const copy = new URL(url.href);
+  copy.username = '';
+  copy.password = '';
+  return copy.href;
+}
+
 /** An absolute md_url keeps its path but moves onto the catalogue's origin; a relative one resolves against it. */
 export function resolvePracticeUrl(mdUrl: string, catalogUrl: string): string {
   const base = new URL(catalogUrl);
@@ -24,7 +32,7 @@ export function resolvePracticeUrl(mdUrl: string, catalogUrl: string): string {
     throw new ConfigError(`invalid md_url ${JSON.stringify(mdUrl)}`);
   }
   if (!PROTOCOLS.has(url.protocol)) throw new ConfigError(`md_url ${mdUrl} must be http(s) or file`);
-  if (url.username || url.password) throw new ConfigError(`md_url ${mdUrl} must not carry credentials`);
+  if (url.username || url.password) throw new ConfigError('md_url must not carry credentials');
   if (url.origin !== base.origin) return new URL(url.pathname + url.search, base).href;
   return url.href;
 }
@@ -77,7 +85,7 @@ export function createTransport(baseUrl: string, opts: TransportOptions = {}): T
       const cap = callOpts.maxBytes ?? defaultMax;
       for (let hop = 0; hop < 4; hop++) {
         if (!PROTOCOLS.has(current.protocol)) throw new NetworkError(`refusing ${current.href}: unsupported scheme`);
-        if (current.username || current.password) throw new NetworkError(`refusing ${current.href}: credentials are not allowed`);
+        if (current.username || current.password) throw new NetworkError(`refusing ${redact(current)}: credentials are not allowed`);
         if (current.origin !== base.origin) throw new NetworkError(`refusing ${current.href}: outside ${base.origin}`);
         if (!quiet) process.stderr.write(`agentpractices: fetching ${current.host || 'file'}${current.pathname}\n`);
 

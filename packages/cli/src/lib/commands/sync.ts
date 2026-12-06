@@ -2,12 +2,13 @@
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ParsedArgv } from '../args';
-import { ConfigError, IntegrityError } from '../errors';
+import { ConfigError, IntegrityError, StaleError } from '../errors';
+import { sha256Hex } from '../hash';
 import { readLock, type Lock } from '../lock';
-import { manifestSha256 } from '../manifest';
+import { manifestSha256, parseManifest } from '../manifest';
 import { writeJson, writeLine } from '../output';
 import { createTransport, type Transport } from '../transport';
-import { listVendored, readVendored, verifyVendoredBytes, vendoredPath, writeVendored } from '../vendored';
+import { listVendored, readVendored, verifyVendoredSemantics, vendoredPath, writeVendored } from '../vendored';
 
 export interface SyncPlan {
   fetched: { id: string; version: string; raw: string }[];
@@ -51,8 +52,15 @@ export async function planSync(opts: PlanSyncOptions): Promise<SyncPlan> {
       if (opts.frozen) throw e;
     }
     if (!opts.transport) throw new IntegrityError(`${id}: no transport for a repair`);
+    const missing = !existsSync(join(opts.root, p.vendored));
     const raw = await opts.transport.get(p.md_url);
-    verifyVendoredBytes(id, p, raw);
+    verifyVendoredSemantics(id, p, raw);
+    if (sha256Hex(raw) !== p.file_sha256) {
+      if (missing) {
+        throw new StaleError(`${id}@${p.version}: the catalogue serves different bytes for the same content; run \`agentpractices lock\` to re-pin`);
+      }
+      throw new IntegrityError(`${id}@${p.version}: the vendored file is corrupt and the catalogue's bytes do not match the lock's file hash`);
+    }
     fetched.push({ id, version: p.version, raw });
     verified.push(id);
   }
@@ -85,10 +93,15 @@ export async function runSync(parsed: ParsedArgv): Promise<number> {
 
   const warnings: string[] = [];
   const manifestPath = join(globals.root, 'agentpractices.toml');
+  let manifest: ReturnType<typeof parseManifest> | null = null;
   if (existsSync(manifestPath)) {
     const raw = readFileSync(manifestPath, 'utf8');
+    manifest = parseManifest(raw);
     if (manifestSha256(raw) !== lock.manifest_sha256) {
       warnings.push('agentpractices.toml changed since the lock; run `agentpractices lock`');
+    }
+    if (manifest.catalog !== lock.catalog.url) {
+      throw new StaleError('lock catalogue URL differs from the manifest; run `agentpractices lock`');
     }
   } else {
     warnings.push('agentpractices.toml is missing; syncing the lock as-is');
@@ -96,7 +109,7 @@ export async function runSync(parsed: ParsedArgv): Promise<number> {
 
   const transport = frozen
     ? null
-    : createTransport(lock.catalog.url, { timeoutMs: globals.timeoutMs, quiet: globals.quiet || globals.json });
+    : createTransport(manifest?.catalog ?? lock.catalog.url, { timeoutMs: globals.timeoutMs, quiet: globals.quiet || globals.json });
   const plan = await planSync({ root: globals.root, lock, transport, frozen });
   plan.warnings.unshift(...warnings);
   const result = globals.dryRun

@@ -86,7 +86,7 @@ describe('use-practices packaging', () => {
   });
 
   test('npm pack contains the build, README and manifest only', () => {
-    const build = Bun.spawnSync(['bun', 'scripts/build-cli.ts'], { cwd: ROOT, stdout: 'ignore', stderr: 'ignore' });
+    const build = Bun.spawnSync(['bun', 'scripts/build-cli.ts', '--dist'], { cwd: ROOT, stdout: 'ignore', stderr: 'ignore' });
     expect(build.exitCode).toBe(0);
     const packed = Bun.spawnSync(['npm', 'pack', '--dry-run', '--json'], {
       cwd: join(ROOT, 'packages/cli'),

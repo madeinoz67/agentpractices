@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { loadCatalog } from '../src/lib/catalog';
 import { IntegrityError } from '../src/lib/errors';
 import { sha256Hex } from '../src/lib/hash';
-import { applyLock, planLock, readLock, type Lock } from '../src/lib/lock';
+import { applyLock, planLock, readLock, serializeLock, type Lock } from '../src/lib/lock';
 import { resolveSelection } from '../src/lib/resolve';
 import { applySync, planSync } from '../src/lib/commands/sync';
 import { readVendored } from '../src/lib/vendored';
@@ -175,6 +175,39 @@ describe('sync command', () => {
       const r = run('sync', '--root', repo.root);
       expect(r.code).toBe(0);
       expect(r.err).toContain('changed since the lock');
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  test('a date-only upstream change is stale, not integrity, and lock re-pins it', async () => {
+    const { repo } = await setup();
+    try {
+      rmSync(join(repo.root, VENDORED));
+      const md = join(repo.root, 'md', 'BP-0001@1.0.0.md');
+      writeFileSync(md, readFileSync(md, 'utf8').replace('reviewed: 2026-12-01', 'reviewed: 2026-12-02'));
+
+      const r = run('sync', '--root', repo.root);
+      expect(r.code).toBe(2);
+      expect(r.err).toContain('re-pin');
+      expect(existsSync(join(repo.root, VENDORED))).toBe(false);
+
+      expect(run('lock', '--root', repo.root).code).toBe(0);
+      expect(run('sync', '--root', repo.root).code).toBe(0);
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  test('a lock catalogue URL that differs from the manifest is stale', async () => {
+    const { repo, lock } = await setup();
+    try {
+      const edited = structuredClone(lock);
+      edited.catalog.url = 'https://evil.test/catalog.json';
+      writeFileSync(join(repo.root, 'agentpractices.lock.json'), serializeLock(edited));
+      const r = run('sync', '--root', repo.root);
+      expect(r.code).toBe(2);
+      expect(r.err).toContain('catalogue URL');
     } finally {
       repo.cleanup();
     }

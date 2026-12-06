@@ -308,6 +308,12 @@ export async function planLock(opts: PlanLockOptions): Promise<LockPlan> {
     if (level === 'none' && entry.content_hash !== ex.content_hash) {
       throw new IntegrityError(`${entry.id}@${entry.version}: catalogue content hash changed under an unchanged version`);
     }
+    if (level === 'none') {
+      const expectedUrl = resolvePracticeUrl(entry.md_url, catalog.catalogUrl);
+      if (ex.md_url !== expectedUrl) {
+        throw new IntegrityError(`${entry.id}@${entry.version}: lock md_url ${ex.md_url} does not match the catalogue's ${expectedUrl}`);
+      }
+    }
     try {
       await readVendored(root, existing!, entry.id);
       jobs.push({ res, mode: 'keep', existing: ex, level });

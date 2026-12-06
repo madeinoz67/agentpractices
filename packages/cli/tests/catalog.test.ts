@@ -48,6 +48,18 @@ describe('resolvePracticeUrl', () => {
   test('rejects an unsupported scheme', () => {
     expect(() => resolvePracticeUrl('ftp://example.test/a.md', 'https://agentpractices.dev/catalog.json')).toThrow(ConfigError);
   });
+
+  test('rejects a credentialed md_url without echoing the secret', () => {
+    let message = '';
+    try {
+      resolvePracticeUrl('https://user:secret@agentpractices.dev/a.md', 'https://agentpractices.dev/catalog.json');
+    } catch (e) {
+      expect(e).toBeInstanceOf(ConfigError);
+      message = (e as Error).message;
+    }
+    expect(message).toContain('credentials');
+    expect(message).not.toContain('secret');
+  });
 });
 
 describe('transport security', () => {
@@ -59,9 +71,12 @@ describe('transport security', () => {
     await expect(t.get('https://evil.test/a.md')).rejects.toThrow(/outside/);
   });
 
-  test('refuses credentials in a URL', async () => {
+  test('refuses credentials in a URL without echoing them', async () => {
     const t = createTransport(base, { quiet: true, fetchImpl: fetchOf(async () => new Response('x')) });
-    await expect(t.get('https://user:pass@agentpractices.dev/a.md')).rejects.toThrow(/credentials/);
+    const err = (await t.get('https://user:pass@agentpractices.dev/a.md').catch((e) => e)) as Error;
+    expect(err).toBeInstanceOf(NetworkError);
+    expect(err.message).toContain('credentials');
+    expect(err.message).not.toContain('pass');
   });
 
   test('refuses an off-origin redirect', async () => {

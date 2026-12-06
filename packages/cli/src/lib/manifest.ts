@@ -282,6 +282,7 @@ export function writeManifest(m: Manifest): string {
     'schema = 1',
     `catalog = ${q(m.catalog)}`,
     `channel = ${q(m.channel)}`,
+    '# "adopted" keeps draft practices out; "include-draft" lets the filters select them.',
   ];
 
   const select: Array<[string, string[]]> = [

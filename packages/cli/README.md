@@ -6,8 +6,10 @@ A project declares the practices that govern it in a hand-edited manifest, `agen
 
 ```sh
 bunx agentpractices@1.0.0 init
-git add agentpractices.toml agentpractices.lock.json .agentpractices
+git add agentpractices.toml agentpractices.lock.json .agentpractices .gitattributes
 ```
+
+`init` also adds `.gitattributes` lines so the byte-hashed files keep LF on every platform.
 
 Phase 1 ships six commands: `init`, `add`, `remove`, `lock`, `sync` and `check`. `prime`, `update`, `outdated`, `tree`, `why`, `show`, `bindings` and `waive` are phase 2.
 
@@ -15,7 +17,7 @@ Phase 1 ships six commands: `init`, `add`, `remove`, `lock`, `sync` and `check`.
 
 | Command | Does |
 | --- | --- |
-| `init [--catalog <url>] [--dry-run]` | Inspect the repository, write the manifest, vendor the selected practices and write the lock |
+| `init [--catalog <url>] [--dry-run]` | Inspect the repository, write the manifest, vendor the selected practices, write the lock and add `.gitattributes` LF rules |
 | `add <id…> [--mode enforce\|advise] [--bind <rule>=<check>]` | Add practices to `[select].include`, set the mode and add bindings, then relock |
 | `add --domain <d> \| --role <r> \| --stage <s>` | Widen the selection filters, relock, and report what newly resolved |
 | `remove <id…> [--reason <text>]` | Drop explicit includes; when a filter still selects the practice, add it to `exclude` with `mode = "off"` and the reason |
@@ -24,6 +26,10 @@ Phase 1 ships six commands: `init`, `add`, `remove`, `lock`, `sync` and `check`.
 | `check [--locked\|--frozen] [--quiet]` | Validate the lock, the vendored bytes, bindings, waivers and catalogue freshness. Never writes |
 
 Global flags: `--json`, `-q`/`--quiet`, `--dry-run` (for mutating commands), `--timeout <ms>`, `--root <dir>`, `-h`/`--help`, `--version`, `--plain`.
+
+`check --locked` is an explicit alias for the default online check. `check --frozen` is the offline mode.
+
+`lock --upgrade` moves patch and minor regardless of `[update]`; a major move needs `--allow major`. The `[update]` policy governs the phase 2 `update` command.
 
 ## Exit codes
 
@@ -85,7 +91,9 @@ approved_by = "madeinoz67"
 
 The lock is generated, sorted and never hand-edited. It pins each practice's version, the catalogue's `content_hash`, the vendored file's `file_sha256`, the vendored path, the parsed `rules`, the effective `mode`, `tighten` and `enforce`, and the `selected_by` reasons. It records the catalogue's top-level metadata and `manifest_sha256`.
 
-`content_hash` is **not** a hash of the raw bytes. It is `sha256:` + SHA-256 of a normalized JSON payload over the parsed frontmatter fields and body (title, description, domain, type, roles, stage, status, related, superseded_by, sources, body), exactly as the site computes it. The CLI recomputes it from the fetched Markdown and compares it to the catalogue. `file_sha256` is a separate SHA-256 of the exact vendored bytes, so a local edit is caught offline. `check` and `sync` recompute `content_hash` and `rules` from every vendored file, not only `file_sha256`; a lock edited to match a tampered file still fails.
+Protect `agentpractices.toml`, `agentpractices.lock.json` and `.agentpractices/` with CODEOWNERS; phase 1 `init` does not install that touchpoint. `add` and `remove` rewrite the manifest canonically; comments between tables are not preserved.
+
+`content_hash` is **not** a hash of the raw bytes. It is `sha256:` + SHA-256 of a normalized JSON payload over the parsed frontmatter fields and body (title, description, domain, type, roles, stage, status, related, superseded_by, sources, body), exactly as the site computes it. The CLI recomputes it from the fetched Markdown and compares it to the catalogue. `file_sha256` is a separate SHA-256 of the exact vendored bytes, so a local edit is caught offline. `check` and `sync` recompute `content_hash` and `rules` from every vendored file, not only `file_sha256`, so editing one hash without the others fails. `check --frozen` is the offline gate: it verifies internal consistency and the lock against the manifest, but it cannot authenticate a lock and vendored file edited together. Run the online `check` in CI whenever the catalogue is reachable, and use `--frozen` for worktree setup and offline runs. A locked version that is behind the catalogue cannot be authenticated against the current catalogue; `check` reports that as informational (`W_UNAUTHENTICATED`), so keep the lock current, especially under `pr` and `manual` policies.
 
 ## Security
 

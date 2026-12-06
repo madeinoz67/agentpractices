@@ -3,7 +3,6 @@
 var __commonJS = (cb, mod) => () => (mod || cb((mod = { exports: {} }).exports, mod), mod.exports);
 var __require = import.meta.require;
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/nodes/identity.js
 var require_identity = __commonJS(function(exports) {
   var ALIAS = Symbol.for("yaml.alias");
   var DOC = Symbol.for("yaml.document");
@@ -57,7 +56,6 @@ var require_identity = __commonJS(function(exports) {
   exports.isSeq = isSeq;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/visit.js
 var require_visit = __commonJS(function(exports) {
   var identity = require_identity();
   var BREAK = Symbol("break visit");
@@ -212,7 +210,6 @@ var require_visit = __commonJS(function(exports) {
   exports.visitAsync = visitAsync;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/doc/directives.js
 var require_directives = __commonJS(function(exports) {
   var identity = require_identity();
   var visit = require_visit();
@@ -364,7 +361,6 @@ var require_directives = __commonJS(function(exports) {
   exports.Directives = Directives;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/doc/anchors.js
 var require_anchors = __commonJS(function(exports) {
   var identity = require_identity();
   var visit = require_visit();
@@ -426,7 +422,6 @@ var require_anchors = __commonJS(function(exports) {
   exports.findNewAnchor = findNewAnchor;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/doc/applyReviver.js
 var require_applyReviver = __commonJS(function(exports) {
   function applyReviver(reviver, obj, key, val) {
     if (val && typeof val === "object") {
@@ -473,7 +468,6 @@ var require_applyReviver = __commonJS(function(exports) {
   exports.applyReviver = applyReviver;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/nodes/toJS.js
 var require_toJS = __commonJS(function(exports) {
   var identity = require_identity();
   function toJS(value, arg, ctx) {
@@ -500,7 +494,6 @@ var require_toJS = __commonJS(function(exports) {
   exports.toJS = toJS;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/nodes/Node.js
 var require_Node = __commonJS(function(exports) {
   var applyReviver = require_applyReviver();
   var identity = require_identity();
@@ -537,7 +530,6 @@ var require_Node = __commonJS(function(exports) {
   exports.NodeBase = NodeBase;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/nodes/Alias.js
 var require_Alias = __commonJS(function(exports) {
   var anchors = require_anchors();
   var visit = require_visit();
@@ -649,7 +641,6 @@ var require_Alias = __commonJS(function(exports) {
   exports.Alias = Alias;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/nodes/Scalar.js
 var require_Scalar = __commonJS(function(exports) {
   var identity = require_identity();
   var Node = require_Node();
@@ -677,7 +668,6 @@ var require_Scalar = __commonJS(function(exports) {
   exports.isScalarValue = isScalarValue;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/doc/createNode.js
 var require_createNode = __commonJS(function(exports) {
   var Alias = require_Alias();
   var identity = require_identity();
@@ -749,7 +739,6 @@ var require_createNode = __commonJS(function(exports) {
   exports.createNode = createNode;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/nodes/Collection.js
 var require_Collection = __commonJS(function(exports) {
   var createNode = require_createNode();
   var identity = require_identity();
@@ -864,7 +853,6 @@ var require_Collection = __commonJS(function(exports) {
   exports.isEmptyPath = isEmptyPath;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/stringify/stringifyComment.js
 var require_stringifyComment = __commonJS(function(exports) {
   var stringifyComment = (str) => str.replace(/^(?!$)(?: $)?/gm, "#");
   function indentComment(comment, indent) {
@@ -881,7 +869,6 @@ var require_stringifyComment = __commonJS(function(exports) {
   exports.stringifyComment = stringifyComment;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/stringify/foldFlowLines.js
 var require_foldFlowLines = __commonJS(function(exports) {
   var FOLD_FLOW = "flow";
   var FOLD_BLOCK = "block";
@@ -1018,7 +1005,6 @@ ${indent}${text.slice(fold + 1, end)}`;
   exports.foldFlowLines = foldFlowLines;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/stringify/stringifyString.js
 var require_stringifyString = __commonJS(function(exports) {
   var Scalar = require_Scalar();
   var foldFlowLines = require_foldFlowLines();
@@ -1316,7 +1302,6 @@ ${indent}`);
   exports.stringifyString = stringifyString;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/stringify/stringify.js
 var require_stringify = __commonJS(function(exports) {
   var anchors = require_anchors();
   var identity = require_identity();
@@ -1437,7 +1422,6 @@ ${ctx.indent}${str}`;
   exports.stringify = stringify;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/stringify/stringifyPair.js
 var require_stringifyPair = __commonJS(function(exports) {
   var identity = require_identity();
   var Scalar = require_Scalar();
@@ -1573,7 +1557,6 @@ ${ctx.indent}`;
   exports.stringifyPair = stringifyPair;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/log.js
 var require_log = __commonJS(function(exports) {
   var node_process = __require("process");
   function debug(logLevel, ...messages) {
@@ -1592,7 +1575,6 @@ var require_log = __commonJS(function(exports) {
   exports.warn = warn;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/merge.js
 var require_merge = __commonJS(function(exports) {
   var identity = require_identity();
   var Scalar = require_Scalar();
@@ -1649,7 +1631,6 @@ var require_merge = __commonJS(function(exports) {
   exports.merge = merge;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/nodes/addPairToJSMap.js
 var require_addPairToJSMap = __commonJS(function(exports) {
   var log = require_log();
   var merge = require_merge();
@@ -1710,7 +1691,6 @@ var require_addPairToJSMap = __commonJS(function(exports) {
   exports.addPairToJSMap = addPairToJSMap;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/nodes/Pair.js
 var require_Pair = __commonJS(function(exports) {
   var createNode = require_createNode();
   var stringifyPair = require_stringifyPair();
@@ -1748,7 +1728,6 @@ var require_Pair = __commonJS(function(exports) {
   exports.createPair = createPair;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/stringify/stringifyCollection.js
 var require_stringifyCollection = __commonJS(function(exports) {
   var identity = require_identity();
   var stringify = require_stringify();
@@ -1900,7 +1879,6 @@ ${indent}${end}`;
   exports.stringifyCollection = stringifyCollection;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/nodes/YAMLMap.js
 var require_YAMLMap = __commonJS(function(exports) {
   var stringifyCollection = require_stringifyCollection();
   var addPairToJSMap = require_addPairToJSMap();
@@ -2027,7 +2005,6 @@ var require_YAMLMap = __commonJS(function(exports) {
   exports.findPair = findPair;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/schema/common/map.js
 var require_map = __commonJS(function(exports) {
   var identity = require_identity();
   var YAMLMap = require_YAMLMap();
@@ -2046,7 +2023,6 @@ var require_map = __commonJS(function(exports) {
   exports.map = map;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/nodes/YAMLSeq.js
 var require_YAMLSeq = __commonJS(function(exports) {
   var createNode = require_createNode();
   var stringifyCollection = require_stringifyCollection();
@@ -2139,7 +2115,6 @@ var require_YAMLSeq = __commonJS(function(exports) {
   exports.YAMLSeq = YAMLSeq;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/schema/common/seq.js
 var require_seq = __commonJS(function(exports) {
   var identity = require_identity();
   var YAMLSeq = require_YAMLSeq();
@@ -2158,7 +2133,6 @@ var require_seq = __commonJS(function(exports) {
   exports.seq = seq;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/schema/common/string.js
 var require_string = __commonJS(function(exports) {
   var stringifyString = require_stringifyString();
   var string = {
@@ -2174,7 +2148,6 @@ var require_string = __commonJS(function(exports) {
   exports.string = string;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/schema/common/null.js
 var require_null = __commonJS(function(exports) {
   var Scalar = require_Scalar();
   var nullTag = {
@@ -2189,7 +2162,6 @@ var require_null = __commonJS(function(exports) {
   exports.nullTag = nullTag;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/schema/core/bool.js
 var require_bool = __commonJS(function(exports) {
   var Scalar = require_Scalar();
   var boolTag = {
@@ -2210,7 +2182,6 @@ var require_bool = __commonJS(function(exports) {
   exports.boolTag = boolTag;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/stringify/stringifyNumber.js
 var require_stringifyNumber = __commonJS(function(exports) {
   function stringifyNumber({ format, minFractionDigits, tag, value }) {
     if (typeof value === "bigint")
@@ -2234,7 +2205,6 @@ var require_stringifyNumber = __commonJS(function(exports) {
   exports.stringifyNumber = stringifyNumber;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/schema/core/float.js
 var require_float = __commonJS(function(exports) {
   var Scalar = require_Scalar();
   var stringifyNumber = require_stringifyNumber();
@@ -2277,7 +2247,6 @@ var require_float = __commonJS(function(exports) {
   exports.floatNaN = floatNaN;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/schema/core/int.js
 var require_int = __commonJS(function(exports) {
   var stringifyNumber = require_stringifyNumber();
   var intIdentify = (value) => typeof value === "bigint" || Number.isInteger(value);
@@ -2319,7 +2288,6 @@ var require_int = __commonJS(function(exports) {
   exports.intOct = intOct;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/schema/core/schema.js
 var require_schema = __commonJS(function(exports) {
   var map = require_map();
   var _null = require_null();
@@ -2344,7 +2312,6 @@ var require_schema = __commonJS(function(exports) {
   exports.schema = schema;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/schema/json/schema.js
 var require_schema2 = __commonJS(function(exports) {
   var Scalar = require_Scalar();
   var map = require_map();
@@ -2408,7 +2375,6 @@ var require_schema2 = __commonJS(function(exports) {
   exports.schema = schema;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/binary.js
 var require_binary = __commonJS(function(exports) {
   var node_buffer = __require("buffer");
   var Scalar = require_Scalar();
@@ -2463,7 +2429,6 @@ var require_binary = __commonJS(function(exports) {
   exports.binary = binary;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/pairs.js
 var require_pairs = __commonJS(function(exports) {
   var identity = require_identity();
   var Pair = require_Pair();
@@ -2538,7 +2503,6 @@ ${cn.comment}` : item.comment;
   exports.resolvePairs = resolvePairs;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/omap.js
 var require_omap = __commonJS(function(exports) {
   var identity = require_identity();
   var toJS = require_toJS();
@@ -2610,7 +2574,6 @@ var require_omap = __commonJS(function(exports) {
   exports.omap = omap;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/bool.js
 var require_bool2 = __commonJS(function(exports) {
   var Scalar = require_Scalar();
   function boolStringify({ value, source }, ctx) {
@@ -2639,7 +2602,6 @@ var require_bool2 = __commonJS(function(exports) {
   exports.trueTag = trueTag;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/float.js
 var require_float2 = __commonJS(function(exports) {
   var Scalar = require_Scalar();
   var stringifyNumber = require_stringifyNumber();
@@ -2685,7 +2647,6 @@ var require_float2 = __commonJS(function(exports) {
   exports.floatNaN = floatNaN;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/int.js
 var require_int2 = __commonJS(function(exports) {
   var stringifyNumber = require_stringifyNumber();
   var intIdentify = (value) => typeof value === "bigint" || Number.isInteger(value);
@@ -2761,7 +2722,6 @@ var require_int2 = __commonJS(function(exports) {
   exports.intOct = intOct;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/set.js
 var require_set = __commonJS(function(exports) {
   var identity = require_identity();
   var Pair = require_Pair();
@@ -2844,7 +2804,6 @@ var require_set = __commonJS(function(exports) {
   exports.set = set;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/timestamp.js
 var require_timestamp = __commonJS(function(exports) {
   var stringifyNumber = require_stringifyNumber();
   function parseSexagesimal(str, asBigInt) {
@@ -2926,7 +2885,6 @@ var require_timestamp = __commonJS(function(exports) {
   exports.timestamp = timestamp;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/schema.js
 var require_schema3 = __commonJS(function(exports) {
   var map = require_map();
   var _null = require_null();
@@ -2967,7 +2925,6 @@ var require_schema3 = __commonJS(function(exports) {
   exports.schema = schema;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/schema/tags.js
 var require_tags = __commonJS(function(exports) {
   var map = require_map();
   var _null = require_null();
@@ -3058,7 +3015,6 @@ var require_tags = __commonJS(function(exports) {
   exports.getTags = getTags;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/schema/Schema.js
 var require_Schema = __commonJS(function(exports) {
   var identity = require_identity();
   var map = require_map();
@@ -3088,7 +3044,6 @@ var require_Schema = __commonJS(function(exports) {
   exports.Schema = Schema;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/stringify/stringifyDocument.js
 var require_stringifyDocument = __commonJS(function(exports) {
   var identity = require_identity();
   var stringify = require_stringify();
@@ -3168,7 +3123,6 @@ var require_stringifyDocument = __commonJS(function(exports) {
   exports.stringifyDocument = stringifyDocument;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/doc/Document.js
 var require_Document = __commonJS(function(exports) {
   var Alias = require_Alias();
   var Collection = require_Collection();
@@ -3403,7 +3357,6 @@ var require_Document = __commonJS(function(exports) {
   exports.Document = Document;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/errors.js
 var require_errors = __commonJS(function(exports) {
   class YAMLError extends Error {
     constructor(name, pos, code, message) {
@@ -3468,7 +3421,6 @@ ${pointer}
   exports.prettifyError = prettifyError;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/compose/resolve-props.js
 var require_resolve_props = __commonJS(function(exports) {
   function resolveProps(tokens, { flow, indicator, next, offset, onError, parentIndent, startOnNewline }) {
     let spaceBefore = false;
@@ -3598,7 +3550,6 @@ var require_resolve_props = __commonJS(function(exports) {
   exports.resolveProps = resolveProps;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/compose/util-contains-newline.js
 var require_util_contains_newline = __commonJS(function(exports) {
   function containsNewline(key) {
     if (!key)
@@ -3638,7 +3589,6 @@ var require_util_contains_newline = __commonJS(function(exports) {
   exports.containsNewline = containsNewline;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/compose/util-flow-indent-check.js
 var require_util_flow_indent_check = __commonJS(function(exports) {
   var utilContainsNewline = require_util_contains_newline();
   function flowIndentCheck(indent, fc, onError) {
@@ -3653,7 +3603,6 @@ var require_util_flow_indent_check = __commonJS(function(exports) {
   exports.flowIndentCheck = flowIndentCheck;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/compose/util-map-includes.js
 var require_util_map_includes = __commonJS(function(exports) {
   var identity = require_identity();
   function mapIncludes(ctx, items, search) {
@@ -3666,7 +3615,6 @@ var require_util_map_includes = __commonJS(function(exports) {
   exports.mapIncludes = mapIncludes;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/compose/resolve-block-map.js
 var require_resolve_block_map = __commonJS(function(exports) {
   var Pair = require_Pair();
   var YAMLMap = require_YAMLMap();
@@ -3773,7 +3721,6 @@ var require_resolve_block_map = __commonJS(function(exports) {
   exports.resolveBlockMap = resolveBlockMap;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/compose/resolve-block-seq.js
 var require_resolve_block_seq = __commonJS(function(exports) {
   var YAMLSeq = require_YAMLSeq();
   var resolveProps = require_resolve_props();
@@ -3821,7 +3768,6 @@ var require_resolve_block_seq = __commonJS(function(exports) {
   exports.resolveBlockSeq = resolveBlockSeq;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/compose/resolve-end.js
 var require_resolve_end = __commonJS(function(exports) {
   function resolveEnd(end, offset, reqSpace, onError) {
     let comment = "";
@@ -3861,7 +3807,6 @@ var require_resolve_end = __commonJS(function(exports) {
   exports.resolveEnd = resolveEnd;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/compose/resolve-flow-collection.js
 var require_resolve_flow_collection = __commonJS(function(exports) {
   var identity = require_identity();
   var Pair = require_Pair();
@@ -4052,7 +3997,6 @@ var require_resolve_flow_collection = __commonJS(function(exports) {
   exports.resolveFlowCollection = resolveFlowCollection;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/compose/compose-collection.js
 var require_compose_collection = __commonJS(function(exports) {
   var identity = require_identity();
   var Scalar = require_Scalar();
@@ -4114,7 +4058,6 @@ var require_compose_collection = __commonJS(function(exports) {
   exports.composeCollection = composeCollection;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/compose/resolve-block-scalar.js
 var require_resolve_block_scalar = __commonJS(function(exports) {
   var Scalar = require_Scalar();
   function resolveBlockScalar(ctx, scalar, onError) {
@@ -4307,7 +4250,6 @@ var require_resolve_block_scalar = __commonJS(function(exports) {
   exports.resolveBlockScalar = resolveBlockScalar;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/compose/resolve-flow-scalar.js
 var require_resolve_flow_scalar = __commonJS(function(exports) {
   var Scalar = require_Scalar();
   var resolveEnd = require_resolve_end();
@@ -4523,7 +4465,6 @@ var require_resolve_flow_scalar = __commonJS(function(exports) {
   exports.resolveFlowScalar = resolveFlowScalar;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/compose/compose-scalar.js
 var require_compose_scalar = __commonJS(function(exports) {
   var identity = require_identity();
   var Scalar = require_Scalar();
@@ -4601,7 +4542,6 @@ var require_compose_scalar = __commonJS(function(exports) {
   exports.composeScalar = composeScalar;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/compose/util-empty-scalar-position.js
 var require_util_empty_scalar_position = __commonJS(function(exports) {
   function emptyScalarPosition(offset, before, pos) {
     if (before) {
@@ -4628,7 +4568,6 @@ var require_util_empty_scalar_position = __commonJS(function(exports) {
   exports.emptyScalarPosition = emptyScalarPosition;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/compose/compose-node.js
 var require_compose_node = __commonJS(function(exports) {
   var Alias = require_Alias();
   var identity = require_identity();
@@ -4731,7 +4670,6 @@ var require_compose_node = __commonJS(function(exports) {
   exports.composeNode = composeNode;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/compose/compose-doc.js
 var require_compose_doc = __commonJS(function(exports) {
   var Document = require_Document();
   var composeNode = require_compose_node();
@@ -4771,7 +4709,6 @@ var require_compose_doc = __commonJS(function(exports) {
   exports.composeDoc = composeDoc;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/compose/composer.js
 var require_composer = __commonJS(function(exports) {
   var node_process = __require("process");
   var directives = require_directives();
@@ -4962,7 +4899,6 @@ ${end.comment}` : end.comment;
   exports.Composer = Composer;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/parse/cst-scalar.js
 var require_cst_scalar = __commonJS(function(exports) {
   var resolveBlockScalar = require_resolve_block_scalar();
   var resolveFlowScalar = require_resolve_flow_scalar();
@@ -5152,7 +5088,6 @@ var require_cst_scalar = __commonJS(function(exports) {
   exports.setScalarValue = setScalarValue;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/parse/cst-stringify.js
 var require_cst_stringify = __commonJS(function(exports) {
   var stringify = (cst) => ("type" in cst) ? stringifyToken(cst) : stringifyItem(cst);
   function stringifyToken(token) {
@@ -5210,7 +5145,6 @@ var require_cst_stringify = __commonJS(function(exports) {
   exports.stringify = stringify;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/parse/cst-visit.js
 var require_cst_visit = __commonJS(function(exports) {
   var BREAK = Symbol("break visit");
   var SKIP = Symbol("skip children");
@@ -5269,7 +5203,6 @@ var require_cst_visit = __commonJS(function(exports) {
   exports.visit = visit;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/parse/cst.js
 var require_cst = __commonJS(function(exports) {
   var cstScalar = require_cst_scalar();
   var cstStringify = require_cst_stringify();
@@ -5370,7 +5303,6 @@ var require_cst = __commonJS(function(exports) {
   exports.tokenType = tokenType;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/parse/lexer.js
 var require_lexer = __commonJS(function(exports) {
   var cst = require_cst();
   function isEmpty(ch) {
@@ -5967,7 +5899,6 @@ var require_lexer = __commonJS(function(exports) {
   exports.Lexer = Lexer;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/parse/line-counter.js
 var require_line_counter = __commonJS(function(exports) {
   class LineCounter {
     constructor() {
@@ -5995,7 +5926,6 @@ var require_line_counter = __commonJS(function(exports) {
   exports.LineCounter = LineCounter;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/parse/parser.js
 var require_parser = __commonJS(function(exports) {
   var node_process = __require("process");
   var cst = require_cst();
@@ -6851,7 +6781,6 @@ var require_parser = __commonJS(function(exports) {
   exports.Parser = Parser;
 });
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/public-api.js
 var require_public_api = __commonJS(function(exports) {
   var composer = require_composer();
   var Document = require_Document();
@@ -7385,7 +7314,8 @@ function writeManifest(m) {
     "",
     "schema = 1",
     `catalog = ${q(m.catalog)}`,
-    `channel = ${q(m.channel)}`
+    `channel = ${q(m.channel)}`,
+    '# "adopted" keeps draft practices out; "include-draft" lets the filters select them.'
   ];
   const select = [
     ["domains", m.select.domains],
@@ -7466,7 +7396,6 @@ function writeError(err, json = false) {
 import { existsSync as existsSync3, readFileSync as readFileSync3, writeFileSync as writeFileSync3 } from "fs";
 import { join as join3 } from "path";
 
-// node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/index.js
 var composer = require_composer();
 var Document = require_Document();
 var Schema = require_Schema();
@@ -7821,6 +7750,12 @@ import { join as join2 } from "path";
 
 // packages/cli/src/lib/transport.ts
 var PROTOCOLS = new Set(["http:", "https:", "file:"]);
+function redact(url) {
+  const copy = new URL(url.href);
+  copy.username = "";
+  copy.password = "";
+  return copy.href;
+}
 function resolvePracticeUrl(mdUrl, catalogUrl) {
   const base = new URL(catalogUrl);
   let url;
@@ -7832,7 +7767,7 @@ function resolvePracticeUrl(mdUrl, catalogUrl) {
   if (!PROTOCOLS.has(url.protocol))
     throw new ConfigError(`md_url ${mdUrl} must be http(s) or file`);
   if (url.username || url.password)
-    throw new ConfigError(`md_url ${mdUrl} must not carry credentials`);
+    throw new ConfigError("md_url must not carry credentials");
   if (url.origin !== base.origin)
     return new URL(url.pathname + url.search, base).href;
   return url.href;
@@ -7887,7 +7822,7 @@ function createTransport(baseUrl, opts = {}) {
         if (!PROTOCOLS.has(current.protocol))
           throw new NetworkError(`refusing ${current.href}: unsupported scheme`);
         if (current.username || current.password)
-          throw new NetworkError(`refusing ${current.href}: credentials are not allowed`);
+          throw new NetworkError(`refusing ${redact(current)}: credentials are not allowed`);
         if (current.origin !== base.origin)
           throw new NetworkError(`refusing ${current.href}: outside ${base.origin}`);
         if (!quiet)
@@ -7940,7 +7875,7 @@ function listVendored(root) {
     return [];
   return readdirSync(dir).filter((name) => VENDORED.test(name)).sort();
 }
-function verifyVendoredBytes(id, p, raw) {
+function verifyVendoredSemantics(id, p, raw) {
   const practice = practiceFromMarkdown(raw);
   if (practice.id !== id || practice.version !== p.version) {
     throw new IntegrityError(`${id}: bytes say ${practice.id}@${practice.version}, expected ${id}@${p.version}`);
@@ -7948,13 +7883,16 @@ function verifyVendoredBytes(id, p, raw) {
   const hash = contentHash(practice);
   if (hash !== p.content_hash)
     throw new IntegrityError(`${id}: content hash ${hash} does not match the lock's ${p.content_hash}`);
-  const sha = sha256Hex(raw);
-  if (sha !== p.file_sha256)
-    throw new IntegrityError(`${id}: file hash ${sha} does not match the lock's ${p.file_sha256}`);
   const rules = parseRules(raw);
   if (JSON.stringify(rules) !== JSON.stringify(p.rules)) {
     throw new IntegrityError(`${id}: rules parsed from the bytes do not match the lock`);
   }
+}
+function verifyVendoredBytes(id, p, raw) {
+  verifyVendoredSemantics(id, p, raw);
+  const sha = sha256Hex(raw);
+  if (sha !== p.file_sha256)
+    throw new IntegrityError(`${id}: file hash ${sha} does not match the lock's ${p.file_sha256}`);
 }
 async function readVendored(root, lock, id) {
   const p = lock.practices[id];
@@ -8221,6 +8159,12 @@ async function planLock(opts) {
     }
     if (level === "none" && entry.content_hash !== ex.content_hash) {
       throw new IntegrityError(`${entry.id}@${entry.version}: catalogue content hash changed under an unchanged version`);
+    }
+    if (level === "none") {
+      const expectedUrl = resolvePracticeUrl(entry.md_url, catalog.catalogUrl);
+      if (ex.md_url !== expectedUrl) {
+        throw new IntegrityError(`${entry.id}@${entry.version}: lock md_url ${ex.md_url} does not match the catalogue's ${expectedUrl}`);
+      }
     }
     try {
       await readVendored(root, existing, entry.id);
@@ -8807,6 +8751,26 @@ async function check(opts) {
       else if (rule.keyword !== "MUST")
         add("config", "E_WAIVER", `waiver for ${w.practice} rule ${w.rule} is ${rule.keyword}, not MUST`);
     }
+    const bindingKey = (b) => `${b.rule}:${b.check}`;
+    for (const [id, p] of Object.entries(lock.practices)) {
+      const cfg = manifest.practice[id];
+      if (cfg?.mode === "off") {
+        add("stale", "E_LOCK_CONFIG", `${id}: mode = "off" in the manifest but present in the lock; run \`agentpractices lock\``);
+        continue;
+      }
+      const mode = cfg?.mode ?? "enforce";
+      const tighten = [...cfg?.tighten ?? []].sort((a, b) => a - b);
+      const enforce = cfg?.enforce ?? [];
+      const lockTighten = [...p.tighten].sort((a, b) => a - b);
+      const lockEnforce = [...p.enforce];
+      if (p.mode !== mode || JSON.stringify(lockTighten) !== JSON.stringify(tighten) || JSON.stringify(lockEnforce.map(bindingKey).sort()) !== JSON.stringify(enforce.map(bindingKey).sort())) {
+        add("stale", "E_LOCK_CONFIG", `${id}: lock config differs from the manifest; run \`agentpractices lock\``);
+      }
+    }
+    const sortedWaivers = (ws) => [...ws].sort((a, b) => a.practice.localeCompare(b.practice) || a.rule - b.rule);
+    if (JSON.stringify(sortedWaivers(lock.waivers)) !== JSON.stringify(sortedWaivers(manifest.waiver))) {
+      add("stale", "E_LOCK_WAIVER", "lock waivers differ from the manifest; run `agentpractices lock`");
+    }
     for (const [id, p] of Object.entries(lock.practices)) {
       if (p.review_by < today)
         add("info", "W_REVIEW", `${id}: review_by ${p.review_by} has passed; a catalogue problem`);
@@ -8862,6 +8826,29 @@ async function check(opts) {
           } else {
             add("info", "I_UPDATE", `${id}: ${level} update ${entry.version} available; policy ${policy}`);
           }
+          add("info", "W_UNAUTHENTICATED", `${id}@${lock.practices[id].version} is behind the catalogue (${entry.version}); its bytes cannot be authenticated against the current catalogue`);
+        }
+        try {
+          const expected = await planLock({
+            root,
+            manifest,
+            manifestRaw,
+            catalog,
+            resolution,
+            existing: lock,
+            transport,
+            upgrade: false,
+            allowMajor: false,
+            today
+          });
+          if (!locksEqual(expected.lock, lock, { ignoreCatalogMetadata: true })) {
+            add("stale", "E_LOCK_DRIFT", "the lock differs from what the manifest and catalogue produce; run `agentpractices lock`");
+          }
+        } catch (e) {
+          if (e instanceof CliError)
+            add(e.exitCode === 3 ? "integrity" : "config", "E_LOCK_DRIFT", e.message);
+          else
+            throw e;
         }
       }
     } catch (e) {
@@ -8909,7 +8896,7 @@ async function runCheck(parsed) {
 }
 
 // packages/cli/src/lib/commands/init.ts
-import { existsSync as existsSync6, readdirSync as readdirSync2, rmSync as rmSync2, writeFileSync as writeFileSync4 } from "fs";
+import { existsSync as existsSync6, readFileSync as readFileSync6, readdirSync as readdirSync2, rmSync as rmSync2, writeFileSync as writeFileSync4 } from "fs";
 import { join as join6 } from "path";
 var has = (root, ...names) => names.some((name) => existsSync6(join6(root, name)));
 function inspectRepo(root) {
@@ -8945,6 +8932,30 @@ function inspectRepo(root) {
     stage,
     channel: "include-draft"
   };
+}
+var GITATTR = [
+  "# agentpractices: line endings are part of the hash",
+  "agentpractices.toml text eol=lf",
+  "agentpractices.lock.json text eol=lf",
+  ".agentpractices/** text eol=lf"
+];
+function ensureGitattributes(root) {
+  const path = join6(root, ".gitattributes");
+  const existing = existsSync6(path) ? readFileSync6(path, "utf8") : "";
+  const lines = existing.split(`
+`);
+  const missing = GITATTR.filter((line) => !lines.includes(line));
+  if (!missing.length)
+    return false;
+  const lead = existing && !existing.endsWith(`
+`) ? `
+` : "";
+  const gap = existing ? `
+` : "";
+  writeFileSync4(path, existing + lead + gap + missing.join(`
+`) + `
+`);
+  return true;
 }
 function checkCatalogUrl(value) {
   let url;
@@ -9013,7 +9024,14 @@ async function runInit(parsed) {
   };
   if (globals.dryRun) {
     if (globals.json) {
-      writeJson({ command: "init", manifest: "agentpractices.toml", lock: "agentpractices.lock.json", practices, dryRun: true });
+      writeJson({
+        command: "init",
+        manifest: "agentpractices.toml",
+        lock: "agentpractices.lock.json",
+        practices,
+        gitattributes: false,
+        dryRun: true
+      });
     } else {
       writeLine(manifestRaw.trimEnd());
       writeLine(`would lock ${practices.length} practices (${draft} draft): ${practices.map((p) => `${p.id}@${p.version}`).join(", ")}`);
@@ -9036,17 +9054,30 @@ async function runInit(parsed) {
     }
     throw e;
   }
+  let wroteGitattributes = false;
+  try {
+    wroteGitattributes = ensureGitattributes(root);
+  } catch (e) {
+    plan.warnings.push(`could not write .gitattributes: ${e.message}`);
+  }
   if (globals.json) {
-    writeJson({ command: "init", manifest: "agentpractices.toml", lock: "agentpractices.lock.json", practices, dryRun: false });
+    writeJson({
+      command: "init",
+      manifest: "agentpractices.toml",
+      lock: "agentpractices.lock.json",
+      practices,
+      gitattributes: wroteGitattributes,
+      dryRun: false
+    });
   } else if (!globals.quiet) {
-    writeLine(`initialized: ${practices.length} practices (${draft} draft); wrote agentpractices.toml, agentpractices.lock.json and ${practices.length} vendored files`);
+    writeLine(`initialized: ${practices.length} practices (${draft} draft); wrote agentpractices.toml, agentpractices.lock.json and ${practices.length} vendored files${wroteGitattributes ? "; pinned LF line endings in .gitattributes" : ""}`);
   }
   warnings();
   return 0;
 }
 
 // packages/cli/src/lib/commands/lock.ts
-import { existsSync as existsSync7, readFileSync as readFileSync6, writeFileSync as writeFileSync5 } from "fs";
+import { existsSync as existsSync7, readFileSync as readFileSync7, writeFileSync as writeFileSync5 } from "fs";
 import { join as join7 } from "path";
 var ID7 = /^BP-\d{4}$/;
 function report(parsed, plan, dryRun, locked, warnings) {
@@ -9102,7 +9133,7 @@ async function runLock(parsed) {
   const manifestPath = join7(globals.root, "agentpractices.toml");
   if (!existsSync7(manifestPath))
     throw new ConfigError("no agentpractices.toml; run `agentpractices init` first");
-  const manifestRaw = readFileSync6(manifestPath, "utf8");
+  const manifestRaw = readFileSync7(manifestPath, "utf8");
   const manifest = parseManifest(manifestRaw);
   const today = new Date().toISOString().slice(0, 10);
   validateManifest(manifest, { today });
@@ -9154,7 +9185,7 @@ async function runLock(parsed) {
 }
 
 // packages/cli/src/lib/commands/remove.ts
-import { existsSync as existsSync8, readFileSync as readFileSync7 } from "fs";
+import { existsSync as existsSync8, readFileSync as readFileSync8 } from "fs";
 import { join as join8 } from "path";
 var ID8 = /^BP-\d{4}$/;
 var matchesFilters = (entry, m) => {
@@ -9175,7 +9206,7 @@ async function runRemove(parsed) {
   const manifestPath = join8(globals.root, "agentpractices.toml");
   if (!existsSync8(manifestPath))
     throw new ConfigError("no agentpractices.toml; run `agentpractices init` first");
-  const originalRaw = readFileSync7(manifestPath, "utf8");
+  const originalRaw = readFileSync8(manifestPath, "utf8");
   const current = parseManifest(originalRaw);
   const transport = createTransport(current.catalog, {
     timeoutMs: globals.timeoutMs,
@@ -9237,7 +9268,7 @@ async function runRemove(parsed) {
 }
 
 // packages/cli/src/lib/commands/sync.ts
-import { existsSync as existsSync9, readFileSync as readFileSync8, rmSync as rmSync3 } from "fs";
+import { existsSync as existsSync9, readFileSync as readFileSync9, rmSync as rmSync3 } from "fs";
 import { join as join9 } from "path";
 async function planSync(opts) {
   const fetched = [];
@@ -9259,8 +9290,15 @@ async function planSync(opts) {
     }
     if (!opts.transport)
       throw new IntegrityError(`${id}: no transport for a repair`);
+    const missing = !existsSync9(join9(opts.root, p.vendored));
     const raw = await opts.transport.get(p.md_url);
-    verifyVendoredBytes(id, p, raw);
+    verifyVendoredSemantics(id, p, raw);
+    if (sha256Hex(raw) !== p.file_sha256) {
+      if (missing) {
+        throw new StaleError(`${id}@${p.version}: the catalogue serves different bytes for the same content; run \`agentpractices lock\` to re-pin`);
+      }
+      throw new IntegrityError(`${id}@${p.version}: the vendored file is corrupt and the catalogue's bytes do not match the lock's file hash`);
+    }
     fetched.push({ id, version: p.version, raw });
     verified.push(id);
   }
@@ -9289,15 +9327,20 @@ async function runSync(parsed) {
     throw new ConfigError("no agentpractices.lock.json; run `agentpractices lock` first");
   const warnings = [];
   const manifestPath = join9(globals.root, "agentpractices.toml");
+  let manifest = null;
   if (existsSync9(manifestPath)) {
-    const raw = readFileSync8(manifestPath, "utf8");
+    const raw = readFileSync9(manifestPath, "utf8");
+    manifest = parseManifest(raw);
     if (manifestSha256(raw) !== lock.manifest_sha256) {
       warnings.push("agentpractices.toml changed since the lock; run `agentpractices lock`");
+    }
+    if (manifest.catalog !== lock.catalog.url) {
+      throw new StaleError("lock catalogue URL differs from the manifest; run `agentpractices lock`");
     }
   } else {
     warnings.push("agentpractices.toml is missing; syncing the lock as-is");
   }
-  const transport = frozen ? null : createTransport(lock.catalog.url, { timeoutMs: globals.timeoutMs, quiet: globals.quiet || globals.json });
+  const transport = frozen ? null : createTransport(manifest?.catalog ?? lock.catalog.url, { timeoutMs: globals.timeoutMs, quiet: globals.quiet || globals.json });
   const plan = await planSync({ root: globals.root, lock, transport, frozen });
   plan.warnings.unshift(...warnings);
   const result = globals.dryRun ? {

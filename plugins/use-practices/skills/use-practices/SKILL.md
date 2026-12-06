@@ -30,13 +30,15 @@ Copy this into your task list and tick each line:
 bun <skill base directory>/scripts/agentpractices.js init
 ```
 
-`init` inspects the repository, writes the manifest, resolves and vendors the selected practices, and writes the lock. Commit all three: `agentpractices.toml`, `agentpractices.lock.json` and `.agentpractices/`.
+`init` inspects the repository, writes the manifest, resolves and vendors the selected practices, writes the lock, and adds `.gitattributes` lines so the byte-hashed files keep LF. Commit the manifest, the lock, `.agentpractices/` and the `.gitattributes` lines. Protect `agentpractices.toml`, `agentpractices.lock.json` and `.agentpractices/` with CODEOWNERS now; `init` installs that touchpoint in phase 2.
 
 Phase 1 does not install the SessionStart hook, CI workflow, `AGENTS.md` block or `CODEOWNERS`. Add the CI gate yourself until phase 2:
 
 ```sh
-bunx agentpractices@1.0.0 check --frozen
+bunx agentpractices@1.0.0 check
 ```
+
+Use the online `check` in CI so a same-version catalogue change is caught. Use `check --frozen` for worktree setup and offline runs; it verifies internal consistency only.
 
 ## Add and remove
 
@@ -49,13 +51,13 @@ bun <skill base directory>/scripts/agentpractices.js add BP-0042 --mode advise
 bun <skill base directory>/scripts/agentpractices.js remove BP-0107 --reason "no network services"
 ```
 
-`remove` needs `--reason` when a selection filter still matches the practice, because the CLI then records a dated exclusion in the manifest. A practice that a filter still selects cannot be removed silently.
+`remove` needs `--reason` when a selection filter still matches the practice, because the CLI then records an exclusion in the manifest. A practice that a filter still selects cannot be removed silently. `add` and `remove` rewrite the manifest canonically; comments between tables are not preserved.
 
 ## Lock, sync and check
 
 - `bun <skill base directory>/scripts/agentpractices.js lock` resolves the manifest against the catalogue. It keeps locked versions unless `--upgrade` is passed. `--locked` writes nothing and fails when the lock would change.
 - `bun <skill base directory>/scripts/agentpractices.js sync` makes `.agentpractices/` match the lock. `--frozen` works offline and never fetches.
-- `bun <skill base directory>/scripts/agentpractices.js check` validates the lock, the vendored bytes, bindings and waivers. `--frozen` is offline; run it in CI and worktree setup. Make `check` a required branch check.
+- `bun <skill base directory>/scripts/agentpractices.js check` validates the lock, the vendored bytes, bindings and waivers, and compares the lock with the manifest and the catalogue. `--locked` is an explicit alias for the default online check. Run the online `check` in CI so a same-version catalogue change is caught. `--frozen` is offline and verifies internal consistency only; use it for worktree setup. Make `check` a required branch check. A locked version that is behind the catalogue cannot be authenticated against the current catalogue; `check` reports `W_UNAUTHENTICATED`, so keep the lock current.
 
 Exit codes: `0` ok; `1` config (an expired waiver or a bad rule reference); `2` stale (the lock would change) or a usage error; `3` integrity (a hash mismatch, or a changed hash under an unchanged version). A `3` blocks agent work until a person reviews it: a practice that changed without a version bump is exactly how an injected instruction would arrive.
 
@@ -70,7 +72,7 @@ For a review, produce one row per rule in the practices bound to the Reviewer:
 | Rule | Result | Evidence |
 | --- | --- | --- |
 | BP-0145 r2 | met | `bun run verify` runs the dry-run test |
-| BP-0001 r5 | waived | Waiver for BP-0001 r5, approved until 2026-06-30 |
+| BP-0001 r5 | waived | Waiver for BP-0001 r5, approved until 2027-06-30 |
 | BP-0078 r13 | not applicable | This repository has no protected branch |
 
 Results are `met`, `waived` or `not applicable`. Post the table as the `practices` status on the pull request.
@@ -87,4 +89,4 @@ The `[roles]` table in the manifest maps project agent names to catalogue roles,
 - `2` stale: run `lock` on a branch and commit the result with the manifest change.
 - `1` config: fix the manifest, or add a dated waiver with the principal's approval. Never loosen a MUST any other way.
 
-See https://agentpractices.dev/ for the corpus and the manifest and lock reference.
+See https://agentpractices.dev/ for the corpus. The manifest and lock reference is `packages/cli/README.md` in the repository.

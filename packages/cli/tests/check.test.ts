@@ -221,6 +221,7 @@ describe('online stale and integrity', () => {
       const r = checkCLI(repo);
       expect(r.code).toBe(0);
       expect(r.json.problems.some((p: any) => p.severity === 'info' && p.message.includes('patch'))).toBe(true);
+      expect(r.json.problems.some((p: any) => p.code === 'W_UNAUTHENTICATED')).toBe(true);
     } finally {
       repo.cleanup();
     }
@@ -372,6 +373,88 @@ describe('modes and precedence', () => {
       expect(r.json.exitCode).toBe(0);
       expect(r.json.exitCode).toBe(r.code);
       expect(Array.isArray(r.json.problems)).toBe(true);
+    } finally {
+      repo.cleanup();
+    }
+  });
+});
+
+describe('lock drift', () => {
+  const editLock = (repo: Repo, edit: (lock: any) => void) => {
+    const lock = JSON.parse(readFileSync(join(repo.root, LOCK), 'utf8'));
+    edit(lock);
+    writeFileSync(join(repo.root, LOCK), serializeLock(lock));
+  };
+  const frozenCheck = (repo: Repo) =>
+    check({
+      root: repo.root,
+      frozen: true,
+      transport: {
+        get: async () => {
+          throw new Error('frozen must not fetch');
+        },
+      },
+    });
+
+  test('a mode edit is stale offline and online', async () => {
+    const repo = makeRepo([{ id: 'BP-0001', version: '1.0.0' }]);
+    try {
+      await lockAt(repo);
+      editLock(repo, (lock) => { lock.practices['BP-0001'].mode = 'advise'; });
+      expect((await frozenCheck(repo)).exitCode).toBe(2);
+      expect(checkCLI(repo).code).toBe(2);
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  test('a tighten or enforce edit is stale offline', async () => {
+    const repo = makeRepo([{ id: 'BP-0001', version: '1.0.0' }]);
+    try {
+      await lockAt(repo);
+      editLock(repo, (lock) => { lock.practices['BP-0001'].tighten = [2]; });
+      expect((await frozenCheck(repo)).exitCode).toBe(2);
+
+      editLock(repo, (lock) => {
+        lock.practices['BP-0001'].tighten = [];
+        lock.practices['BP-0001'].enforce = [{ rule: 1, check: 'reviewer' }];
+      });
+      expect((await frozenCheck(repo)).exitCode).toBe(2);
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  test('a waiver invented in the lock is stale offline', async () => {
+    const repo = makeRepo([{ id: 'BP-0001', version: '1.0.0' }]);
+    try {
+      await lockAt(repo);
+      editLock(repo, (lock) => {
+        lock.waivers = [{ practice: 'BP-0001', rule: 1, reason: 'x', expires: '2027-03-31', approved_by: 'x' }];
+      });
+      expect((await frozenCheck(repo)).exitCode).toBe(2);
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  test('metadata drift is stale online', async () => {
+    const repo = makeRepo([{ id: 'BP-0001', version: '1.0.0' }]);
+    try {
+      await lockAt(repo);
+      editLock(repo, (lock) => { lock.practices['BP-0001'].selected_by = ['all']; });
+      expect(checkCLI(repo).code).toBe(2);
+    } finally {
+      repo.cleanup();
+    }
+  });
+
+  test('an edited same-version md_url is integrity online', async () => {
+    const repo = makeRepo([{ id: 'BP-0001', version: '1.0.0' }]);
+    try {
+      await lockAt(repo);
+      editLock(repo, (lock) => { lock.practices['BP-0001'].md_url = 'https://example.test/other.md'; });
+      expect(checkCLI(repo).code).toBe(3);
     } finally {
       repo.cleanup();
     }
