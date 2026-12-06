@@ -29,6 +29,9 @@
       "bin": {
         "agentpractices": "./dist/cli.js",
       },
+      "devDependencies": {
+        "yaml": "^2.9.1",
+      },
     },
   },
   "packages": {
