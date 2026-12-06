@@ -4,10 +4,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { Catalog, CatalogEntry } from '../src/lib/catalog';
+import { loadCatalog, type Catalog, type CatalogEntry } from '../src/lib/catalog';
 import { practiceFromMarkdown } from '../src/lib/frontmatter';
 import { contentHash } from '../src/lib/hash';
+import { applyLock, planLock, readLock } from '../src/lib/lock';
 import { parseManifest, writeManifest, type Manifest } from '../src/lib/manifest';
+import { resolveSelection } from '../src/lib/resolve';
 import { createTransport, type Transport } from '../src/lib/transport';
 
 export interface PracticeSpec {
@@ -131,4 +133,24 @@ export function manifestFor(repo: Repo, body: string): { manifest: Manifest; man
   const manifestRaw = writeManifest(manifest);
   writeFileSync(join(repo.root, 'agentpractices.toml'), manifestRaw);
   return { manifest, manifestRaw };
+}
+
+/** Lock a test repo with a given manifest, and make the manifest file match it. */
+export async function lockRepo(repo: Repo, manifest = repo.manifest, manifestRaw = repo.manifestRaw): Promise<void> {
+  const catalog = await loadCatalog(repo.catalogUrl, repo.transport);
+  const resolution = resolveSelection(manifest, catalog);
+  const plan = await planLock({
+    root: repo.root,
+    manifest,
+    manifestRaw,
+    catalog,
+    resolution,
+    existing: await readLock(repo.root),
+    transport: repo.transport,
+    upgrade: false,
+    allowMajor: false,
+    today: '2026-12-06',
+  });
+  await applyLock(plan, repo.root);
+  writeFileSync(join(repo.root, 'agentpractices.toml'), manifestRaw);
 }

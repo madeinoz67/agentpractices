@@ -2,8 +2,10 @@
 // author: Stephen Eaton
 import { resolve } from 'node:path';
 import { COMMANDS, parseArgv, type ParsedArgv } from './lib/args';
+import { runAdd } from './lib/commands/add';
 import { runCheck } from './lib/commands/check';
 import { runLock } from './lib/commands/lock';
+import { runRemove } from './lib/commands/remove';
 import { runSync } from './lib/commands/sync';
 import { CliError, UsageError } from './lib/errors';
 import { writeError, writeLine } from './lib/output';
@@ -97,8 +99,10 @@ export async function main(argv: string[]): Promise<number> {
   }
 
   const handlers: Record<string, (p: ParsedArgv) => Promise<number>> = {
+    add: runAdd,
     check: runCheck,
     lock: runLock,
+    remove: runRemove,
     sync: runSync,
   };
   const handler = handlers[parsed.command];
