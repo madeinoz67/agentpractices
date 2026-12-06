@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 // author: Stephen Eaton
 import { resolve } from 'node:path';
-import { COMMANDS, parseArgv } from './lib/args';
+import { COMMANDS, parseArgv, type ParsedArgv } from './lib/args';
+import { runSync } from './lib/commands/sync';
 import { CliError, UsageError } from './lib/errors';
 import { writeError, writeLine } from './lib/output';
 import { VERSION } from './version';
@@ -93,9 +94,21 @@ export async function main(argv: string[]): Promise<number> {
     return 2;
   }
 
-  // Tasks 7–11 replace this placeholder with the real command dispatch.
-  writeError(new UsageError(`the ${parsed.command} command is not implemented in this build`), globals.json);
-  return 2;
+  const handlers: Record<string, (p: ParsedArgv) => Promise<number>> = { sync: runSync };
+  const handler = handlers[parsed.command];
+  if (!handler) {
+    writeError(new UsageError(`the ${parsed.command} command is not implemented in this build`), globals.json);
+    return 2;
+  }
+  try {
+    return await handler(parsed);
+  } catch (err) {
+    if (err instanceof CliError) {
+      writeError(err, globals.json);
+      return err.exitCode;
+    }
+    throw err;
+  }
 }
 
 /** `bun src/cli.ts` has the script at argv[1]; a compiled binary does not. */

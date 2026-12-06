@@ -24,6 +24,22 @@ export function listVendored(root: string): string[] {
   return readdirSync(dir).filter((name) => VENDORED.test(name)).sort();
 }
 
+/** Every hash and rule list the lock records for a practice must match the bytes exactly. */
+export function verifyVendoredBytes(id: string, p: LockedPractice, raw: string): void {
+  const practice = practiceFromMarkdown(raw);
+  if (practice.id !== id || practice.version !== p.version) {
+    throw new IntegrityError(`${id}: bytes say ${practice.id}@${practice.version}, expected ${id}@${p.version}`);
+  }
+  const hash = contentHash(practice);
+  if (hash !== p.content_hash) throw new IntegrityError(`${id}: content hash ${hash} does not match the lock's ${p.content_hash}`);
+  const sha = sha256Hex(raw);
+  if (sha !== p.file_sha256) throw new IntegrityError(`${id}: file hash ${sha} does not match the lock's ${p.file_sha256}`);
+  const rules = parseRules(raw);
+  if (JSON.stringify(rules) !== JSON.stringify(p.rules)) {
+    throw new IntegrityError(`${id}: rules parsed from the bytes do not match the lock`);
+  }
+}
+
 /** Read a pinned copy and check every hash the lock records for it. */
 export async function readVendored(root: string, lock: Lock, id: string): Promise<string> {
   const p: LockedPractice | undefined = lock.practices[id];
@@ -39,18 +55,7 @@ export async function readVendored(root: string, lock: Lock, id: string): Promis
   }
   if (!stat.isFile() || stat.isSymbolicLink()) throw new IntegrityError(`${id}: ${expected} is not a regular file`);
   const raw = readFileSync(path, 'utf8');
-  const sha = sha256Hex(raw);
-  if (sha !== p.file_sha256) throw new IntegrityError(`${id}: file hash ${sha} does not match the lock's ${p.file_sha256}`);
-  const practice = practiceFromMarkdown(raw);
-  if (practice.id !== id || practice.version !== p.version) {
-    throw new IntegrityError(`${id}: vendored file says ${practice.id}@${practice.version}, expected ${id}@${p.version}`);
-  }
-  const hash = contentHash(practice);
-  if (hash !== p.content_hash) throw new IntegrityError(`${id}: content hash ${hash} does not match the lock's ${p.content_hash}`);
-  const rules = parseRules(raw);
-  if (JSON.stringify(rules) !== JSON.stringify(p.rules)) {
-    throw new IntegrityError(`${id}: rules parsed from the vendored file do not match the lock`);
-  }
+  verifyVendoredBytes(id, p, raw);
   return raw;
 }
 
