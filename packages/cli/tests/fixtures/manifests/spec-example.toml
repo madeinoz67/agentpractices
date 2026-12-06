@@ -1,0 +1,42 @@
+# The manifest example from the lock-file specification, with valid placeholder IDs.
+schema  = 1
+catalog = "https://agentpractices.dev/catalog.json"
+channel = "adopted"
+
+[select]
+domains = ["D.AGT.*", "D.SWE.CLI"]
+roles   = ["orchestrator", "planner", "implementer", "reviewer"]
+stage   = ["plan", "build", "verify"]
+include = ["BP-0042"]
+exclude = ["BP-0107"]
+
+[update]
+patch = "auto"
+minor = "pr"
+major = "manual"
+
+[roles]
+orchestrator = ["dispatcher"]
+planner      = ["architect"]
+implementer  = ["implementer"]
+reviewer     = ["reviewer", "verifier"]
+
+[practice."BP-0042"]
+mode    = "enforce"
+tighten = [4]
+enforce = [
+  { rule = 1, check = "ci:practices" },
+  { rule = 2, check = "lint:cli-exit-codes" },
+  { rule = 4, check = "reviewer" },
+]
+
+[practice."BP-0107"]
+mode   = "off"
+reason = "No network services in this repo"
+
+[[waiver]]
+practice    = "BP-0042"
+rule        = 3
+reason      = "Legacy exit code 2 kept for v1 compatibility"
+expires     = "2027-03-31"
+approved_by = "madeinoz67"
