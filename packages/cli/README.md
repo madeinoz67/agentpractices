@@ -113,7 +113,7 @@ The same build ships three ways at the same version as the `use-practices` plugi
 - the `use-practices` Claude Code plugin (bundled single-file JS)
 - compiled release binaries attached to GitHub releases, with a `SHA256SUMS` file
 
-A release tag `v1.0.0` must match `packages/cli/package.json`'s version. Publishing needs the `NPM_TOKEN` repository secret.
+A release tag `v1.0.0` must match `packages/cli/package.json`'s version. Publishing uses npm Trusted Publishing (OIDC) from `release.yml`; configure the trusted publisher on npmjs.com. No long-lived npm token is used.
 
 ## Develop
 

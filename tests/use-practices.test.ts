@@ -109,21 +109,26 @@ describe('use-practices packaging', () => {
     expect(job.permissions).toEqual({ contents: 'write', 'id-token': 'write' });
     for (const step of job.steps) if (step.uses) expect(step.uses).toMatch(/@[0-9a-f]{40}$/);
     const runs = job.steps.map((s: any) => s.run ?? '').join('\n');
-    expect(JSON.stringify(job)).toContain('secrets.NPM_TOKEN');
     expect(runs).toContain('npm publish --provenance --access public');
     for (const target of ['bun-linux-x64', 'bun-linux-arm64', 'bun-darwin-x64', 'bun-darwin-arm64']) {
       expect(runs).toContain(target);
     }
     expect(runs).toContain('v$version');
     expect(runs).toContain('GITHUB_REF_NAME');
+    const setupNode = job.steps.find((s: any) => String(s.uses ?? '').startsWith('actions/setup-node@'));
+    expect(setupNode).toBeDefined();
+    expect(setupNode.uses).toMatch(/@[0-9a-f]{40}$/);
+    expect(setupNode.with['node-version']).toBe('24');
+    expect(setupNode.with['package-manager-cache']).toBe(false);
+    expect(runs).not.toContain('NODE_AUTH_TOKEN');
+    expect(runs).not.toContain('NPM_TOKEN');
+    expect(runs).not.toContain('npm config set');
     const compile = job.steps.findIndex((s: any) => /Compile the release binaries/.test(s.name ?? ''));
     const publish = job.steps.findIndex((s: any) => /Publish to npm/.test(s.name ?? ''));
     expect(compile).toBeGreaterThan(-1);
     expect(publish).toBeGreaterThan(compile);
     expect(runs).toContain('sha256sum');
     expect(runs).toContain('SHA256SUMS');
-    expect(runs).toContain('${NODE_AUTH_TOKEN}');
-    expect(runs).not.toContain('npm config set');
   });
 
   test('the site, README and CHANGELOG document use-practices', () => {

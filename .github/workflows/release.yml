@@ -16,6 +16,11 @@ jobs:
         with: { persist-credentials: false }
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with: { bun-version: 1.4.5, no-cache: true }
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
       - run: bun install --frozen-lockfile
       - name: Check the tag matches the CLI version
         run: |
@@ -35,12 +40,7 @@ jobs:
           sha256sum agentpractices-* > SHA256SUMS
       - name: Publish to npm
         working-directory: packages/cli
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          printf '//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}\n' > .npmrc
-          npm publish --provenance --access public
-          rm -f .npmrc
+        run: npm publish --provenance --access public
       - name: Upload the binaries to the release
         env:
           GH_TOKEN: ${{ github.token }}
