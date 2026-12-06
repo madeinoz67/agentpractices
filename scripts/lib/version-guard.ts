@@ -3,17 +3,13 @@
 import { createHash } from 'node:crypto';
 import type { Practice } from './practices';
 import type { Issue } from './taxonomy';
+import { contentHash } from '../../packages/cli/src/lib/hash';
 
-/** Fields that define what a practice says. Version and dates are excluded: they describe the content, not change it. */
-export function contentHash(p: Practice): string {
-  const norm = (s: string) => s.replace(/\r\n?/g, '\n').split('\n').map((l) => l.trimEnd()).join('\n').trim();
-  const payload = {
-    title: p.title, description: norm(p.description), domain: p.domain, type: p.type,
-    roles: p.roles, stage: p.stage, status: p.status, related: p.related, superseded_by: p.superseded_by,
-    sources: p.sources.map((s) => ({ title: s.title, url: s.url, note: s.note })), body: norm(p.body),
-  };
-  return 'sha256:' + createHash('sha256').update(JSON.stringify(payload)).digest('hex');
-}
+/**
+ * The one implementation lives in the CLI package, where the lock verifier uses it too.
+ * Fields that define what a practice says are hashed; version and dates are excluded.
+ */
+export { contentHash };
 
 /** One hash for the whole corpus: every practice's id, version and content hash, sorted. */
 export function corpusIdentity(ps: Practice[]): string {

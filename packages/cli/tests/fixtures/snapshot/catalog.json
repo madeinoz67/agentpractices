@@ -1,0 +1,454 @@
+{
+  "version": 1,
+  "taxonomy_version": "0.11.0",
+  "generated": "2026-12-06T00:00:00.000Z",
+  "base_url": "https://agentpractices.dev/",
+  "count": 7,
+  "practices": [
+    {
+      "id": "BP-0001",
+      "title": "Design CLIs for agents and humans",
+      "description": "Build command-line tools an agent can drive reliably and a person can still use comfortably.",
+      "domain": "D.SWE.CLI",
+      "type": "guideline",
+      "roles": [
+        "implementer"
+      ],
+      "stage": [
+        "build"
+      ],
+      "status": "draft",
+      "version": "2.0.0",
+      "updated": "2026-12-02",
+      "reviewed": "2026-12-02",
+      "review_by": "2027-12-02",
+      "related": [
+        "BP-0007"
+      ],
+      "superseded_by": null,
+      "sources": [
+        {
+          "title": "Command Line Interface Guidelines",
+          "url": "https://clig.dev/",
+          "note": "The human-and-machine CLI guidance this practice condenses: stdout for data, stderr for everything else, and a JSON path"
+        },
+        {
+          "title": "POSIX Utility Conventions",
+          "url": "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap12.html",
+          "note": "The older standard behind the conventions the rules keep, such as option syntax and exit status meaning"
+        }
+      ],
+      "slug": "software-engineering/cli-design/design-clis-for-agents",
+      "content_hash": "sha256:8e2401f7f9f9ddfa4357af34fd436ffcfad7802a01b873318dd0008959c8f7a7",
+      "domain_path": [
+        "Software Engineering",
+        "CLI Design"
+      ],
+      "url": "https://agentpractices.dev/software-engineering/cli-design/design-clis-for-agents/",
+      "md_url": "md/BP-0001@2.0.0.md",
+      "report_url": "https://github.com/madeinoz67/agentpractices/issues/new?template=report-practice-problem.yml&title=%5BProblem%5D%3A+BP-0001%402.0.0&practice=BP-0001%402.0.0"
+    },
+    {
+      "id": "BP-0018",
+      "title": "Author agent skills that load at the right time and do one job well",
+      "description": "Write each skill as one focused capability with a precise description, a short SKILL.md, detail in references, deterministic work in scripts, and tests against real tasks.",
+      "domain": "D.AGT.SKL",
+      "type": "guideline",
+      "roles": [
+        "implementer",
+        "any"
+      ],
+      "stage": [
+        "plan",
+        "build",
+        "verify"
+      ],
+      "status": "draft",
+      "version": "2.0.0",
+      "updated": "2026-12-02",
+      "reviewed": "2026-12-02",
+      "review_by": "2027-12-02",
+      "related": [
+        "BP-0019",
+        "BP-0016",
+        "BP-0007",
+        "BP-0006"
+      ],
+      "superseded_by": null,
+      "sources": [
+        {
+          "title": "Agent Skills specification",
+          "url": "https://agentskills.io/specification",
+          "note": "Normative directory and frontmatter contract behind the name pattern, the description length cap and the skills-ref validator"
+        },
+        {
+          "title": "Claude Code docs — Skills",
+          "url": "https://code.claude.com/docs/en/skills",
+          "note": "How Claude Code loads skills by description and the disable-model-invocation flag that keeps deploy and delete skills user-invoked"
+        },
+        {
+          "title": "Claude Platform docs — Skill authoring best practices",
+          "url": "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices",
+          "note": "Progressive disclosure discipline, the under-500-line SKILL.md limit and testing skills on real tasks before relying on them"
+        },
+        {
+          "title": "Ai insider — Lauren Tan reveals how 30+ AI agents ship PRs while you sleep",
+          "url": "https://www.youtube.com/watch?v=6hxp0SpGxz8",
+          "note": "Past chats as the record of the real process, and the instruction to turn repeated interventions into lint rules or new skills; behind rule 14"
+        },
+        {
+          "title": "Ai insider — Lauren Tan reveals how to build a 21+ agent GrokBot team",
+          "url": "https://www.youtube.com/watch?v=PcO998TSzIz",
+          "note": "Evals as unit tests for skills, a rubric written by the coordinator, subagents run in directories that hide the evaluation, a model other than the worker as judge, and hill-climbing the score across models; behind rules 15 to 17"
+        }
+      ],
+      "slug": "agent-engineering/skills-reusable-procedures/author-agent-skills",
+      "content_hash": "sha256:7071722870f2dae59858c79f65f8fcf34b5f5b9c969bc82d71320e1319533050",
+      "domain_path": [
+        "Agent Engineering",
+        "Skills & Reusable Procedures"
+      ],
+      "url": "https://agentpractices.dev/agent-engineering/skills-reusable-procedures/author-agent-skills/",
+      "md_url": "md/BP-0018@2.0.0.md",
+      "report_url": "https://github.com/madeinoz67/agentpractices/issues/new?template=report-practice-problem.yml&title=%5BProblem%5D%3A+BP-0018%402.0.0&practice=BP-0018%402.0.0"
+    },
+    {
+      "id": "BP-0074",
+      "title": "Choose skills, MCP servers, CLIs or hooks for each capability",
+      "description": "Skills carry know-how (procedures, conventions, references, helper scripts) and load only when relevant; MCP servers carry access (authenticated, governed connections to systems); CLIs and scripts carry actions an agent with a shell can run cheaply; hooks carry rules that must always hold; always-loaded instructions carry the few facts every task needs. Pick by what the capability is, combine them, and ship a server's skills with the server where the client supports it.",
+      "domain": "D.AGT.SKL",
+      "type": "guideline",
+      "roles": [
+        "planner",
+        "implementer"
+      ],
+      "stage": [
+        "plan",
+        "build"
+      ],
+      "status": "draft",
+      "version": "1.1.0",
+      "updated": "2026-11-30",
+      "reviewed": "2026-11-30",
+      "review_by": "2027-11-30",
+      "related": [
+        "BP-0018",
+        "BP-0019",
+        "BP-0030",
+        "BP-0055",
+        "BP-0073",
+        "BP-0021",
+        "BP-0015",
+        "BP-0017",
+        "BP-0062"
+      ],
+      "superseded_by": null,
+      "sources": [
+        {
+          "title": "Anthropic Engineering — Equipping agents for the real world with Agent Skills",
+          "url": "https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills",
+          "note": "Anthropic's split of skills as procedural knowledge from MCP as access to external tools, the distinction the whole table rests on"
+        },
+        {
+          "title": "Agent Skills specification",
+          "url": "https://agentskills.io/specification",
+          "note": "The portable SKILL.md format that keeps a server's skills installable as plain Agent Skills where the client lacks the extension"
+        },
+        {
+          "title": "MCP — Skills extension overview",
+          "url": "https://modelcontextprotocol.io/extensions/skills/overview",
+          "note": "How MCP clients discover a server's usage skills alongside its tools, so instructions arrive with the connection"
+        },
+        {
+          "title": "MCP — SEP-2640 Skills Extension",
+          "url": "https://modelcontextprotocol.io/seps/2640-skills-extension",
+          "note": "The normative io.modelcontextprotocol/skills extension and its final status, which lets a server ship instructions with its tool definitions"
+        }
+      ],
+      "slug": "agent-engineering/skills-reusable-procedures/choose-skills-mcp-clis-or-hooks",
+      "content_hash": "sha256:b990c0763f7f312f9411b65b489cb325db6e34a0473fb935c692381d2ee2f103",
+      "domain_path": [
+        "Agent Engineering",
+        "Skills & Reusable Procedures"
+      ],
+      "url": "https://agentpractices.dev/agent-engineering/skills-reusable-procedures/choose-skills-mcp-clis-or-hooks/",
+      "md_url": "md/BP-0074@1.1.0.md",
+      "report_url": "https://github.com/madeinoz67/agentpractices/issues/new?template=report-practice-problem.yml&title=%5BProblem%5D%3A+BP-0074%401.1.0&practice=BP-0074%401.1.0"
+    },
+    {
+      "id": "BP-0094",
+      "title": "Name CLI flags and subcommands so callers can guess them",
+      "description": "Use the standard flag names, long forms and noun-verb subcommands that callers already expect, and never alias a prefix.",
+      "domain": "D.SWE.CLI",
+      "type": "guideline",
+      "roles": [
+        "implementer"
+      ],
+      "stage": [
+        "build"
+      ],
+      "status": "draft",
+      "version": "1.0.1",
+      "updated": "2026-11-27",
+      "reviewed": "2026-11-27",
+      "review_by": "2027-11-27",
+      "related": [
+        "BP-0001",
+        "BP-0055",
+        "BP-0071"
+      ],
+      "superseded_by": null,
+      "sources": [
+        {
+          "title": "Command Line Interface Guidelines — Arguments and flags",
+          "url": "https://clig.dev/#arguments-and-flags",
+          "note": "Sets the conventions for long and short flag forms and for not inventing a new word for an old idea"
+        },
+        {
+          "title": "Command Line Interface Guidelines — Subcommands",
+          "url": "https://clig.dev/#subcommands",
+          "note": "Backs the noun verb subcommand shape and the warning against names a caller can confuse"
+        },
+        {
+          "title": "Command Line Interface Guidelines — Help",
+          "url": "https://clig.dev/#help",
+          "note": "The reason help must repeat the standard flags, since a caller arrives without reading it first"
+        },
+        {
+          "title": "GNU Coding Standards — Command-Line Interfaces",
+          "url": "https://www.gnu.org/prep/standards/html_node/Command_002dLine-Interfaces.html",
+          "note": "Fixes long option names and allows options after positional arguments, which is why a flag works on either side"
+        }
+      ],
+      "slug": "software-engineering/cli-design/name-cli-flags-and-subcommands-so-callers-can-guess-them",
+      "content_hash": "sha256:ea6e260e76b806efcc5ad2343446644576f671df5f1f84171203d760bce05c99",
+      "domain_path": [
+        "Software Engineering",
+        "CLI Design"
+      ],
+      "url": "https://agentpractices.dev/software-engineering/cli-design/name-cli-flags-and-subcommands-so-callers-can-guess-them/",
+      "md_url": "md/BP-0094@1.0.1.md",
+      "report_url": "https://github.com/madeinoz67/agentpractices/issues/new?template=report-practice-problem.yml&title=%5BProblem%5D%3A+BP-0094%401.0.1&practice=BP-0094%401.0.1"
+    },
+    {
+      "id": "BP-0100",
+      "title": "Use pstack through poteto-mode",
+      "description": "Run engineering work through pstack's poteto-mode orchestrator, its named playbooks and specialists, with every principle read before it is applied.",
+      "domain": "D.AGT.SKL",
+      "type": "guideline",
+      "roles": [
+        "orchestrator",
+        "planner",
+        "implementer",
+        "reviewer"
+      ],
+      "stage": [
+        "plan",
+        "build",
+        "verify"
+      ],
+      "status": "adopted",
+      "version": "1.0.1",
+      "updated": "2026-11-29",
+      "reviewed": "2026-11-29",
+      "review_by": "2027-11-29",
+      "related": [
+        "BP-0019",
+        "BP-0030",
+        "BP-0049",
+        "BP-0044"
+      ],
+      "superseded_by": null,
+      "sources": [
+        {
+          "title": "pstack — README",
+          "url": "https://github.com/cursor/plugins/blob/main/pstack/README.md",
+          "note": "The shape of the suite (55 skills, 22 playbooks), how work enters through /poteto-mode, and the Claude Code adapter that renames commands and skips Cursor-only steps"
+        },
+        {
+          "title": "pstack — poteto-mode/SKILL.md",
+          "url": "https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/SKILL.md",
+          "note": "The non-negotiables and routing triggers behind rules 3, 4, 9 and 10, and the read-then-cite requirement behind rules 6 and 7"
+        },
+        {
+          "title": "pstack — poteto-mode/worker.md",
+          "url": "https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-mode/worker.md",
+          "note": "The kickoff line every worker must see, and the four acts that are the only reason a worker stops, behind rules 5 and 12"
+        },
+        {
+          "title": "pstack — setup-pstack/SKILL.md",
+          "url": "https://github.com/cursor/plugins/blob/main/pstack/skills/setup-pstack/SKILL.md",
+          "note": "The three budget labels, the per-role model mapping, and the rule that no model slug is written unless this session proved it is available"
+        },
+        {
+          "title": "pstack — poteto-help/SKILL.md",
+          "url": "https://github.com/cursor/plugins/blob/main/pstack/skills/poteto-help/SKILL.md",
+          "note": "That a file you route to outranks the index that points at it, which is the basis of rule 6"
+        },
+        {
+          "title": "pstack — architect/SKILL.md",
+          "url": "https://github.com/cursor/plugins/blob/main/pstack/skills/architect/SKILL.md",
+          "note": "The specialist trigger for design across a function boundary, and the hand-off to arena when the design is large or contested"
+        }
+      ],
+      "slug": "agent-engineering/skills-reusable-procedures/use-pstack-through-poteto-mode",
+      "content_hash": "sha256:2abf045f2422f68fd5af1d6f018f16bbb81046e8182660c25dbe15cd90ed2093",
+      "domain_path": [
+        "Agent Engineering",
+        "Skills & Reusable Procedures"
+      ],
+      "url": "https://agentpractices.dev/agent-engineering/skills-reusable-procedures/use-pstack-through-poteto-mode/",
+      "md_url": "md/BP-0100@1.0.1.md",
+      "report_url": "https://github.com/madeinoz67/agentpractices/issues/new?template=report-practice-problem.yml&title=%5BProblem%5D%3A+BP-0100%401.0.1&practice=BP-0100%401.0.1"
+    },
+    {
+      "id": "BP-0144",
+      "title": "Host a practice corpus for your domain",
+      "description": "How an organisation or project hosts its own governed practice corpus, derived from an upstream corpus or sovereign, and keeps it usable by agents.",
+      "domain": "D.KNO.TAX",
+      "type": "guideline",
+      "roles": [
+        "orchestrator",
+        "planner",
+        "implementer"
+      ],
+      "stage": [
+        "plan",
+        "build",
+        "operate"
+      ],
+      "status": "adopted",
+      "version": "3.0.0",
+      "updated": "2026-12-04",
+      "reviewed": "2026-12-04",
+      "review_by": "2027-06-04",
+      "related": [
+        "BP-0004",
+        "BP-0014",
+        "BP-0015",
+        "BP-0148"
+      ],
+      "superseded_by": null,
+      "sources": [
+        {
+          "title": "W3C SKOS Reference",
+          "url": "https://www.w3.org/TR/skos-reference/",
+          "note": "Concept IDs are permanent, deprecation keeps a replacement pointer, and exactMatch and broadMatch record how a local concept relates to the concept it derives from; rules 4, 8 and 9 depend on this."
+        },
+        {
+          "title": "ANSI/NISO Z39.19 — Guidelines for the Construction, Format, and Management of Monolingual Controlled Vocabularies",
+          "url": "https://www.niso.org/publications/ansiniso-z3919-2005-r2010",
+          "note": "Thesaurus extension rules cover scope notes, choosing the most specific concept, splitting siblings on one principle and where polyhierarchy is allowed; rules 6 and 7 depend on this."
+        },
+        {
+          "title": "Semantic Versioning 2.0.0",
+          "url": "https://semver.org/",
+          "note": "Independently versioned artefacts are pinned and cited by version, and a content change takes a bump; rules 1, 10 and 14 depend on this, and rule 2 depends on it for the versioned shape."
+        },
+        {
+          "title": "Software Heritage — Persistent Identifiers",
+          "url": "https://docs.softwareheritage.org/devel/swh-model/persistent-identifiers.html",
+          "note": "A content-addressed identifier hashes the artefact set it names, so the identifier cannot drift from the content; rule 2 and the examples depend on this."
+        },
+        {
+          "title": "Open Container Initiative — Image Spec, Descriptors",
+          "url": "https://github.com/opencontainers/image-spec/blob/main/descriptor.md",
+          "note": "A digest names exact content while a tag can move, which is why a published build identity uses a digest; rule 2 and the examples depend on this."
+        },
+        {
+          "title": "GitHub Docs — Syncing a fork",
+          "url": "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/syncing-a-fork",
+          "note": "The supported way to keep a derived copy in step with the repository it came from; rule 14 depends on this."
+        },
+        {
+          "title": "Documenting Architecture Decisions — Michael Nygard",
+          "url": "https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions",
+          "note": "A decision that changes a shared structure is recorded with its context and consequence; rule 7 uses this for the record kept when a top-level domain is added."
+        },
+        {
+          "title": "Agent Best Practices — Add a practice",
+          "url": "https://agentpractices.dev/contributing/add-a-practice/",
+          "note": "The corpus's ownership rule states that one practice owns an obligation and another states the local application in its own words and links to the owner; rule 10 depends on this."
+        },
+        {
+          "title": "Agent Best Practices — How agents use this site",
+          "url": "https://agentpractices.dev/how-agents-use-this-site/",
+          "note": "The consumption contract for a corpus is to fetch the machine outputs rather than HTML, cite BP-NNNN@x.y.z and follow superseded_by; rules 10, 11 and 14 depend on this."
+        },
+        {
+          "title": "AGENTS.md — a simple, open format for guiding coding agents",
+          "url": "https://agents.md/",
+          "note": "The project instruction file is where an agent learns which practices and commands bind its repository; rule 12 depends on this."
+        }
+      ],
+      "slug": "knowledge-modelling/taxonomy/host-a-practice-corpus-for-your-domain",
+      "content_hash": "sha256:dfba16aaa2463c20cfb7ed8dfbe1c0f92695c2fe4a7c2e3dbc009e15b44cc5d2",
+      "domain_path": [
+        "Knowledge Modelling",
+        "Taxonomy"
+      ],
+      "url": "https://agentpractices.dev/knowledge-modelling/taxonomy/host-a-practice-corpus-for-your-domain/",
+      "md_url": "md/BP-0144@3.0.0.md",
+      "report_url": "https://github.com/madeinoz67/agentpractices/issues/new?template=report-practice-problem.yml&title=%5BProblem%5D%3A+BP-0144%403.0.0&practice=BP-0144%403.0.0"
+    },
+    {
+      "id": "BP-0145",
+      "title": "Make --dry-run a no-side-effect preview of the real run",
+      "description": "Make a dry run show exactly what the real run would do, and prove it does none of it.",
+      "domain": "D.SWE.CLI",
+      "type": "guideline",
+      "roles": [
+        "implementer",
+        "reviewer"
+      ],
+      "stage": [
+        "build",
+        "verify",
+        "operate"
+      ],
+      "status": "adopted",
+      "version": "1.0.0",
+      "updated": "2026-12-02",
+      "reviewed": "2026-12-02",
+      "review_by": "2027-06-02",
+      "related": [
+        "BP-0001",
+        "BP-0094",
+        "BP-0092",
+        "BP-0086"
+      ],
+      "superseded_by": null,
+      "sources": [
+        {
+          "title": "Kubernetes API concepts — Dry-run",
+          "url": "https://kubernetes.io/docs/reference/using-api/api-concepts/",
+          "note": "The guarantee these rules copy — a dry-run request runs the normal stages up to persistence, is guaranteed to have no other side effects, returns a response as close as possible to the real one, authorizes identically, and fails rather than risk a side-effecting step"
+        },
+        {
+          "title": "Command Line Interface Guidelines (clig.dev)",
+          "url": "https://clig.dev/",
+          "note": "Defines the switch and what a caller expects from it — `-n, --dry-run` does not run the command but describes the changes that would occur, so the caller can see what will happen before committing"
+        },
+        {
+          "title": "Terraform plan command",
+          "url": "https://developer.hashicorp.com/terraform/cli/commands/plan",
+          "note": "Plan makes no changes, one plan can be rendered or saved and later executed, and a speculative plan is a snapshot that may differ from the final apply — the basis of the snapshot warning and the one-plan rule"
+        },
+        {
+          "title": "AWS CLI ec2 run-instances — --dry-run",
+          "url": "https://docs.aws.amazon.com/cli/latest/reference/ec2/run-instances.html",
+          "note": "The counterexample — EC2's `--dry-run` only checks permissions and returns an error response with no plan, the shape the permission-probe rule forbids"
+        }
+      ],
+      "slug": "software-engineering/cli-design/make-dry-run-a-no-side-effect-preview-of-the-real-run",
+      "content_hash": "sha256:1f4ed0edf8b9dc40fb0ce92ca18f35ce6755a2bafc194099d406545873a67d3e",
+      "domain_path": [
+        "Software Engineering",
+        "CLI Design"
+      ],
+      "url": "https://agentpractices.dev/software-engineering/cli-design/make-dry-run-a-no-side-effect-preview-of-the-real-run/",
+      "md_url": "md/BP-0145@1.0.0.md",
+      "report_url": "https://github.com/madeinoz67/agentpractices/issues/new?template=report-practice-problem.yml&title=%5BProblem%5D%3A+BP-0145%401.0.0&practice=BP-0145%401.0.0"
+    }
+  ]
+}
