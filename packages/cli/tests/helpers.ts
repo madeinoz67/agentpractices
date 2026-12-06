@@ -135,6 +135,20 @@ export function manifestFor(repo: Repo, body: string): { manifest: Manifest; man
   return { manifest, manifestRaw };
 }
 
+/** Write a minimal taxonomy beside a test catalogue, so filter vocabulary is known. */
+export function writeTaxonomy(root: string, domains: string[]): void {
+  const facets = {
+    role: ['any', 'orchestrator', 'planner', 'implementer', 'reviewer', 'researcher'].map((id) => ({ id })),
+    stage: ['plan', 'build', 'verify', 'operate'].map((id) => ({ id })),
+    type: ['guideline'].map((id) => ({ id })),
+    status: ['draft', 'adopted', 'deprecated'].map((id) => ({ id })),
+  };
+  writeFileSync(
+    join(root, 'taxonomy.json'),
+    JSON.stringify({ version: '0.0.0', domains: domains.map((id) => ({ id, label: id, children: [] })), facets }, null, 2) + '\n',
+  );
+}
+
 /** Lock a test repo with a given manifest, and make the manifest file match it. */
 export async function lockRepo(repo: Repo, manifest = repo.manifest, manifestRaw = repo.manifestRaw): Promise<void> {
   const catalog = await loadCatalog(repo.catalogUrl, repo.transport);

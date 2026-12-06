@@ -39,7 +39,7 @@ const GLOBAL_VALUE = new Map<string, 'timeoutMs' | 'root'>([
 
 /** Phase 1 commands and the command flags each one accepts. Global flags are stripped first. */
 const COMMAND_FLAGS: Record<string, Record<string, FlagKind>> = {
-  init: { agent: 'bool' },
+  init: { agent: 'bool', pr: 'bool', catalog: 'value' },
   add: { mode: 'value', bind: 'value', domain: 'value', role: 'value', stage: 'value' },
   remove: { reason: 'value' },
   lock: { upgrade: 'bool', 'upgrade-practice': 'value', allow: 'value', locked: 'bool' },

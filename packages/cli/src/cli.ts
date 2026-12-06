@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { COMMANDS, parseArgv, type ParsedArgv } from './lib/args';
 import { runAdd } from './lib/commands/add';
 import { runCheck } from './lib/commands/check';
+import { runInit } from './lib/commands/init';
 import { runLock } from './lib/commands/lock';
 import { runRemove } from './lib/commands/remove';
 import { runSync } from './lib/commands/sync';
@@ -32,6 +33,7 @@ Flags:
   --dry-run           report the plan, write nothing
   --timeout <ms>      network timeout (default 30000)
   --root <dir>        repository root (default: current directory)
+  --catalog <url>     catalogue URL for init (default: https://agentpractices.dev/catalog.json)
   -h, --help          show this help
   --version           show the version
 
@@ -101,6 +103,7 @@ export async function main(argv: string[]): Promise<number> {
   const handlers: Record<string, (p: ParsedArgv) => Promise<number>> = {
     add: runAdd,
     check: runCheck,
+    init: runInit,
     lock: runLock,
     remove: runRemove,
     sync: runSync,
