@@ -47,7 +47,7 @@ Commit the manifest, the lock, `.agentpractices/` and the `.gitattributes` lines
 | `plugins/create-practice/` | Claude Code plugin `create-practice`: propose, scaffold and verify new practices |
 | `plugins/use-practices/` | Claude Code plugin `use-practices`: the bundled CLI and the adopt, add, remove, lock, sync and check skill |
 | `packages/cli/` | The `agentpractices` CLI: manifest, lock, vendoring, sync and check; published to npm and released as binaries |
-| `docs/superpowers/` | Design spec and implementation plan |
+| `docs/superpowers/` | Design spec, implementation plan and handoffs |
 
 ## Develop
 
