@@ -1,5 +1,18 @@
 // author: Stephen Eaton
-import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  constants,
+  existsSync,
+  fstatSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { IntegrityError, IoError } from './errors';
 import { practiceFromMarkdown } from './frontmatter';
@@ -66,16 +79,22 @@ export async function readVendored(root: string, lock: Lock, id: string): Promis
   const expected = vendoredPath(id, p.version);
   if (p.vendored !== expected) throw new IntegrityError(`${id}: lock says vendored ${p.vendored}, expected ${expected}`);
   const path = join(root, expected);
-  let stat;
+  // Open once and read from the descriptor: a check-then-read on the path is a TOCTOU race,
+  // and O_NOFOLLOW refuses a symlink at open time.
+  let fd: number;
   try {
-    stat = lstatSync(path);
+    fd = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
   } catch {
-    throw new IntegrityError(`${id}: vendored file ${expected} is missing`);
+    throw new IntegrityError(`${id}: vendored file ${expected} is missing or is not a regular file`);
   }
-  if (!stat.isFile() || stat.isSymbolicLink()) throw new IntegrityError(`${id}: ${expected} is not a regular file`);
-  const raw = readFileSync(path, 'utf8');
-  verifyVendoredBytes(id, p, raw);
-  return raw;
+  try {
+    if (!fstatSync(fd).isFile()) throw new IntegrityError(`${id}: ${expected} is not a regular file`);
+    const raw = readFileSync(fd, 'utf8');
+    verifyVendoredBytes(id, p, raw);
+    return raw;
+  } finally {
+    closeSync(fd);
+  }
 }
 
 /** Temp file then rename, so a reader never sees a partial vendored copy. */

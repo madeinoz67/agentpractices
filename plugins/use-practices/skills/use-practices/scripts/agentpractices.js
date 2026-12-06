@@ -7883,7 +7883,20 @@ import { existsSync as existsSync2, readFileSync as readFileSync2 } from "fs";
 import { join as join3 } from "path";
 
 // packages/cli/src/lib/vendored.ts
-import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync as renameSync2, rmSync as rmSync2, writeFileSync as writeFileSync2 } from "fs";
+import {
+  closeSync,
+  constants,
+  existsSync,
+  fstatSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  readdirSync,
+  renameSync as renameSync2,
+  rmSync as rmSync2,
+  writeFileSync as writeFileSync2
+} from "fs";
 import { join as join2 } from "path";
 var ID4 = /^BP-\d{4}$/;
 var VERSION = /^\d+\.\d+\.\d+$/;
@@ -7940,17 +7953,21 @@ async function readVendored(root, lock, id) {
   if (p.vendored !== expected)
     throw new IntegrityError(`${id}: lock says vendored ${p.vendored}, expected ${expected}`);
   const path = join2(root, expected);
-  let stat;
+  let fd;
   try {
-    stat = lstatSync(path);
+    fd = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
   } catch {
-    throw new IntegrityError(`${id}: vendored file ${expected} is missing`);
+    throw new IntegrityError(`${id}: vendored file ${expected} is missing or is not a regular file`);
   }
-  if (!stat.isFile() || stat.isSymbolicLink())
-    throw new IntegrityError(`${id}: ${expected} is not a regular file`);
-  const raw = readFileSync(path, "utf8");
-  verifyVendoredBytes(id, p, raw);
-  return raw;
+  try {
+    if (!fstatSync(fd).isFile())
+      throw new IntegrityError(`${id}: ${expected} is not a regular file`);
+    const raw = readFileSync(fd, "utf8");
+    verifyVendoredBytes(id, p, raw);
+    return raw;
+  } finally {
+    closeSync(fd);
+  }
 }
 async function writeVendored(root, id, version, raw) {
   const rel = vendoredPath(id, version);
