@@ -1,7 +1,7 @@
 ---
 name: use-practices
 description: Pin the agentpractices.dev practices that govern this repository in a hand-edited manifest and a generated lock, vendor the exact versions agents read, and gate work on a stale, tampered or expired state. USE WHEN adopting practices in a repo, adding or removing a practice, locking or syncing, checking a lock in CI or a worktree, citing a rule as BP-NNNN rN, or preparing a reviewer conformance table. NOT FOR writing new practices (use create-practice), or editing agentpractices.lock.json or .agentpractices/ by hand.
-compatibility: Requires Bun 1.0 or later to run scripts/agentpractices.js.
+compatibility: Requires Bun 1.4.5 or later to run scripts/agentpractices.js.
 metadata:
   version: 1.0.0
 ---
