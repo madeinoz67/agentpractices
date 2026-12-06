@@ -115,6 +115,8 @@ describe('use-practices packaging', () => {
     }
     expect(runs).toContain('v$version');
     expect(runs).toContain('GITHUB_REF_NAME');
+    const checkout = job.steps.find((s: any) => String(s.uses ?? '').startsWith('actions/checkout@'));
+    expect(checkout.with['fetch-depth']).toBe(0);
     const setupNode = job.steps.find((s: any) => String(s.uses ?? '').startsWith('actions/setup-node@'));
     expect(setupNode).toBeDefined();
     expect(setupNode.uses).toMatch(/@[0-9a-f]{40}$/);
