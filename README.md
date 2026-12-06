@@ -33,7 +33,7 @@ A third plugin pins the exact practices that govern a repository. It ships the C
 /plugin install use-practices@agentpractices-marketplace
 ```
 
-Commit the manifest, the lock, `.agentpractices/` and the `.gitattributes` lines; protect them with CODEOWNERS until the phase 2 touchpoints land. The same CLI ships on npm (`bunx agentpractices@1.0.0`) and as compiled release binaries. See [`packages/cli/README.md`](packages/cli/README.md) for the command contract, exit codes and JSON schemas.
+Commit the manifest, the lock, `.agentpractices/` and the `.gitattributes` lines; protect them with CODEOWNERS until the phase 2 touchpoints land. The same CLI ships on npm (`bunx agentpractices@1.0.1`) and as compiled release binaries. See [`packages/cli/README.md`](packages/cli/README.md) for the command contract, exit codes and JSON schemas.
 
 ## Layout
 

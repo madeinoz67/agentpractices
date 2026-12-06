@@ -5,7 +5,7 @@ Pin the [agentpractices.dev](https://agentpractices.dev/) practices that govern 
 A project declares the practices that govern it in a hand-edited manifest, `agentpractices.toml`. The CLI resolves that manifest into a generated lock, `agentpractices.lock.json`, and pinned Markdown in `.agentpractices/BP-NNNN@<version>.md`. Agents read the pinned copies, never the live site.
 
 ```sh
-bunx agentpractices@1.0.0 init
+bunx agentpractices@1.0.1 init
 git add agentpractices.toml agentpractices.lock.json .agentpractices .gitattributes
 ```
 
@@ -109,11 +109,11 @@ Protect `agentpractices.toml`, `agentpractices.lock.json` and `.agentpractices/`
 
 The same build ships three ways at the same version as the `use-practices` plugin:
 
-- npm: `bunx agentpractices@1.0.0`
+- npm: `bunx agentpractices@1.0.1`
 - the `use-practices` Claude Code plugin (bundled single-file JS)
 - compiled release binaries attached to GitHub releases, with a `SHA256SUMS` file
 
-A release tag `v1.0.0` must match `packages/cli/package.json`'s version. Publishing uses npm Trusted Publishing (OIDC) from `release.yml`; configure the trusted publisher on npmjs.com. No long-lived npm token is used.
+A release tag `v1.0.1` must match `packages/cli/package.json`'s version. Publishing uses npm Trusted Publishing (OIDC) from `release.yml`; configure the trusted publisher on npmjs.com. No long-lived npm token is used.
 
 ## Develop
 
