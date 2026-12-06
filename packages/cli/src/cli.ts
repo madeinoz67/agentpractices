@@ -2,6 +2,7 @@
 // author: Stephen Eaton
 import { resolve } from 'node:path';
 import { COMMANDS, parseArgv, type ParsedArgv } from './lib/args';
+import { runCheck } from './lib/commands/check';
 import { runLock } from './lib/commands/lock';
 import { runSync } from './lib/commands/sync';
 import { CliError, UsageError } from './lib/errors';
@@ -95,7 +96,11 @@ export async function main(argv: string[]): Promise<number> {
     return 2;
   }
 
-  const handlers: Record<string, (p: ParsedArgv) => Promise<number>> = { lock: runLock, sync: runSync };
+  const handlers: Record<string, (p: ParsedArgv) => Promise<number>> = {
+    check: runCheck,
+    lock: runLock,
+    sync: runSync,
+  };
   const handler = handlers[parsed.command];
   if (!handler) {
     writeError(new UsageError(`the ${parsed.command} command is not implemented in this build`), globals.json);
