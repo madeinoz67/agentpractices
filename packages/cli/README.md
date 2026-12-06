@@ -29,7 +29,7 @@ Global flags: `--json`, `-q`/`--quiet`, `--dry-run` (for mutating commands), `--
 
 `check --locked` is an explicit alias for the default online check. `check --frozen` is the offline mode.
 
-`lock --upgrade` moves patch and minor regardless of `[update]`; a major move needs `--allow major`. The `[update]` policy governs the phase 2 `update` command.
+`lock --upgrade` moves a level unless its `[update]` policy is `manual`; a manual major needs `--allow major`. A skipped manual update is reported, not failed. The phase 2 `update` command applies the same policy through pull requests.
 
 ## Exit codes
 

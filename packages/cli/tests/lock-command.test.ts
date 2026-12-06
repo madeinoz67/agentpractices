@@ -162,6 +162,30 @@ describe('lock command', () => {
     }
   });
 
+  test('--upgrade obeys the [update] policy', () => {
+    const repo = makeRepo([{ id: 'BP-0001', version: '1.0.0' }]);
+    try {
+      manifestFor(repo, 'channel = "include-draft"\n[select]\ninclude = ["BP-0001"]\n[update]\nminor = "manual"\n');
+      expect(run('lock', '--root', repo.root).code).toBe(0);
+      const minor = updateRepo(repo, [{ id: 'BP-0001', version: '1.1.0' }]);
+      const skipped = run('lock', '--upgrade', '--root', minor.root, '--json');
+      expect(skipped.code).toBe(0);
+      expect(skipped.err).toContain('skipped');
+      expect(JSON.parse(skipped.out).upgraded).toEqual([]);
+      expect(lockOf(minor).practices['BP-0001'].version).toBe('1.0.0');
+
+      manifestFor(minor, 'channel = "include-draft"\n[select]\ninclude = ["BP-0001"]\n[update]\nmajor = "auto"\n');
+      expect(run('lock', '--root', minor.root).code).toBe(0);
+      const major = updateRepo(minor, [{ id: 'BP-0001', version: '2.0.0' }]);
+      const applied = run('lock', '--upgrade', '--root', major.root, '--json');
+      expect(applied.code).toBe(0);
+      expect(JSON.parse(applied.out).upgraded).toEqual(['BP-0001']);
+      expect(lockOf(major).practices['BP-0001'].version).toBe('2.0.0');
+    } finally {
+      repo.cleanup();
+    }
+  });
+
   test('a truncated lock is rebuilt with a warning', () => {
     const repo = makeRepo([{ id: 'BP-0001', version: '1.0.0' }]);
     try {

@@ -8203,11 +8203,17 @@ async function planLock(opts) {
     }
     const canUpgrade = opts.upgrade && (!opts.upgradePractice || opts.upgradePractice === entry.id);
     if (level !== "none" && canUpgrade) {
-      if (level === "major" && !opts.allowMajor) {
+      const policy = opts.manifest.update[level];
+      const policyAllows = policy === "auto" || policy === "pr";
+      if (level === "major" && !policyAllows && !opts.allowMajor) {
         throw new StaleError(`${entry.id}: ${ex.version} -> ${entry.version} is a major change; pass --allow major`);
       }
-      jobs.push({ res, mode: "fetch", existing: ex, level });
-      continue;
+      if (level !== "major" && !policyAllows) {
+        warnings.push(`${entry.id}: ${level} update ${ex.version} -> ${entry.version} skipped; policy ${policy}`);
+      } else {
+        jobs.push({ res, mode: "fetch", existing: ex, level });
+        continue;
+      }
     }
     if (level === "none" && entry.content_hash !== ex.content_hash) {
       throw new IntegrityError(`${entry.id}@${entry.version}: catalogue content hash changed under an unchanged version`);
@@ -8260,7 +8266,7 @@ async function planLock(opts) {
       throw new Error(`planLock: ${id} was not fetched`);
     let tighten = res.tighten;
     let enforce = res.enforce;
-    if (job.existing && job.level === "major" && opts.allowMajor) {
+    if (job.existing && job.level === "major") {
       const invalidation = invalidateMajor(manifest, id);
       manifest = invalidation.manifest;
       manifestChanged = manifestChanged || invalidation.changed;

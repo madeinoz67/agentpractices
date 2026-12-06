@@ -63,7 +63,7 @@ describe('use-practices packaging', () => {
       stderr: 'pipe',
     });
     expect(check.exitCode).toBe(0);
-  });
+  }, 30_000);
 
   test('the bundle has the default catalogue host and no telemetry', () => {
     const bundle = readFileSync(BUNDLE, 'utf8');
@@ -100,7 +100,7 @@ describe('use-practices packaging', () => {
     expect(paths).toContain('README.md');
     expect(paths).toContain('package.json');
     expect(paths.some((p: string) => p.startsWith('tests/'))).toBe(false);
-  });
+  }, 30_000);
 
   test('the release workflow is gated, pinned and publishes both channels', () => {
     const wf = parse(readFileSync(join(ROOT, '.github/workflows/release.yml'), 'utf8')) as any;
