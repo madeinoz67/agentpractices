@@ -89,7 +89,7 @@ Recommended values are in the plan; the principal may override any of these befo
 9. **Plugin placement.** A new marketplace plugin `use-practices` at `plugins/use-practices/`, alongside `create-practice`; not folded into the existing `agentpractices` plugin. Plugin, skill, CLI package and bundled script share version `1.0.0`.
 10. **Phase 1 `init` scope.** It writes the manifest, lock and vendored files only. SessionStart hook, CI workflow, `AGENTS.md` block and `CODEOWNERS` are phase 2.
 11. **No catalogue changes in this PR.** The recommendations to publish `hash_alg`, a file hash, and parsed rules in `catalog.json` go in a separate issue. Phase 1 works without them.
-12. **Release publishing.** `.github/workflows/release.yml` on `v*` tags needs an `NPM_TOKEN` repository secret. The workflow is written now; the secret is an owner action.
+12. **Release publishing.** `.github/workflows/release.yml` on `v*` tags uses npm Trusted Publishing (OIDC) with `id-token: write` and `actions/setup-node`. No long-lived npm token is used. A brand-new package needs one manual placeholder publish before the trusted publisher can be configured; that bootstrap is an owner action.
 13. **Taxonomy is optional.** The spec's manifest names only `catalog.json`. The loader fetches `taxonomy.json` beside it when present and uses it to validate domain/role filters; a 404 downgrades to a warning and vocabulary derived from the catalogue's own entries plus the fixed stage enum. A catalogue that serves only `catalog.json` still locks and checks.
 
 ---
@@ -957,7 +957,7 @@ git commit -m "feat(plugin): use-practices skill with bundled CLI"
 
 - `packages/cli/package.json` has `name: "agentpractices"`, `version: "1.0.0"`, `bin.agentpractices` pointing at a built file, `files: ["dist", "README.md"]`, `publishConfig.access: "public"`, and `engines.bun`.
 - `npm pack --dry-run` in `packages/cli` lists `dist/cli.js`, `README.md` and `package.json`, and no test or fixture files.
-- `release.yml` parses, has `permissions: {}`, per-job permissions, SHA-pinned `uses`, an `NPM_TOKEN` step, `bun build --compile` for `bun-linux-x64`, `bun-linux-arm64`, `bun-darwin-x64` and `bun-darwin-arm64`, and a tag guard that the tag equals `v${package.version}`.
+- `release.yml` parses, has `permissions: {}`, per-job permissions, SHA-pinned `uses`, a Trusted Publishing step (`id-token: write`, `actions/setup-node`, no `NPM_TOKEN`), `bun build --compile` for `bun-linux-x64`, `bun-linux-arm64`, `bun-darwin-x64` and `bun-darwin-arm64`, and a tag guard that the tag equals `v${package.version}`.
 - The site's plugin table and README list `use-practices` with its install command.
 - `CHANGELOG.md` has an Unreleased bullet for `use-practices 1.0.0` and the CLI.
 
@@ -968,7 +968,7 @@ Expected: fails until the package metadata and workflow exist.
 
 - [ ] **Step 3: Implement the package, workflow and docs**
 
-README: commands, flags, exit codes, JSON schemas, the manifest/lock/vendored layout, hash semantics, the `file:` test hook, and the release channels. Release workflow: tag check, `bun install --frozen-lockfile`, `bun test`, `bun run verify`, `bun scripts/build-cli.ts --check`, `npm publish --provenance --access public` from `packages/cli`, then a matrix of `bun build --compile` and `gh release upload`. Document the `NPM_TOKEN` owner action in the plan's decisions.
+README: commands, flags, exit codes, JSON schemas, the manifest/lock/vendored layout, hash semantics, the `file:` test hook, and the release channels. Release workflow: tag check, `bun install --frozen-lockfile`, `bun test`, `bun run verify`, `bun scripts/build-cli.ts --check`, `npm publish --provenance --access public` from `packages/cli` over Trusted Publishing, then a matrix of `bun build --compile` and `gh release upload`. Document the trusted publisher setup and the first-publish bootstrap in the plan's decisions.
 
 - [ ] **Step 4: Run full verification**
 
