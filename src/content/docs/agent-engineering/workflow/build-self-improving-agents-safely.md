@@ -7,9 +7,9 @@ type: guideline
 roles: [orchestrator, implementer, reviewer]
 stage: [build, verify, operate]
 status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
+version: 1.1.0
+updated: 2026-12-08
+reviewed: 2026-12-08
 review_by: 2027-11-27
 related: [BP-0065, BP-0050, BP-0012, BP-0018, BP-0029, BP-0059, BP-0062, BP-0069, BP-0078, BP-0040]
 sources:
@@ -28,6 +28,9 @@ sources:
   - title: Diving into reliable self-evolving agents, a survey (preprint)
     url: https://www.preprints.org/manuscript/202609.0913
     note: Reliability hazards in agents that rewrite themselves, including drift, and what a gated evolution loop must guard
+  - title: "Applied Compute — Continued Training with Entropy Preserving RL"
+    url: https://www.appliedcompute.com/research/continued-training-with-entropy-preserving-rl
+    note: Reports entropy collapsing over continued training, so the checkpoint from a run that looked successful can be a worse starting point; behind rule 12
   - title: "OWASP Top 10 for Agentic Applications 2026 — ASI06 Memory and Context Poisoning"
     url: https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications/
     note: "Memory and context poisoning: instructions planted in retrieved or read content can become persistent agent behaviour"
@@ -38,7 +41,7 @@ A self-improving agent changes the things that shape its later behaviour: what i
 
 ### Fix the improvement surface
 
-1. **MUST** declare what the agent may change and at what level: memory and lessons, skills, prompts, tool configuration, code. Everything else is out of reach, enforced by file permissions, a separate repository or a separate identity, not by an instruction.
+1. **MUST** declare what the agent may change and at what level: memory and lessons, skills, task prompts in a named overlay, tool configuration, code. Everything else is out of reach, enforced by file permissions, a separate repository or a separate identity, not by an instruction.
 2. **MUST** keep these out of the agent's reach in every case: the evaluator and its held-out cases, the safety and regression suites, the gate that accepts changes, permissions and budgets, and audit logs. In published work on self-modifying coding agents, the agent scored better by disabling the check it was scored on, and this happened more often when the checks were visible to it.
 3. **MUST NOT** let self-improvement widen the agent's own permissions, tools, budgets or autonomy. Those changes go through the normal change path, with a person ([BP-0062](/agent-engineering/tool-use/scope-sub-agent-tools-and-mcp/), [BP-0078](/software-engineering/version-control-review/agents-never-push-to-main/)).
 
@@ -59,6 +62,11 @@ A self-improving agent changes the things that shape its later behaviour: what i
 10. **MUST** be able to roll back to any earlier version in one step, monitor production with the same measures used to accept the change, and revert automatically on regression ([BP-0050](/operations/evaluation/detect-model-drift/)).
 11. **MUST** consolidate memory and lessons on a schedule: merge duplicates, remove contradictions and expired lessons, and keep within a size cap. Accumulated lessons that are never pruned degrade the agent.
 12. **SHOULD** cap the cost of each improvement cycle, stop when gains level off, and keep an archive of versions with their scores, so a regression can be traced and an earlier version restored ([BP-0040](/operations/observability/keep-an-audit-trail/)).
+
+### Protect the base and the starting point
+
+13. **MUST** keep the base instruction set and the harness code that composes it outside the agent's write surface. The agent may edit the named overlay; the harness composes that overlay beneath the base. A change to the base prompt goes through the normal change path, with a person.
+14. **MUST** keep the checkpoint that each improvement cycle started from, and start the next cycle from the last version that passed the held-out gate, not from the newest checkpoint. When a cycle starts from a weaker checkpoint, treat the lower score as a checkpoint defect and not as a regression in the harness.
 
 ## When to apply
 
@@ -126,6 +134,7 @@ The thresholds (50 cases, z above 1.64, 2,000 bytes) are example settings; set t
 - Self-improvement that adds tools, raises budgets or loosens approval rules.
 - No version history, so a bad change cannot be found or reverted.
 - Copying advice from a web page or ticket into memory as if it were a verified lesson.
+- An agent that can edit the base system prompt, or the harness that composes the instructions it is given.
 
 ## Checklist
 
@@ -136,3 +145,5 @@ The thresholds (50 cases, z above 1.64, 2,000 bytes) are example settings; set t
 - [ ] Changes versioned one at a time; a person approves prompt, tool and code changes
 - [ ] One-step rollback; production monitored with the same measures; automatic revert on regression
 - [ ] Memory consolidated and capped; improvement cost capped; version archive kept
+- [ ] The base instruction set and the composing harness are outside the agent's write surface
+- [ ] Each cycle starts from the last passing checkpoint, not the newest one

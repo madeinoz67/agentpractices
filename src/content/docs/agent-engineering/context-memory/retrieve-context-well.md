@@ -7,9 +7,9 @@ type: guideline
 roles: [implementer, researcher, any]
 stage: [build, operate]
 status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
+version: 1.1.0
+updated: 2026-12-08
+reviewed: 2026-12-08
 review_by: 2027-11-27
 related: [BP-0027, BP-0029, BP-0010, BP-0011]
 sources:
@@ -19,6 +19,9 @@ sources:
   - title: "Claude Cookbook — Enhancing RAG with contextual retrieval"
     url: https://platform.claude.com/cookbook/capabilities-contextual-embeddings-guide
     note: Code for building contextual embeddings and searching them, with an accuracy check you can rerun on your corpus
+  - title: "Zhang, Kraska and Khattab — Recursive Language Models (arXiv 2512.24601)"
+    url: https://arxiv.org/abs/2512.24601
+    note: Treats a long input as an external environment the model slices, filters and recurses over, which is the code-query route rule 12 adds for a corpus larger than the window
 ---
 ## Rules
 
@@ -33,6 +36,7 @@ sources:
 9. **SHOULD** keep retrieved text compact in context: passages, not whole documents; drop them once the answer is drafted ([BP-0011](/agent-engineering/context-memory/manage-short-term-memory/)).
 10. **SHOULD** use a structured index instead of text retrieval where one exists: a code index for symbols ([BP-0010](/agent-engineering/context-memory/use-a-code-index/)), a database query for records.
 11. **MAY** skip retrieval and load the whole source when it is small enough to fit comfortably in context; RAG is for corpora that do not.
+12. **SHOULD**, when the corpus is larger than the context window, expose it as an environment the agent queries with code: let it slice, filter and recurse, and return only the part it needs. Use ranked passages for a corpus that fits the window.
 
 ## When to apply
 
@@ -58,6 +62,7 @@ Bad: an answer with no sources, mixing a 2019 procedure with the current one, fr
 - Stuffing the top 50 chunks into the prompt unranked.
 - Access filtering in the prompt.
 - Confident answers when nothing relevant was retrieved.
+- Treating a corpus far larger than the window as a ranking problem only, and stuffing the result into the prompt.
 
 ## Checklist
 
@@ -65,4 +70,5 @@ Bad: an answer with no sources, mixing a 2019 procedure with the current one, fr
 - [ ] Hybrid keyword + semantic search; metadata filters applied
 - [ ] Wide candidate set reranked; few passages passed
 - [ ] Every claim cited; gaps and conflicts stated
+- [ ] A corpus larger than the window is queryable by code, not only by ranked passages
 
