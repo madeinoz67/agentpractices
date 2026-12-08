@@ -1,0 +1,105 @@
+---
+title: Bind every production trace to its observed outcome
+description: Record an observed outcome for each production run, keyed by run ID, so the improvement loop has a label and not only a story.
+id: BP-0157
+domain: D.OPS.OBS
+type: guideline
+roles: [orchestrator, reviewer, implementer]
+stage: [operate, verify]
+status: draft
+version: 1.0.0
+updated: 2026-12-08
+reviewed: 2026-12-08
+review_by: 2027-06-08
+related: [BP-0039, BP-0051, BP-0103, BP-0083, BP-0006, BP-0040]
+superseded_by: null
+sources:
+  - title: Agent Shapes — From Long-Horizon to Open-Ended (Yacine Mahdid, AI Engineer 2026)
+    url: https://youtu.be/QMtY2ZVLyUY
+    note: Describes the outer improvement loop of collecting traces, reading them and fixing the harness, and names the attachment of the outcome as the hardest part; behind rules 1 to 4.
+  - title: Continued Training with Entropy Preserving RL (Applied Compute)
+    url: https://www.appliedcompute.com/research/continued-training-with-entropy-preserving-rl
+    note: Shows that a run can improve its score and end at a worse checkpoint, which is why an unlabelled trace is not enough evidence to change the system; behind rule 4.
+  - title: Trace agent runs end to end (BP-0039)
+    url: https://agentpractices.dev/operations/observability/trace-agent-runs/
+    note: Owns the content of a trace, including the run-level final status; that status is the agent's own report, which is the gap rules 2 and 5 close.
+---
+
+A trace records what the agent did. The run status in it records what the agent said about it. Neither says whether the work was good. A support reply that the customer accepted, a change that was merged and kept, a quote that the buyer signed, and a ticket that came back the same week are all outcomes, and none of them appears in the trace.
+
+The gap matters because an improvement loop needs labels. Collect a thousand traces and read them, and every conclusion rests on the agent's own account of success, which is exactly the account that fails when the agent is wrong or has found a shortcut. The fix is small and unglamorous: define the outcome before collection starts, store it against the run ID, and refuse to improve from traces that have no outcome. Late outcomes make this harder, not optional. A run that is still inside its feedback window is pending, and a pending run counted as a success quietly teaches the loop the wrong lesson.
+
+## Rules
+
+1. **MUST** define the outcome that decides if a run was good, before trace collection starts. Name the person or the system that records it.
+2. **MUST** key each outcome to the run ID. Store the outcome in a ledger that the trace can join, so each run has a label after the fact.
+3. **MUST** state the delay of the outcome. Mark a run that is inside the delay window as pending. Do not count a pending run as a success.
+4. **MUST NOT** change the harness, the prompts or the models on the strength of traces that have no outcome. Such a trace is a record, not evidence.
+5. **MUST** use an outcome that the agent does not write. Examples are an operator decision, a downstream system state, or a later correction.
+6. **SHOULD** attach the outcome to the case as well as to the run, so that several attempts at one task do not increase the success count.
+7. **SHOULD** record why the outcome definition changed, and relabel history only with a stated reason.
+
+## When to apply
+
+Use it wherever an agent's output has a consumer who later judges it: a reply a person sends or edits, a change that is merged, reverted or reopened, a quote a buyer accepts, a report that leads to a decision, a record that a downstream system validates. It applies to a single agent and to a workflow, and it matters most when the work is long enough that nobody remembers the individual runs by the time the outcome arrives.
+
+Apply it when traces already exist but the team cannot say which of them were good, which is the usual state after a few months of collection. Apply it before any loop that is meant to improve the harness from its own production data.
+
+It is not needed for a scratch run that nobody acts on, or for an evaluation with its own checks, which already produces an outcome. Do not attach a guessed outcome to satisfy the rules. A wrong label is worse than a pending one, because it survives review.
+
+## Procedure
+
+1. Write the outcome definition in one paragraph: what counts as good, what counts as bad, and who decides. Include the case-level outcome and the run-level one.
+2. Set the delay: how long after a run the outcome is usually known, and the date after which a pending run is treated as unknown rather than open.
+3. Add the run ID to the record where the outcome appears, or add the outcome to a ledger keyed by run ID. One of the two systems must carry the other's key.
+4. Build the join and the report that uses it. A report that lists runs without outcomes is the first thing to read each week.
+5. Change the improvement loop to read only labelled runs. Unlabelled runs stay available for debugging and are excluded from decisions.
+6. Record the outcome definition and its version. When the definition changes, say why and mark the history that was relabelled.
+7. Check the label against a sample by hand. A ledger that is mostly wrong is a measurement defect, not a data set.
+
+## Examples
+
+An outcome ledger as one line per run, with the outcome arriving later:
+
+```jsonl
+{"run_id":"r-0042","case_id":"quote-881","state":"pending","window_days":14}
+{"run_id":"r-0042","case_id":"quote-881","state":"accepted","outcome":"buyer signed","recorded_by":"crm","recorded_at":"2026-12-19T02:11:00Z"}
+{"run_id":"r-0091","case_id":"quote-902","state":"rejected","outcome":"price corrected by engineer","recorded_by":"operator","recorded_at":"2026-12-15T23:40:00Z"}
+```
+
+The join that produces the labelled set used for improvement:
+
+```sql
+SELECT t.run_id, t.prompt_version, o.outcome
+FROM traces t
+JOIN outcomes o USING (run_id)
+WHERE o.state IN ('accepted', 'rejected', 'reworked');
+```
+
+A weekly headline that refuses to hide the unlabelled runs:
+
+```text
+runs 1204 | accepted 61% | rejected 14% | reworked 9% | pending 12% | unknown 4%
+```
+
+The improvement backlog reads the first three percentages. The last two are a measurement problem, not a success rate.
+
+## Anti-patterns
+
+- Using the agent's own "done" status as the outcome.
+- Counting finished runs as successes because the outcome has not arrived yet.
+- Recording outcomes only in a chat thread, where the join cannot reach them.
+- Letting the same agent that did the work also record whether the work was good.
+- Changing a prompt because a handful of traces looked good, with no outcomes attached.
+- Relabelling history silently when the definition changes, so old numbers look better than they were.
+- Treating a pending run as bad, which punishes slow feedback rather than bad work.
+
+## Checklist
+
+- [ ] The outcome definition exists, and a person or system is named to record it
+- [ ] Each outcome is keyed to the run ID, in a ledger the trace can join
+- [ ] The feedback delay is stated, and pending runs are not counted as successes
+- [ ] No harness, prompt or model change is justified by unlabelled traces
+- [ ] The outcome is recorded by someone other than the agent that did the work
+- [ ] Outcomes attach to the case as well as the run
+- [ ] Changes to the definition are recorded, and relabelled history is marked

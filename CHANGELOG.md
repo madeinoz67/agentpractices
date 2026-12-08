@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- BP-0157 Bind every production trace to its observed outcome (D.OPS.OBS, draft) (#266).
 - use-practices 1.0.1 and the agentpractices CLI 1.0.1: fix the npm `bin` path so `bunx agentpractices` runs.
 - use-practices 1.0.0 and the agentpractices CLI 1.0.0: pin a repository's practices in `agentpractices.toml`, resolve them into `agentpractices.lock.json`, vendor the exact versions in `.agentpractices/`, and gate CI with `check --frozen`. The plugin, npm package and compiled binaries share one build.
 - BP-0144 3.0.0: rule 2 accepts a corpus version or a content-addressed identity, and a derived corpus names its upstream release (#251).
