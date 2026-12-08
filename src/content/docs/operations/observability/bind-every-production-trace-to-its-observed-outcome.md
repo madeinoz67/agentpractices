@@ -7,7 +7,7 @@ type: guideline
 roles: [orchestrator, reviewer, implementer]
 stage: [operate, verify]
 status: draft
-version: 1.0.0
+version: 1.1.0
 updated: 2026-12-08
 reviewed: 2026-12-08
 review_by: 2027-06-08
@@ -32,7 +32,7 @@ The gap matters because an improvement loop needs labels. Collect a thousand tra
 ## Rules
 
 1. **MUST** define the outcome that decides if a run was good, before trace collection starts. Name the person or the system that records it.
-2. **MUST** key each outcome to the run ID. Store the outcome in a ledger that the trace can join, so each run has a label after the fact.
+2. **MUST** key each outcome to the run ID. Write the run ID on the record that the outcome joins to, and store the outcome in a ledger that the trace can join, so each run has a label after the fact. When more than one store holds a candidate key (a bead ID, a session ID, a run ID), state which store is canonical and which system writes the run ID there.
 3. **MUST** state the delay of the outcome. Mark a run that is inside the delay window as pending. Do not count a pending run as a success.
 4. **MUST NOT** change the harness, the prompts or the models on the strength of traces that have no outcome. Such a trace is a record, not evidence.
 5. **MUST** use an outcome that the agent does not write. Examples are an operator decision, a downstream system state, or a later correction.
@@ -51,7 +51,7 @@ It is not needed for a scratch run that nobody acts on, or for an evaluation wit
 
 1. Write the outcome definition in one paragraph: what counts as good, what counts as bad, and who decides. Include the case-level outcome and the run-level one.
 2. Set the delay: how long after a run the outcome is usually known, and the date after which a pending run is treated as unknown rather than open.
-3. Add the run ID to the record where the outcome appears, or add the outcome to a ledger keyed by run ID. One of the two systems must carry the other's key.
+3. Add the run ID to the record where the outcome appears, or add the outcome to a ledger keyed by run ID. One of the two systems must carry the other's key. Name the canonical store and the system that writes the run ID; a pipeline with a work-item ledger, an orchestration store and a code host has three candidate keys and no join until one is chosen.
 4. Build the join and the report that uses it. A report that lists runs without outcomes is the first thing to read each week.
 5. Change the improvement loop to read only labelled runs. Unlabelled runs stay available for debugging and are excluded from decisions.
 6. Record the outcome definition and its version. When the definition changes, say why and mark the history that was relabelled.
@@ -84,6 +84,15 @@ runs 1204 | accepted 61% | rejected 14% | reworked 9% | pending 12% | unknown 4%
 
 The improvement backlog reads the first three percentages. The last two are a measurement problem, not a success rate.
 
+Three stores with one canonical key. The orchestrator writes the run ID when the run starts; every record that must join carries it:
+
+```text
+work-item ledger   holds the bead and its bead ID, and records run_id: r-0042
+orchestration      holds the run and its messages, and writes the run ID   ← canonical
+code host          holds the merge state that becomes the outcome; the commit or pull request carries Run-Id: r-0042
+outcome ledger     {"run_id":"r-0042","state":"accepted", ...}
+```
+
 ## Anti-patterns
 
 - Using the agent's own "done" status as the outcome.
@@ -92,6 +101,7 @@ The improvement backlog reads the first three percentages. The last two are a me
 - Letting the same agent that did the work also record whether the work was good.
 - Changing a prompt because a handful of traces looked good, with no outcomes attached.
 - Relabelling history silently when the definition changes, so old numbers look better than they were.
+- A run ID that lives only in one store, so the outcome cannot be joined to the run without an undocumented convention.
 - Treating a pending run as bad, which punishes slow feedback rather than bad work.
 
 ## Checklist
@@ -103,3 +113,4 @@ The improvement backlog reads the first three percentages. The last two are a me
 - [ ] The outcome is recorded by someone other than the agent that did the work
 - [ ] Outcomes attach to the case as well as the run
 - [ ] Changes to the definition are recorded, and relabelled history is marked
+- [ ] When several stores exist, the canonical store and the writer of the run ID are named
