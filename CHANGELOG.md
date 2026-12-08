@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- BP-0157 1.1.0: name the canonical store and the system that writes the run ID when more than one store exists (#290).
+
 - BP-0159 1.0.1: name a runnable reference implementation for the consolidation pass (#287).
 - BP-0103 1.1.0: change the model only after the harness is exhausted, and record the residual failures as the target (#288).
 
