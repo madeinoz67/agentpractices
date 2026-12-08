@@ -7,7 +7,7 @@ type: guideline
 roles: [orchestrator, implementer]
 stage: [operate]
 status: draft
-version: 1.0.0
+version: 1.0.1
 updated: 2026-12-08
 reviewed: 2026-12-08
 review_by: 2027-06-08
@@ -17,6 +17,12 @@ sources:
   - title: Anthropic — The components of agent memory
     url: https://www.anthropic.com/research/components-of-agent-memory
     note: Reports a wrong note corrected against the transcript that changed the run's outcome, a wiki built over 128 sessions that raised a 25-question score from 13% to 48% of criteria, and a second pass that repaired nine dead links; behind rules 1 to 5.
+  - title: Anthropic Cookbook — Dreaming with a dynamic workflow
+    url: https://platform.claude.com/cookbook/managed-agents-cma-dreaming-with-a-dynamic-workflow
+    note: A runnable implementation of the consolidation pass as a dynamic workflow, the reference named in Examples.
+  - title: Anthropic quickstarts — Managed agents knowledge wiki
+    url: https://github.com/anthropics/claude-quickstarts/tree/main/managed-agents/knowledge-wiki
+    note: A worked example of the linked representation the pass maintains, which rule 5's index and links describe.
 ---
 
 A memory note is written while the agent is working, and at that moment it is a guess. The agent cannot yet tell which detail will matter, cannot check the note against what actually happened, and cannot see what the next session will need. A note that is wrong from the start, or that drifts as the environment changes, is read and trusted in a later session with the authority of something already decided.
@@ -84,6 +90,11 @@ A run record that makes the pass itself reviewable:
 ```text
 pass 2026-12-08: 118 notes read | confirmed 96 | corrected 7 | unverified 15 | merged 4 | links repaired 9 | promoted 2
 ```
+
+_Runnable references._ Anthropic's cookbook builds the pass as a dynamic workflow, and the managed-agents quickstart shows the knowledge wiki that the pass maintains. Use them as a starting point, not a fixed design: the pass has to match your transcripts, your notes and your budget.
+
+- [Dreaming with a dynamic workflow](https://platform.claude.com/cookbook/managed-agents-cma-dreaming-with-a-dynamic-workflow)
+- [Knowledge wiki quickstart](https://github.com/anthropics/claude-quickstarts/tree/main/managed-agents/knowledge-wiki)
 
 ## Anti-patterns
 

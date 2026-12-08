@@ -7,9 +7,9 @@ type: pattern
 roles: [orchestrator, implementer, reviewer]
 stage: [build, operate]
 status: draft
-version: 1.0.0
-updated: 2026-11-27
-reviewed: 2026-11-27
+version: 1.1.0
+updated: 2026-12-08
+reviewed: 2026-12-08
 review_by: 2027-11-27
 related: [BP-0015, BP-0017, BP-0018, BP-0020, BP-0037, BP-0038, BP-0084]
 superseded_by: null
@@ -23,6 +23,9 @@ sources:
   - title: "Anthropic — Claude Code best practices"
     url: https://www.anthropic.com/engineering/claude-code-best-practices
     note: Tuning the instruction file, hooks, permissions and allowed tools, and iterating on them, as the concrete places an environment change lands; behind rule 3.
+  - title: "Agent Shapes — From Long-Horizon to Open-Ended (Yacine Mahdid, AI Engineer 2026)"
+    url: https://youtu.be/QMtY2ZVLyUY
+    note: Describes the pragmatic loop of keeping traces with their outcomes and fixing the harness before the model, and treats the failures that survive an improved harness as the capability gap to train for; behind rule 11.
 ---
 
 An agent makes the same mistake across runs. The reviewer fixes that instance: edits the output, re-prompts, hand-corrects the commit. The next agent repeats the mistake, because nothing around it changed. The correction was paid for once and taught the environment nothing, so the same review comment comes back next week, and the week after.
@@ -41,6 +44,7 @@ This practice turns a repeated failure into a change to the environment: the ins
 8. **MUST NOT** stop at fixing the single run; the next run is the test of the environment.
 9. **SHOULD** share one environment across projects that do the same work, with project-specific deltas kept small and named.
 10. **MUST** give the environment an owner and a review cadence, and record who approved each change.
+11. **MUST** change the model or train only after the harness has been improved and the failure still reproduces. Record the residual failures as the capability gap and the target for the model change. Do not change the model while a tool, check or instruction could remove the failure.
 
 ## When to apply
 
@@ -76,6 +80,7 @@ A support agent keeps promising refunds it cannot grant. The fix is not a strong
 - Changing the environment without measuring whether the failure became rarer.
 - Editing one agent's session prompt instead of the shared environment every agent loads.
 - Letting the environment grow with no owner, no review and no pruning.
+- Changing the model because the agent failed, while a tool, check or instruction that would have prevented the failure was never tried.
 
 ## Checklist
 
@@ -88,3 +93,4 @@ A support agent keeps promising refunds it cannot grant. The fix is not a strong
 - [ ] Recurrence is measured before and after the change
 - [ ] The fix is in the shared environment, not a single run
 - [ ] The environment has an owner and a review cadence
+- [ ] The model or training changed only after the harness was improved, and the residual failures are recorded as the target

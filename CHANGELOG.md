@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- BP-0159 1.0.1: name a runnable reference implementation for the consolidation pass (#287).
+- BP-0103 1.1.0: change the model only after the harness is exhausted, and record the residual failures as the target (#288).
+
 - BP-0012 2.1.0: no live environment state in memory, one writer per record, exact facts quoted verbatim, and the store's purpose rather than fixed content rules (#285).
 - BP-0160 Keep a linked memory map beside search (D.AGT.CTX, draft) (#284).
 - BP-0159 Consolidate memory offline from the transcripts (D.AGT.CTX, draft) (#283).
