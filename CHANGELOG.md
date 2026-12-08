@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Issue scan: the pipeline comment marker is sanctioned, so an acceptance comment no longer adds `needs-security-review`, and every other hidden comment still fails (#278).
+
 - BP-0158 Convert the input into the model's competent representation (D.AGT.CTX, draft) (#267).
 - BP-0157 Bind every production trace to its observed outcome (D.OPS.OBS, draft) (#266).
 - BP-0156 Measure the exploit rate, not just the pass rate (D.OPS.EVL, draft) (#265).
