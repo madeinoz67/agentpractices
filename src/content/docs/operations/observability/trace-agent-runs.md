@@ -7,15 +7,18 @@ type: guideline
 roles: [implementer, orchestrator]
 stage: [build, operate]
 status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
+version: 1.0.2
+updated: 2026-12-08
+reviewed: 2026-12-08
 review_by: 2027-11-27
 related: [BP-0040, BP-0041, BP-0006, BP-0033]
 sources:
   - title: OpenTelemetry GenAI semantic conventions
     url: https://github.com/open-telemetry/semantic-conventions-genai
     note: The gen_ai attribute set for model and tool spans, still evolving, which is why rule 6 says check the current repository
+  - title: Rustrak — self-hosted, open-source Sentry alternative in Rust
+    url: https://github.com/rustrak/rustrak
+    note: A Sentry-protocol server that runs in one container with SQLite, the self-hosted option in the Examples section; the trace store is a deployment choice, not a vendor requirement
 ---
 ## Rules
 
@@ -44,6 +47,16 @@ trace run=wf-ci-triage-20261124 (orchestrator)            12m04s  $3.10  status=
 │  └─ tool bash "bun test"  error exit=1                    41s
 └─ tool memory.compare_and_set job/8812 active→completed  ok 0.1s
 ```
+
+Send the spans to a store that outlives the process. A hosted Sentry project works. A self-hosted Sentry-compatible server such as Rustrak accepts the same SDK traffic, so the instrumentation does not change when you choose either:
+
+```sh
+# The same Sentry protocol in both cases; the DSN comes from the project you create.
+export SENTRY_DSN='https://<public-key>@sentry.example/42'    # hosted Sentry
+export SENTRY_DSN='https://<public-key>@rustrak.internal/42'  # self-hosted Rustrak
+```
+
+The store is a deployment choice. The rule is that the trace leaves the process and can be read after the run, by a person or by another model that diagnoses why the run went wrong.
 
 ## Anti-patterns
 
