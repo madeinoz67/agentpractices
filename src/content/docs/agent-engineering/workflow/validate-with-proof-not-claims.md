@@ -7,9 +7,9 @@ type: guideline
 roles: [any]
 stage: [build, verify]
 status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
+version: 1.1.0
+updated: 2026-12-08
+reviewed: 2026-12-08
 review_by: 2027-11-27
 related: [BP-0002, BP-0006, BP-0038, BP-0036, BP-0021, BP-0052, BP-0053, BP-0048]
 sources:
@@ -22,6 +22,9 @@ sources:
   - title: "pstack (Cursor plugins) — prove-it-works, blast-radius, interrogate, create-verification-skill, show-me-your-work"
     url: https://github.com/cursor/plugins/tree/main/pstack/skills
     note: A skill built on showing the thing works by running it, not on asserting it does
+  - title: "Agent Shapes — From Long-Horizon to Open-Ended (Yacine Mahdid, AI Engineer 2026)"
+    url: https://youtu.be/QMtY2ZVLyUY
+    note: Reports both failures on long tasks, errors piling up unchecked and a verification loop that repeats until the final output is close to arbitrary; behind rule 11
 ---
 An agent stops when the work *looks* done. Without something it can run that says whether the work *is* done, the person becomes the test suite. Claude Code's guidance puts it the same way, and skill packs such as superpowers and pstack build their workflows around one rule: evidence before claims.
 
@@ -68,6 +71,7 @@ An agent stops when the work *looks* done. Without something it can run that say
 
 9. **SHOULD** choose how strongly the check is enforced, from weakest to strongest: asked for in the prompt; set as a goal the harness re-checks each turn; a Stop hook that refuses to end the turn until the check passes; a review by an agent that did not write the code ([BP-0021](/agent-engineering/tool-use/use-hooks-for-deterministic-control/)).
 10. **SHOULD** for long or unattended runs, keep a decision log (one row per decision: what, why, evidence pointer, result) and check at the end that every row's evidence resolves and shows what the row claims ([BP-0048](/multi-agent-systems/coordination-handoff/orchestrate-agent-workflows/)).
+11. **MUST** verify at declared checkpoints and give each unit a self-verification budget: name the checks that must pass and the maximum number of self-review passes. When the budget is spent without a pass, stop and report the failure. Do not run more self-review passes, and do not emit an unchecked result.
 
 ## When to apply
 
@@ -111,6 +115,7 @@ Decision log row:
 - Unit tests green, feature never run.
 - Review findings nobody reproduced, all "fixed" anyway.
 - A check written in AGENTS.md that nothing enforces, for a rule that must never be skipped.
+- Re-checking the same thing until the budget or the day is gone, then emitting whatever is on screen.
 
 ## Checklist
 
@@ -121,4 +126,5 @@ Decision log row:
 - [ ] Safety facts of risky changes proven by running code
 - [ ] Review findings kept only when reproduced
 - [ ] Enforcement level chosen (prompt, goal, Stop hook, independent review)
+- [ ] Verification is capped: declared checkpoints, a pass budget, and a stop-and-report when it runs out
 

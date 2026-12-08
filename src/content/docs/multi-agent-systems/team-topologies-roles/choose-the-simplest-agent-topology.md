@@ -7,9 +7,9 @@ type: guideline
 roles: [orchestrator, planner]
 stage: [plan]
 status: draft
-version: 1.0.1
-updated: 2026-11-27
-reviewed: 2026-11-27
+version: 1.1.0
+updated: 2026-12-08
+reviewed: 2026-12-08
 review_by: 2027-11-27
 related: [BP-0043, BP-0003, BP-0008, BP-0035, BP-0041]
 sources:
@@ -19,6 +19,9 @@ sources:
   - title: "Anthropic — How we built our multi-agent research system"
     url: https://www.anthropic.com/engineering/multi-agent-research-system
     note: "The evidence for rule 1's caution: multi-agent research burned about fifteen times the tokens of one agent, so parallelism has to earn it"
+  - title: "Agent Shapes — From Long-Horizon to Open-Ended (Yacine Mahdid, AI Engineer 2026)"
+    url: https://youtu.be/QMtY2ZVLyUY
+    note: "Describes an orchestrator whose workers are deterministic subprocesses and specialised models rather than agents; behind the non-agent worker option in rule 3."
 ---
 ## Rules
 
@@ -33,13 +36,13 @@ sources:
    | **Orchestrator–workers** | Work splits into independent sub-tasks decided at run time | Duplicate or conflicting work; token cost |
    | **Evaluator–optimiser** | Output quality can be judged against criteria | Loops that never converge; cap iterations |
 
-3. **MUST** define each role: its goal, inputs, outputs, tools and permissions, and what it must not do. Give workers only the tools their role needs ([BP-0032](/security-safety/least-privilege-secrets/give-agents-least-privilege/)).
+3. **MUST** define each role: its goal, inputs, outputs, tools and permissions, and what it must not do. Give workers only the tools their role needs ([BP-0032](/security-safety/least-privilege-secrets/give-agents-least-privilege/)). A role may be filled by an agent, a deterministic tool or a specialised model; record which one fills it.
 4. **MUST** give every decision and every piece of shared state one owner (usually the orchestrator); workers propose, the owner decides ([BP-0003](/multi-agent-systems/coordination-handoff/handoff-contracts/)).
 5. **MUST** keep a human-in-the-loop step for irreversible or high-impact actions, whatever the topology.
 6. **SHOULD** size parallelism to the work: independent, file-disjoint sub-tasks only ([BP-0008](/agent-engineering/workflow/decompose-tasks/)); scale the number of workers to task complexity rather than a fixed number.
 7. **SHOULD** have workers return conclusions and references, not full traces, so the orchestrator's context stays small.
 8. **SHOULD** use a separate reviewer role (with no stake in the output) for high-stakes work ([BP-0036](/software-engineering/version-control-review/review-agent-written-changes/)).
-9. **SHOULD** measure the topology: task success, cost and time per task versus the single-agent baseline ([BP-0041](/operations/cost-performance/budget-and-control-agent-cost/)).
+9. **SHOULD** measure the topology: task success, cost and time per task versus the single-agent baseline ([BP-0041](/operations/cost-performance/budget-and-control-agent-cost/)). Compare a mixed topology, where a role is a tool or a specialised model, with an all-agent one.
 
 ## When to apply
 
@@ -57,6 +60,7 @@ Research: orchestrator decomposes the question → parallel researcher workers e
 - Peer agents with no owner, negotiating forever.
 - Every worker holding every tool and credential.
 - Workers pasting their whole transcript back to the orchestrator.
+- Assuming every worker must be an agent, when a deterministic tool or a specialised model does the job better.
 
 ## Checklist
 
@@ -65,4 +69,5 @@ Research: orchestrator decomposes the question → parallel researcher workers e
 - [ ] Roles defined with tools, permissions and limits
 - [ ] One owner per decision and state; human gate for irreversible actions
 - [ ] Topology measured against the baseline
+- [ ] Each role names whether an agent, a deterministic tool or a specialised model fills it
 
