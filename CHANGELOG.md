@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Issue scan: the pipeline comment marker is sanctioned, so an acceptance comment no longer adds `needs-security-review`, and every other hidden comment still fails (#278).
 - BP-0083 1.1.0: keep the base prompt and the composing harness outside the agent's write surface, and start each cycle from the last passing checkpoint (#268, #269).
 - BP-0059 1.1.0: add a verification budget and checkpoint verification (#270).
 - BP-0110 1.1.0: record the runnable next action on each open unit (#271).

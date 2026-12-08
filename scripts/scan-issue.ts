@@ -17,8 +17,17 @@ export function normaliseDependabot(body: string): string {
   return body.replace(/@\u200B/g, '@').replace(BADGE, '').replace(/<!-- raw HTML omitted -->/g, '');
 }
 
+/** The delivery pipeline's own comment marker. The merge guard requires `gh_post.ts`, and that script writes this
+ *  exact text, so the marker is not hidden content. Every other HTML comment is still scanned. */
+const GH_POST_MARKER = /<!-- gh-post: kind=(?:intake-pointer|triage-summary|gate-ask|pr-link|closeout); author=Stephen Eaton -->/g;
+
+export function normalisePipelineMarker(body: string): string {
+  return body.replace(GH_POST_MARKER, '');
+}
+
 const author = process.env.SCAN_AUTHOR ?? '';
-const body = author === DEPENDABOT ? normaliseDependabot(process.env.SCAN_BODY ?? '') : process.env.SCAN_BODY ?? '';
+const rawBody = author === DEPENDABOT ? normaliseDependabot(process.env.SCAN_BODY ?? '') : process.env.SCAN_BODY ?? '';
+const body = normalisePipelineMarker(rawBody);
 const text = [process.env.SCAN_TITLE ?? '', body].join('\n');
 const findings = scanText('issue.md', text).filter((f) => f.level === 'error');
 const rules = [...new Set(findings.map((f) => f.rule))].sort();
