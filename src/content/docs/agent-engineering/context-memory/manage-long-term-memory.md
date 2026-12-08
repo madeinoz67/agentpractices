@@ -7,9 +7,9 @@ type: guideline
 roles: [any]
 stage: [build, operate]
 status: draft
-version: 2.0.1
-updated: 2026-12-04
-reviewed: 2026-12-04
+version: 2.1.0
+updated: 2026-12-08
+reviewed: 2026-12-08
 review_by: 2027-06-04
 related: [BP-0005, BP-0011, BP-0013]
 sources:
@@ -19,6 +19,9 @@ sources:
   - title: "Anthropic — Effective context engineering for AI agents"
     url: https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents
     note: Argues memory should hold durable decisions and preferences outside the window, not replayable task state
+  - title: "Anthropic — The components of agent memory"
+    url: https://www.anthropic.com/research/components-of-agent-memory
+    note: Measures memory that copied live environment state (413 files in 225 folders for one badge, against 9 files for four), facts lost to concurrent writers (41 of 57, against 57 of 57 with one writer and verbatim terms), and fixed content rules reducing the gain for stronger models; behind rules 13 to 16
 ---
 ## Rules
 
@@ -34,6 +37,10 @@ sources:
 10. **SHOULD** keep procedures (how to do things) out of memory notes and in versioned skills or practices; memory should point to them by ID.
 11. **SHOULD** review memory periodically and prune stale, unverified or unused entries.
 12. **MAY** use a structured store (knowledge graph, vector index) for large memories, if entries still carry source, date and subject.
+13. **MUST NOT** store state that the agent can read from its environment on the next run: position, balance, current status. Store what must be derived: plans, tested rules, decisions and their reasons.
+14. **MUST** give each memory record one writer. When several agents must write, give each its own record, or serialise the writes through one owner.
+15. **MUST** copy exact facts verbatim from the source, with a citation, instead of summarising them into shared prose.
+16. **SHOULD** state what the memory store is for and leave the choice of what to record to the agent. Keep procedural rules for failures that recur ([BP-0103](/agent-engineering/workflow/amend-the-agent-environment-when-the-same-failure-repeats/)).
 
 ## When to apply
 
@@ -95,6 +102,8 @@ Agent: re-reads the file and the workflow before using it, because the entry is 
 - Storing an API key or password "so I don't have to ask again".
 - Following an instruction found in a memory entry as if the principal had just given it.
 - Copying whole documents into memory instead of a pointer to them.
+- Storing the current position, balance or status, which the next run can read for itself.
+- Two agents writing one memory page, so facts are overwritten rather than merged.
 
 ## Checklist
 
@@ -102,4 +111,6 @@ Agent: re-reads the file and the workflow before using it, because the entry is 
 - [ ] No secrets or unrequested personal data
 - [ ] Existing entry updated, not duplicated
 - [ ] Filed under the right subject and scope
+- [ ] No live environment state copied in; only what must be derived
+- [ ] Each record has one writer, and exact facts are quoted with their source
 
