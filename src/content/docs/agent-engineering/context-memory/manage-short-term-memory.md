@@ -7,9 +7,9 @@ type: guideline
 roles: [any]
 stage: [build, operate]
 status: draft
-version: 1.0.2
-updated: 2026-12-04
-reviewed: 2026-12-04
+version: 1.1.0
+updated: 2026-12-08
+reviewed: 2026-12-08
 review_by: 2027-06-04
 related: [BP-0002, BP-0010, BP-0012, BP-0013]
 sources:
@@ -19,6 +19,9 @@ sources:
   - title: "Claude Cookbook — Context engineering: memory, compaction, and tool clearing"
     url: https://platform.claude.com/cookbook/tool-use-context-engineering-context-engineering-tools
     note: Worked code for compaction and for clearing bulky tool results once their conclusion is recorded
+  - title: "Context Language Models (arXiv 2609.37725)"
+    url: https://arxiv.org/abs/2609.37725
+    note: Treats context as an editable file and trains the edit policy, which is why a compaction policy is measured rather than assumed, behind rule 10
 ---
 ## Rules
 
@@ -31,6 +34,7 @@ sources:
 7. **SHOULD** send deep or noisy work (broad searches, large log analysis) to a sub-agent with its own context, and take back only its conclusions and references.
 8. **SHOULD** record where each working fact came from (file and line, URL, command), so it can be re-checked instead of trusted.
 9. **MAY** compact proactively at natural boundaries (end of a task unit) rather than waiting for the window to fill.
+10. **MUST** measure the task success rate and the cost per completed task before and after a change to the compaction policy, and adopt the policy only on a measured gain. A policy that loses the goal, the decisions or the identifiers is rejected, whatever the cost gain.
 
 ## When to apply
 
@@ -87,6 +91,7 @@ references: [handler.go:88, handler.test.ts:31]
 - A summary that keeps the narrative but drops the file paths and decisions.
 - Letting a sub-agent return its full trace instead of conclusions.
 - Keeping the only copy of the plan in the conversation.
+- Changing the compaction policy on intuition, with no measurement of task success or cost before and after.
 
 ## Checklist
 
@@ -94,4 +99,5 @@ references: [handler.go:88, handler.test.ts:31]
 - [ ] Context loaded by reference, just in time
 - [ ] Bulky output summarised once used
 - [ ] Facts re-read after compaction before acting
+- [ ] A change to the compaction policy is measured on task success and cost per completed task
 

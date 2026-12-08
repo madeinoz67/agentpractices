@@ -7,9 +7,9 @@ type: guideline
 roles: [orchestrator, planner]
 stage: [build, operate]
 status: draft
-version: 1.0.1
-updated: 2026-11-30
-reviewed: 2026-11-30
+version: 1.1.0
+updated: 2026-12-08
+reviewed: 2026-12-08
 review_by: 2027-11-30
 related: [BP-0048, BP-0051, BP-0101, BP-0097, BP-0003]
 superseded_by: null
@@ -20,6 +20,9 @@ sources:
   - title: "Google SRE Book: Monitoring Distributed Systems"
     url: "https://sre.google/sre-book/monitoring-distributed-systems/"
     note: "Alert on a symptom with a declared threshold and suppress duplicates, the pattern rules 4 and 5 follow for stall alerts."
+  - title: "Agent Shapes — From Long-Horizon to Open-Ended (Yacine Mahdid, AI Engineer 2026)"
+    url: https://youtu.be/QMtY2ZVLyUY
+    note: "Reports agents that stop on long tasks with no defect, and the harness that keeps them moving by exposing a visible next step; behind rule 8."
 ---
 
 A pipeline looks busy when every item has an owner. It is not busy. An assignee, an owner label or a claim records the last handoff, not present activity, so the pipeline reads as moving while nothing moves. Two stalls follow from treating that record as activity: a dependent item stays blocked after the work it waited on has merged, with every check green and no event telling its owner to continue; and an item keeps its stage owner's label after a partial landing, so the next owner is never told to start the remaining scope. Neither stall is a failure of the work. Both are advancement waiting on a person to notice.
@@ -35,6 +38,7 @@ Assignment fields do not prevent this, because they answer "who touched this las
 5. **MUST** declare every advancement trigger in one place: the event, the schedule and the threshold, each with a dedupe window, so no one creates a per-item reminder by hand.
 6. **SHOULD** keep the sweep read-only. Dispatching work is a separate action with its own approval.
 7. **SHOULD** close an item only when its recorded remaining scope is empty, not when the current station's own check passes.
+8. **MUST** record the next runnable action on the unit as a command or a tool call, not only the remaining scope, and treat a run that stopped with no defect and no next action as a harness defect to fix, not as a model failure to retry.
 
 ## When to apply
 
@@ -111,6 +115,7 @@ remaining_scope:
 - **Auto-dispatching from the sweep.** A read-only sweep that starts work turns one false positive into motion. Keep dispatch behind its own approval.
 - **Unaimed alerts.** An alert with no dedupe window or threshold floods the owner, and the real stall is lost in it.
 - **Closing on the station's check.** A station that passes its own check has not finished the item. Close on an empty remaining scope.
+- **A run that stops with no next step.** An agent that gives up with no defect is a harness defect: the unit never exposed a runnable next action.
 
 ## Checklist
 
@@ -121,3 +126,4 @@ remaining_scope:
 - [ ] Every trigger is declared in one table with its event, schedule, threshold and dedupe window.
 - [ ] The sweep is read-only, and dispatch stays a separate approved action.
 - [ ] An item closes only when its remaining scope is empty.
+- [ ] The runnable next action is recorded on each open unit, and a run that stops without one is treated as a harness defect.
