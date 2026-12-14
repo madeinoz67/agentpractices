@@ -7,11 +7,11 @@ type: guideline
 roles: [orchestrator, reviewer]
 stage: [build, verify]
 status: draft
-version: 1.0.0
+version: 1.1.0
 updated: 2026-12-14
 reviewed: 2026-12-14
 review_by: 2027-06-14
-related: [BP-0059, BP-0097, BP-0002, BP-0163, BP-0164]
+related: [BP-0059, BP-0097, BP-0002, BP-0163, BP-0164, BP-0166, BP-0167]
 superseded_by: null
 sources:
   - title: "Craft Anything — crates/engine/src/workspace.rs (CheckResult::good)"
@@ -19,7 +19,7 @@ sources:
     note: "The acceptance predicate the practice is drawn from: the check passed, no open unknowns, every claim holds, and similarity at least the bar."
   - title: "Craft Anything — crates/engine/src/settings.rs (BuildSettings defaults)"
     url: https://github.com/storytold/craft-anything/blob/main/crates/engine/src/settings.rs
-    note: "The declared default bar (good_enough 90) and the comparison widths, behind rule 4."
+    note: "The declared default bar (good_enough 90) and the comparison widths, behind rule 5."
   - title: "Anthropic — Building effective agents"
     url: https://www.anthropic.com/engineering/building-effective-agents
     note: "The evaluator-optimizer pattern is effective when evaluation criteria are clear, and agents need ground truth from the environment at each step; behind the controller-run predicate."
@@ -27,16 +27,19 @@ sources:
 
 An agent stops when the work looks done. In an unattended loop nothing corrects that judgement: the controller either takes the agent's summary or stops on a count of turns, and both accept work that fails the thing the loop exists to produce. The build compiles but does not match the original, the page is 60% alike, the game draws but does not play. The person becomes the test suite after the fact.
 
-The fix is to move acceptance out of the agent and into the controller, as a predicate over checks the controller ran itself. Anthropic's guidance for evaluator-optimizer loops says the same from the other side: the pattern is effective when the evaluation criteria are clear, and an agent needs ground truth from the environment at each step rather than its own account of progress. The predicate below adds two conditions that a pass/fail count misses. A claim that does not hold fails the result even when the check says it passed, and an open unknown — a comparison the controller could not make — blocks acceptance.
+The fix is to move acceptance out of the agent and into the controller, as a predicate over checks the controller ran itself. Anthropic's guidance for evaluator-optimizer loops says the same from the other side: the pattern is effective when the evaluation criteria are clear, and an agent needs ground truth from the environment at each step rather than its own account of progress. The predicate below adds two conditions that a pass/fail count misses. A claim that does not hold fails the result even when the check says it passed, and an open unknown blocks acceptance.
+
+An unknown, here, is a measurement a check was required to make and could not: the reference was missing, the tool that produces the measurement was unavailable, or the subject could not be captured. It is recorded on that check's result, and it is what makes the result not good. Two nearby things are not unknowns. An open question in the unknowns register ([BP-0167](/agent-engineering/context-memory/keep-an-unknowns-register-with-the-probes-that-would-settle/)) is surfaced to the producing agent and carried to the report; it becomes an unknown only when a check depends on its answer and cannot make the measurement. An inferred claim is a confidence class on evidence ([BP-0166](/agent-engineering/context-memory/keep-an-evidence-ledger-and-label-every-claim-s-confidence/)), not a failed measurement.
 
 ## Rules
 
 1. **MUST** decide "done" by evaluating a predicate the controller computes from check results it ran itself: every check passed, every acceptance claim holds, no unknown is still open, and every measured similarity meets its bar.
 2. **MUST NOT** accept the agent's own completion statement, a diff, or a successful build as the acceptance decision; accept only results produced after the agent's last change.
-3. **MUST** treat an open unknown as blocking: a check that could not compare its subject is not a pass, and the run must not end "done" while any unknown is open.
-4. **SHOULD** express each quality bar as a declared number, with one default for the run (for example likeness of at least 90%) and a per-check override where that check's oracle needs a different threshold.
-5. **SHOULD** record each acceptance result with the artefacts it was computed from (screenshots, run output, self-test report) so a reviewer can recompute the decision from the same inputs.
-6. **SHOULD** evaluate the artefact as delivered, not the plan, the transcript, or the agent's description of it.
+3. **MUST** treat an unknown as blocking: an unknown is a measurement the check was required to make but could not (the reference was missing, the tool was unavailable, or the subject could not be captured); it is recorded on that check's result, makes the result fail the predicate, and the run must not end "done" while one is open.
+4. **MUST NOT** count an open question from the unknowns register, or an inferred claim, as an unknown; a question becomes an unknown only when a check depends on its answer and cannot make the measurement.
+5. **SHOULD** express each quality bar as a declared number, with one default for the run (for example likeness of at least 90%) and a per-check override where that check's oracle needs a different threshold.
+6. **SHOULD** record each acceptance result with the artefacts it was computed from (screenshots, run output, self-test report) so a reviewer can recompute the decision from the same inputs.
+7. **SHOULD** evaluate the artefact as delivered, not the plan, the transcript, or the agent's description of it.
 
 ## When to apply
 
@@ -90,12 +93,15 @@ _With Claude Code._ The controller is usually a wrapper around `claude -p`: run 
 - Counting a skipped or uncomparable check as a pass, so the gap disappears instead of being reported.
 - Letting the agent write the checker it is judged by, then accepting its report of that checker.
 - Stopping at the round cap and calling the last result done; the cap is an unfinished run, not an acceptance.
+- Counting every open register question as blocking, so the run never ends.
+- Treating a check that could not measure its subject as a pass because no question was filed.
 
 ## Checklist
 
 - [ ] "Done" is a predicate over check results the controller ran after the last change
 - [ ] Each check's claims and unknowns are part of the decision, not only its pass/fail
-- [ ] An open unknown blocks acceptance
+- [ ] An unknown — a measurement a check was required to make and could not — blocks acceptance
+- [ ] An open register question or an inferred claim is not counted as an unknown
 - [ ] Each check's bar is declared, with one run default and per-check overrides
 - [ ] The decision ships with the artefacts it was computed from
 - [ ] The artefact is judged as delivered, not the plan or transcript
