@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- BP-0165 Require a machine-checkable seam in generated output (D.SWE.TST, draft) (#297).
+- BP-0164 Give the agent the same check the gate runs (D.AGT.TOOL, draft) (#296).
+- BP-0163 Classify check failures as refinable or terminal (D.AGT.WF, draft) (#295).
+- BP-0162 Stop a refinement loop when the output stops changing (D.AGT.WF, draft) (#294).
+- BP-0161 Decide done with a controller-run acceptance predicate (D.AGT.WF, draft) (#293).
 - BP-0157 1.1.0: name the canonical store and the system that writes the run ID when more than one store exists (#290).
 
 - BP-0159 1.0.1: name a runnable reference implementation for the consolidation pass (#287).
