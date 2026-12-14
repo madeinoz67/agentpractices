@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- BP-0170 Run the human as an asynchronous inbox, not a blocking prompt (D.AGT.WF, draft) (#304).
+- BP-0169 Reserve the worst-case spend before each model request (D.OPS.CST, draft) (#303).
 - BP-0168 Write a turn handoff note at every turn boundary (D.AGT.CTX, draft) (#301).
 - BP-0167 Keep an unknowns register with the probes that would settle it (D.AGT.CTX, draft) (#300).
 - BP-0166 Keep an evidence ledger and label every claim's confidence (D.AGT.CTX, draft) (#299).
