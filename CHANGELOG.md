@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- BP-0161 to BP-0174: adopted, each with a patch bump (BP-0161 1.1.1, the other 13 at 1.0.1) because the content hash includes the status (#314).
 - BP-0161 1.1.0: define an unknown as a measurement a check was required to make and could not, and exclude an open register question and an inferred claim (#312).
 - BP-0174 Write one change fragment per branch instead of a shared changelog (D.SWE.REL, draft) (#310).
 - BP-0173 Keep a pitfalls log of mistakes and the rules that prevent them (D.AGT.WF, draft) (#309).
