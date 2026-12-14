@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- BP-0168 Write a turn handoff note at every turn boundary (D.AGT.CTX, draft) (#301).
+- BP-0167 Keep an unknowns register with the probes that would settle it (D.AGT.CTX, draft) (#300).
+- BP-0166 Keep an evidence ledger and label every claim's confidence (D.AGT.CTX, draft) (#299).
 - BP-0165 Require a machine-checkable seam in generated output (D.SWE.TST, draft) (#297).
 - BP-0164 Give the agent the same check the gate runs (D.AGT.TOOL, draft) (#296).
 - BP-0163 Classify check failures as refinable or terminal (D.AGT.WF, draft) (#295).
