@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- BP-0174 Write one change fragment per branch instead of a shared changelog (D.SWE.REL, draft) (#310).
+- BP-0173 Keep a pitfalls log of mistakes and the rules that prevent them (D.AGT.WF, draft) (#309).
 - BP-0172 Return typed errors with remediation the agent can act on (D.AGT.TOOL, draft) (#307).
 - BP-0171 Disclose tools progressively with a small core set (D.AGT.TOOL, draft) (#306).
 - BP-0170 Run the human as an asynchronous inbox, not a blocking prompt (D.AGT.WF, draft) (#304).
