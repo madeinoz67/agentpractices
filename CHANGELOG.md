@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- BP-0172 Return typed errors with remediation the agent can act on (D.AGT.TOOL, draft) (#307).
+- BP-0171 Disclose tools progressively with a small core set (D.AGT.TOOL, draft) (#306).
 - BP-0170 Run the human as an asynchronous inbox, not a blocking prompt (D.AGT.WF, draft) (#304).
 - BP-0169 Reserve the worst-case spend before each model request (D.OPS.CST, draft) (#303).
 - BP-0168 Write a turn handoff note at every turn boundary (D.AGT.CTX, draft) (#301).
