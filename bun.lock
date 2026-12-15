@@ -27,7 +27,7 @@
       "name": "agentpractices",
       "version": "1.0.1",
       "bin": {
-        "agentpractices": "./dist/cli.js",
+        "agentpractices": "dist/cli.js",
       },
       "devDependencies": {
         "yaml": "^2.9.1",
