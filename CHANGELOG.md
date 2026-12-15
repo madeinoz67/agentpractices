@@ -6,6 +6,8 @@
 - BP-0178 Read a shell command the way the shell reads it before allowing it (D.SEC.PRV, draft) (#320).
 - BP-0177 Let a tool only tighten what the person allows (D.SEC.PRV, draft) (#319).
 - BP-0176 Give every action a kind and decide allow, ask or refuse per kind (D.SEC.PRV, draft) (#318).
+- BP-0175 Define the terms a rule's outcome depends on (D.DOC.AGR, draft) (#316).
+- BP-0161 to BP-0174: adopted, each with a patch bump (BP-0161 1.1.1, the other 13 at 1.0.1) because the content hash includes the status (#314).
 - BP-0161 1.1.0: define an unknown as a measurement a check was required to make and could not, and exclude an open register question and an inferred claim (#312).
 - BP-0174 Write one change fragment per branch instead of a shared changelog (D.SWE.REL, draft) (#310).
 - BP-0173 Keep a pitfalls log of mistakes and the rules that prevent them (D.AGT.WF, draft) (#309).

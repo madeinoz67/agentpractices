@@ -6,8 +6,8 @@ domain: D.AGT.TOOL
 type: pattern
 roles: [implementer, orchestrator]
 stage: [build, operate]
-status: draft
-version: 1.0.0
+status: adopted
+version: 1.0.1
 updated: 2026-12-14
 reviewed: 2026-12-14
 review_by: 2027-06-14
