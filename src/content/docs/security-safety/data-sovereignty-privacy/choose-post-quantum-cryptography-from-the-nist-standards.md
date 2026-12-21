@@ -11,7 +11,7 @@ version: 1.0.0
 rule_ids: [R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, R13]
 updated: 2026-12-21
 reviewed: 2026-12-21
-review_by: 2027-06-21
+review_by: 2027-03-21
 related: [BP-0138]
 superseded_by: null
 sources:
@@ -39,14 +39,13 @@ sources:
   - title: "NIST — Selected algorithms for post-quantum cryptography standardization"
     url: https://csrc.nist.gov/projects/post-quantum-cryptography/post-quantum-cryptography-standardization/selected-algorithms
     note: Which algorithms are standardized and which are only selected, with FALCON and HQC marked as FIPS not yet final — rule 13
+  - title: "IETF RFC 9954 — Hybrid Key Exchange in TLS 1.3"
+    url: https://www.rfc-editor.org/rfc/rfc9954.html
+    note: How hybrid key exchange groups negotiate through the TLS supported_groups extension, and what happens when a peer is not hybrid-aware — the mutual-support requirement behind the TLS example and rule 9
   - title: "ACSC — Planning for post-quantum cryptography"
     url: https://www.cyber.gov.au/publication/planning-for-post-quantum-cryptography
     note: "Broader migration advice beyond the NIST standards — the LATICE phases, the CBOM inventory method, the ASD 2030 milestone, and the does-not-recommend-does-not-prohibit posture on hybrids — procedure and rules 9 and 10"
 ---
-
-Post-quantum designs fail in the review, not at deployment. A new system picks a pre-standard Kyber draft from a tutorial, or defaults to RSA because a library made it easy, and the design is quantum-vulnerable from day one. Harvest-now-decrypt-later collection starts the moment that traffic is captured, so every year the design waits is a year of exposure it cannot recover. The wrong layer makes it worse: key establishment and digital signatures migrate on different schedules, and a choice that is fine for a session key can be wrong for a code-signing root that must verify for decades.
-
-NIST has published the standards that fix this: FIPS 203 for key encapsulation, FIPS 204 and FIPS 205 for signatures, SP 800-227 for using them, and IR 8547 for the transition dates. The rules below turn those documents into checkable choices: what to use, what to default to, when a hybrid is a legitimate bridge, and which dates bound a design that must stay acceptable. They keep NIST's requirements separate from broader migration advice such as the ACSC's LATICE phases and CBOM inventory method.
 
 ## Rules
 
@@ -61,14 +60,14 @@ NIST has published the standards that fix this: FIPS 203 for key encapsulation, 
 
 ### Digital signatures
 
-7. **MUST** use FIPS 204 ML-DSA as the default signature algorithm in new designs, and FIPS 205 SLH-DSA when a conservative hash-based choice is needed — for example signatures that verifiers must check for decades.
+7. **MUST** use FIPS 204 ML-DSA as the default signature algorithm in new designs, and select FIPS 205 SLH-DSA instead when a conservative hash-based choice is needed — for example signatures that verifiers must check for decades. Selecting an alternative algorithm, supporting several verification algorithms during migration, and deliberately issuing dual signatures are three different designs; state which one the system uses.
 8. **MUST NOT** sign new artifacts that must stay verifiable beyond 2035 with only RSA, ECDSA or EdDSA; those families are disallowed under NIST standards after 2035 (IR 8547, Table 2).
 
 ### Hybrid use and migration
 
 9. **SHOULD** use hybrid key establishment — a classical scheme composed with ML-KEM per SP 800-56C — while peers or sector rules still require the classical algorithm, and treat the hybrid as a temporary state on the way to PQC-only operation (IR 8547, Section 3.2). The ACSC does not recommend or prohibit PQ/T hybrids; it expects every organisation to reach pure post-quantum cryptography eventually.
 10. **MUST** record a cryptographic inventory as a cryptographic bill of materials (CBOM) — algorithms, key lengths, protocols, and where each is used — before planning migration; IR 8547 names inventories as where the transition begins, and the ACSC defines the CBOM method.
-11. **SHOULD** isolate algorithm selection behind one configuration point per protocol (algorithm or cipher-suite identifiers) so migration does not force data-format changes; IR 8547 expects applications to absorb new key sizes and performance characteristics.
+11. **SHOULD** isolate algorithm selection behind a versioned configuration and implementation interface, and verify that protocols, storage formats, certificate handling and dependent systems support the intended migration; IR 8547 expects applications to absorb new key sizes and performance characteristics.
 
 ### Selection hygiene
 
@@ -76,6 +75,10 @@ NIST has published the standards that fix this: FIPS 203 for key encapsulation, 
 13. **MAY** plan for NIST's next PQC standards — HQC as an alternative key-encapsulation mechanism and FN-DSA (Falcon) for signatures — and adopt them only after their FIPS publications are final (NIST selected-algorithms page marks both as FIPS coming soon).
 
 ## When to apply
+
+Post-quantum designs fail in the review, not at deployment. A new system picks a pre-standard Kyber draft from a tutorial, or defaults to RSA because a library made it easy, and the design is quantum-vulnerable from day one. Harvest-now-decrypt-later collection starts the moment that traffic is captured, so every year the design waits is a year of exposure it cannot recover. The wrong layer makes it worse: key establishment and digital signatures migrate on different schedules, and a choice that is fine for a session key can be wrong for a code-signing root that must verify for decades.
+
+NIST has published the standards that fix this: FIPS 203 for key encapsulation, FIPS 204 and FIPS 205 for signatures, SP 800-227 for using them, and IR 8547 for the transition dates. The rules below turn those documents into checkable choices: what to use, what to default to, when a hybrid is a legitimate bridge, and which dates bound a design that must stay acceptable. They keep NIST's requirements separate from broader migration advice such as the ACSC's LATICE phases and CBOM inventory method.
 
 - A new service, API or protocol is about to establish keys or verify signatures
 - A design review still shows RSA or elliptic-curve defaults for key exchange
@@ -87,16 +90,16 @@ NIST has published the standards that fix this: FIPS 203 for key encapsulation, 
 1. Record the cryptographic inventory as a CBOM: algorithms, key lengths, protocols, and where each is used.
 2. Split the inventory into key establishment and signatures; the two migrate on different schedules.
 3. Replace planned key establishment with FIPS 203 ML-KEM, defaulting to ML-KEM-768. Use an SP 800-56C composite only where classical interop is still required, and schedule the second step to PQC-only.
-4. Replace planned signatures with FIPS 204 ML-DSA, and add FIPS 205 SLH-DSA where verifiers must check signatures for decades.
+4. Replace planned signatures with FIPS 204 ML-DSA, and select FIPS 205 SLH-DSA instead where verifiers must check signatures for decades. State whether the design selects an alternative algorithm, supports several verification algorithms during migration, or deliberately issues dual signatures; each has different compatibility and operational costs.
 5. Keep symmetric choices at AES with at least 128-bit keys and SHA-2 or SHA-3 with at least 128-bit collision strength. Drop SHA-1, 112-bit keys and RSA below 2048 bits.
 6. Check every date that binds the design: deprecation after 2030, disallowance after 2035, and the federal deadlines if the system is in scope (IR 8547).
 7. Re-run the inventory after each dependency upgrade. The ACSC LATICE phases — locate, assess, triage, implement, communicate and educate — sequence this work for a whole estate.
 
 ## Examples
 
-A new internal API needs mutual TLS. The design runs ML-KEM-768 in a hybrid key exchange while partners remain on classical TLS, and uses ML-DSA-65 for the client certificates. The plan removes the classical half in a second phase rather than leaving the hybrid in place.
+A new internal API needs mutual TLS. Both endpoints support a standardised hybrid key exchange group, so negotiation succeeds with the hybrid group, and the design documents the permitted negotiation outcomes and the behaviour when no approved group is mutually supported. A classical-only peer downgrades to a classical group only where policy permits it; where policy requires post-quantum protection the connection is refused. The client certificates use ML-DSA-65, and the plan removes the classical half in a second phase rather than leaving the hybrid in place.
 
-A firmware signer must verify images for ten years. The design pairs ML-DSA with SLH-DSA so verifiers that cannot be updated after manufacture still have a hash-based path, and it does not extend an ECDSA code-signing certificate past 2035.
+A firmware signer must verify images for ten years. The design deliberately issues both an ML-DSA and an SLH-DSA signature — a dual signature, allowed because at least one component is NIST-approved — so verifiers that cannot be updated after manufacture still have a hash-based path, and it does not extend an ECDSA code-signing certificate past 2035. Supporting only one verification algorithm instead would be a different design, and the choice is recorded as such.
 
 The inventory shows a service still uses RSA-2048 key transport for long-lived confidential data. Because harvest-now-decrypt-later exposure starts with the first captured session, the migration plan replaces it with FIPS 203 before the 2030 deprecation, ahead of services that hold only short-lived data.
 
@@ -118,3 +121,9 @@ The inventory shows a service still uses RSA-2048 key transport for long-lived c
 - [ ] No artifact valid past 2035 is signed only with RSA, ECDSA or EdDSA
 - [ ] A CBOM inventory exists before migration planning
 - [ ] No deprecated or disallowed primitive (SHA-1, 112-bit keys, RSA below 2048 bits) is selected
+- [ ] The chosen parameter set (for example ML-KEM-768) and the constraint behind it are documented
+- [ ] The migration deadlines that bind the system are identified: deprecation after 2030, disallowance after 2035, and the federal dates if in scope
+- [ ] Hybrid interoperability is tested where a hybrid is used, including a classical-only peer when policy requires post-quantum protection
+- [ ] The path off every transitional configuration (hybrids, mixed verification) is planned with a date
+- [ ] Algorithm replacement is tested against protocols, storage formats, certificates and dependent systems
+- [ ] The inventory is refreshed after each dependency change
