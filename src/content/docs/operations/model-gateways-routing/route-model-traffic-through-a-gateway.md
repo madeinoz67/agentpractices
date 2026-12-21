@@ -11,7 +11,7 @@ version: 2.1.0
 updated: 2026-12-21
 reviewed: 2026-12-21
 review_by: 2027-12-02
-related: [BP-0041, BP-0032, BP-0033, BP-0039, BP-0044, BP-0067, BP-0169, BP-0049]
+related: [BP-0041, BP-0032, BP-0033, BP-0039, BP-0044, BP-0067, BP-0169, BP-0182, BP-0049]
 sources:
   - title: LiteLLM AI Gateway docs
     url: https://docs.litellm.ai/docs/simple_proxy/
@@ -56,7 +56,7 @@ sources:
 
 ### Every reachable hop
 
-13. **MUST** treat every deployment a request can reach as a route under rules 6 and 7: each retry target, ordinary fallback, context-window or content-policy fallback, and the upstream host an aggregator selects must meet the original request's data class, provider and region approval, retention and capability limits, and reserve spend like the first attempt ([BP-0169](/operations/cost-performance/reserve-the-worst-case-spend-before-each-model-request/)). A model-level evaluation does not show where an aggregator sends a request; an aggregator that cannot be pinned to approved upstream providers and regions is not eligible for data restricted to them.
+13. **MUST** treat every deployment a request can reach as a route under rules 6 and 7: each retry target, ordinary fallback, context-window or content-policy fallback, and the upstream host an aggregator selects must meet the original request's data class, provider and region approval, retention and capability limits, and reserve spend like the first attempt, charged to the originating task ([BP-0169](/operations/cost-performance/reserve-the-worst-case-spend-before-each-model-request/), [BP-0182](/operations/cost-performance/keep-delegated-agents-within-one-cumulative-spending-limit/) rule 3). A model-level evaluation does not show where an aggregator sends a request; an aggregator that cannot be pinned to approved upstream providers and regions is not eligible for data restricted to them.
 14. **MUST** check the whole reachable route set, from each entry model through every fallback chain, whenever the gateway configuration changes, and reject a change that lets a request class reach a route it is not approved for. At dispatch, the gateway **MUST** refuse a request when no eligible route remains, rather than relax a restriction, and record the reason.
 15. **MUST** record each failover with the original and replacement deployment (provider, model, region), the trigger (outage, rate limit, context overflow, policy) and the run ID, without prompt or response content (rule 11). Provider failover is not escalation after a failed task; escalation follows [BP-0049](/agent-engineering/workflow/match-model-and-effort-to-the-role/) rule 7.
 

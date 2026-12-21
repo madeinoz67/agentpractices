@@ -3,6 +3,7 @@
 ## Unreleased
 
 - BP-0046 2.1.0: adopted; new rules 13 to 15 apply the original request's restrictions to every retry, fallback and aggregator hop, check reachable routes on config change, refuse when none is eligible, and log failovers without content (#327).
+- BP-0182 Keep delegated agents within one cumulative spending limit (D.OPS.CST, draft) (#328).
 - BP-0181 Bind versioned practice rules to implementation controls and verifiable evidence (D.OPS.EVL, draft) (#326).
 - BP-0180 Govern adaptive model routing by verified outcomes and total completion cost (D.OPS.GW, draft) (#325).
 - BP-0179 Mark embedded target content as untrusted on the record (D.SEC.INJ, draft) (#321).
