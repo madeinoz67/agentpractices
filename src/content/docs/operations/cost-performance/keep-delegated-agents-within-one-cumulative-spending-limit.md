@@ -7,7 +7,7 @@ type: guideline
 roles: [orchestrator]
 stage: [operate]
 status: draft
-version: 1.0.0
+version: 1.0.1
 rule_ids: [R1, R2, R3, R4, R5]
 updated: 2026-12-21
 reviewed: 2026-12-21
@@ -26,10 +26,6 @@ sources:
     note: "When a Context is cancelled, all Contexts derived from it are also cancelled: the model for propagating an ancestor's cancellation to every descendant. Behind rule 4."
 ---
 
-A run budget ([BP-0041](/operations/cost-performance/budget-and-control-agent-cost/)) and a per-request reservation ([BP-0169](/operations/cost-performance/reserve-the-worst-case-spend-before-each-model-request/)) stop one agent overspending. They do not stop a team of agents. A US$10 workflow grants a developer US$6 and a reviewer US$4. The developer starts two children at US$4 each. Each child checks only its own allocation and passes, and the workflow has committed US$12. A restart that issues a fresh allocation instead of resuming the old one makes it worse, and retries, fallbacks and review calls billed to nobody in particular slip past every check.
-
-The fix is to treat spending authority as conserved. Every billed descendant carries a reference to the root budget and an allocation from its parent, and delegation can divide that allocation but never add to it. Each reservation is checked against the whole ancestor chain in one atomic step, so concurrent siblings cannot both see room that only one of them has. Cancellation and exhaustion flow down the tree the same way the money does.
-
 ## Rules
 
 1. **MUST** give every billed descendant an immutable reference to its root budget and an allocation from its parent. Delegation may divide the parent's available authority among children but **MUST NOT** grant a child more than the parent has left.
@@ -40,6 +36,10 @@ The fix is to treat spending authority as conserved. Every billed descendant car
 
 ## When to apply
 
+A run budget ([BP-0041](/operations/cost-performance/budget-and-control-agent-cost/)) and a per-request reservation ([BP-0169](/operations/cost-performance/reserve-the-worst-case-spend-before-each-model-request/)) stop one agent overspending. They do not stop a team of agents. A US$10 workflow grants a developer US$6 and a reviewer US$4. The developer starts two children at US$4 each. Each child checks only its own allocation and passes, and the workflow has committed US$12. A restart that issues a fresh allocation instead of resuming the old one makes it worse, and retries, fallbacks and review calls billed to nobody in particular slip past every check.
+
+The fix is to treat spending authority as conserved. Every billed descendant carries a reference to the root budget and an allocation from its parent, and delegation can divide that allocation but never add to it. Each reservation is checked against the whole ancestor chain in one atomic step, so concurrent siblings cannot both see room that only one of them has. Cancellation and exhaustion flow down the tree the same way the money does.
+
 Use it whenever an orchestrator delegates metered work to sub-agents, workers or tools that can themselves delegate, and the whole workflow has one spending limit. It extends [BP-0041](/operations/cost-performance/budget-and-control-agent-cost/), which sets the run limits, and [BP-0169](/operations/cost-performance/reserve-the-worst-case-spend-before-each-model-request/), which reserves each request; this practice owns how authority is conserved across the delegation tree. Parent and child attribution in traces is [BP-0051](/operations/observability/observe-agent-workflows/).
 
 It does not apply to a single agent with no billed descendants, or to work a subscription covers. The trade-off is contention: every reservation locks the ancestor chain, so a wide tree of parallel children serialises on its root. Keep the ledger write small, and allocate in coarser blocks when the lock becomes the bottleneck.
@@ -49,7 +49,7 @@ It does not apply to a single agent with no billed descendants, or to work a sub
 1. At the root, create the budget record with its limit and a stable `root_id`. Nothing below the root can change the limit.
 2. When delegating, create the child's allocation from the parent's remaining authority in the same locked step that reduces the parent's remainder. Record `root_id`, `parent_id`, the allocation and the originating task.
 3. Before each metered request, walk from the requester to the root under one lock or transaction, check billed plus reserved plus the hold against every allocation on the path, and write the hold once.
-4. Tag retries, fallbacks, tool and review calls with the originating task's id and idempotency key. On restart, look the key up and resume the existing allocation and holds.
+4. Tag retries, fallbacks, tool and review calls with the originating task's id and allocation key, and tag each billable operation with its own replay key. On restart, the allocation key resumes the existing allocation, and the replay key returns the original hold instead of minting a new one.
 5. On cancellation or exhaustion of any node, mark it closed, refuse new allocations and reservations beneath it, cancel the descendants, settle their holds, then return what is left to the parent.
 6. Run race and crash tests in CI against the ledger with the cap set low.
 
@@ -80,15 +80,36 @@ reserve(node, cost):
     unlock(); return HOLD
 ```
 
-A race test the CI suite runs:
+A sibling race test the CI suite runs. `reserve` walks requester to root, so the developer's allocation is checked before the root, and the second reservation is refused where the walk first runs out of room:
 
 ```text
-given root limit 10.00, reviewer reserved 4.00
+given root limit 10.00, reviewer reserved 4.00, developer allocation 6.00
 start two developer reservations of 4.00 concurrently
-expect exactly one HOLD and one REFUSED(at = root)
-kill the process after the HOLD, restart with the same idempotency key
-expect root.reserved == 8.00, not 12.00
+expect exactly one HOLD and one REFUSED(at = developer)   # developer has 2.00 left
+expect root.reserved == 8.00
 ```
+
+A root-level race, separate from the children: two direct reservations against the remaining root authority, with no child allocation over-committed:
+
+```text
+given root limit 10.00 with root.reserved == 8.00 (reviewer 4.00, developer 4.00)
+start two direct reservations of 2.00 against the root
+expect exactly one HOLD and one REFUSED(at = root)
+expect root.reserved == 10.00
+```
+
+A restart test with spare capacity, so recovery is distinguishable from a blind retry that re-refuses for lack of funds:
+
+```text
+given root limit 10.00, reviewer reserved 4.00, developer allocation 6.00
+persist a developer hold of 2.00 as hold h1, then crash
+replay the same operation with the same replay key
+expect hold h1 returned and root.reserved unchanged at 6.00
+run a distinct billable operation of 2.00 under the same task
+expect a new hold id and root.reserved == 8.00
+```
+
+The task's allocation key (for example `wf_91/t_dev`) resumes the allocation; the per-operation replay key returns the original hold. A distinct operation carries a different replay key, so it mints a new hold instead of colliding with the old one.
 
 ## Anti-patterns
 
@@ -97,6 +118,7 @@ expect root.reserved == 8.00, not 12.00
 - Reading each ancestor's remainder in separate steps, so two siblings both see room.
 - Billing retries, fallbacks or review to a shared "misc" bucket outside the task's chain.
 - A restart that requests a fresh allocation instead of resuming its idempotency key.
+- A restart test that asserts only the committed total, so a replay that blindly retries the hold and is refused for lack of funds passes without recovering anything.
 - Cancelling the parent but letting in-flight children start new requests, or releasing funds before their charges settle.
 
 ## Checklist
@@ -104,4 +126,5 @@ expect root.reserved == 8.00, not 12.00
 - [ ] Every billed descendant records `root_id`, its parent and an allocation no larger than the parent's remainder
 - [ ] Each reservation is checked against the whole ancestor chain in one atomic step
 - [ ] Retries, fallbacks, tools and review are attributed to the originating task, and replays reuse its idempotency key
+- [ ] A replay returns the original hold by its replay key, and a distinct billable operation mints a new one
 - [ ] Cancellation or exhaustion of an ancestor blocks new descendant work, and charges settle before funds are released
