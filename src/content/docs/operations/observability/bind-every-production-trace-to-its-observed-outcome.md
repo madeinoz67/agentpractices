@@ -30,7 +30,7 @@ sources:
     note: Purpose limitation, storage limitation and data minimisation (Art. 5(1)(b), (c) and (e)); an outcome permitted for operations is not thereby permitted for tuning; behind rules 8 and 10.
   - title: "GDPR — Article 6: lawfulness of processing"
     url: https://gdpr-info.eu/art-6-gdpr/
-    note: "Further processing for a purpose beyond the collection purpose must pass the compatibility test of Art. 6(4), and under Recital 50 compatible further processing can keep the original legal basis; behind rule 9."
+    note: "Further processing for a purpose beyond the collection purpose must pass the compatibility test of Art. 6(4), except where it rests on consent or on qualifying Union or Member State law; under Recital 50 compatible further processing can keep the original legal basis; behind rule 9."
   - title: "GDPR — Article 7: conditions for consent"
     url: https://gdpr-info.eu/art-7-gdpr/
     note: "Withdrawal of consent (Art. 7(3)): the data subject may withdraw at any time, and withdrawal does not affect the lawfulness of processing already carried out; behind rule 11."
