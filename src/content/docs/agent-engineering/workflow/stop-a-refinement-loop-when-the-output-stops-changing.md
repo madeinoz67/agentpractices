@@ -8,11 +8,11 @@ roles: [orchestrator]
 stage: [build, operate]
 status: adopted
 version: 2.0.0
-rule_ids: [R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, R13, R14, R15]
+rule_ids: [R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, R13, R14, R15, R16, R17, R18, R19, R20]
 updated: 2026-12-21
 reviewed: 2026-12-21
 review_by: 2027-06-21
-related: [BP-0140, BP-0110, BP-0059, BP-0161, BP-0041, BP-0169]
+related: [BP-0140, BP-0110, BP-0059, BP-0161, BP-0041, BP-0169, BP-0182]
 superseded_by: null
 sources:
   - title: "Craft Anything — crates/engine/src/workspace/progress.rs"
@@ -56,13 +56,18 @@ Bound the spend directly. For a metered run, keep a third counter: the money spe
 ### Bound the spend without improvement
 
 8. **MUST** on a metered run, keep a separate limit on the money spent since acceptance last improved, set when the run starts and never above the run's total spend budget ([BP-0041](/operations/cost-performance/budget-and-control-agent-cost/) rule 1). A run is **metered** when its requests are billed to a metered key, directly or through a gateway; a run a subscription covers is not, and this limit does not apply to it ([BP-0169](/operations/cost-performance/reserve-the-worst-case-spend-before-each-model-request/) rule 5). A run is **metered** whenever that cannot be established, and the limit then applies.
-9. **MUST** define an improvement as the controller's own run of the acceptance predicate ([BP-0161](/agent-engineering/workflow/decide-done-with-a-controller-run-acceptance-predicate/)) showing strictly more acceptance criteria passing than the best count so far, and reset the no-improvement spend only then. Acceptance that only held, an A/B alternation among criteria that pass, a different digest, a lower failure count, a re-run that finds a previously passing criterion failing, and the agent's own report are all not improvements.
-10. **MUST** count against the no-improvement limit every request the loop sends, including retries and the requests of every agent or sub-agent it delegates to, at the same worst-case reservation the total budget uses ([BP-0169](/operations/cost-performance/reserve-the-worst-case-spend-before-each-model-request/) rules 1, 3 and 4). Before each reservation, check the sum of billed, reserved and the new reservation against this limit as well as the total budget, and stop before sending when either would be passed.
-11. **MUST** keep the no-improvement spend, its limit and the best passing count in the same durable controller state as rule 4, so a restart, a crash and resume, or a new process adds to the same counter and a change of agent or session does not start a fresh one.
+9. **MUST** define an improvement as the controller's own run of the acceptance predicate ([BP-0161](/agent-engineering/workflow/decide-done-with-a-controller-run-acceptance-predicate/)) showing strictly more acceptance criteria passing than the best count so far, **with every criterion that passed before still passing**, and reset the no-improvement spend only then. A criterion that passed in an earlier run and fails in this one is a regression: the controller tracks whether any previously passing criterion is currently failing, and a run with any regression is not an improvement whatever its total, so the total cannot buy one back. Acceptance that only held, an A/B alternation among criteria that pass, a different digest, a lower failure count, and the agent's own report are all not improvements either.
+10. **MUST** count against the no-improvement limit every request the loop sends, including retries and the requests of every agent or sub-agent it delegates to, at the same worst-case reservation the total budget uses ([BP-0169](/operations/cost-performance/reserve-the-worst-case-spend-before-each-model-request/) rules 1, 3 and 4; [BP-0182](/operations/cost-performance/keep-delegated-agents-within-one-cumulative-spending-limit/) rule 2 for the shared ledger). Before each reservation, check the sum of billed, reserved and the new reservation against this limit as well as the total budget, and stop before sending when either would be passed.
+11. **MUST** reset only the accumulated billed part of the no-improvement spend, atomically with recording the verified improvement, and **MUST** leave every outstanding reservation counted against the limit until it settles or is released ([BP-0182](/operations/cost-performance/keep-delegated-agents-within-one-cumulative-spending-limit/) rules 2 and 4). A reset never releases a hold, never duplicates spending authority, and never makes room the ledger did not have before.
 12. **MUST NOT** let a change that cannot change the acceptance result reset the no-improvement spend: reformatting, comments, whitespace, a rename with the same behaviour, a reverted patch, or a change confined to paths the checks do not read.
 13. **MUST** when the limit is reached, stop the loop and report the unmet acceptance criteria, the criteria the last improvement started passing, what the run has cost so far, how much of it was spent since that improvement, and what changed the strategy will be, instead of continuing.
 14. **MUST** resume only under a changed strategy and with authority that is still granted: a different model, prompt, tool set, decomposition or source of evidence, and a remaining budget of at least one more worst-case reservation. A change that only raises the limit or repeats the last approach is not a changed strategy, and the new limit is a new declared figure in the run's record, not an edit to the counter.
-15. **SHOULD** test the counter with at least these cases: patches A and B alternating with the same two criteria unmet, where the digest changes on every turn, no check fails twice in a row, and the loop still stops at the limit; a purely cosmetic edit with no change in acceptance, where the counter does not reset; a restart in the middle, where the counter continues; and a delegated request, which counts against it.
+15. **MUST** keep the no-improvement spend, its limit, the passing-criteria baseline and the current passing set in the same durable controller state as rule 4, so a restart, a crash and resume, or a new process adds to the same counter and a change of agent or session does not start a fresh one.
+16. **MUST NOT** let a change that cannot change the acceptance result reset the no-improvement spend: reformatting, comments, whitespace, a rename with the same behaviour, a reverted patch, or a change confined to paths the checks do not read.
+17. **MUST** when the limit is reached, stop the loop and report the unmet acceptance criteria, the criteria the last improvement started passing, what the run has cost so far, how much of it was spent since that improvement, and what changed the strategy will be, instead of continuing.
+18. **MUST** resume only under a changed strategy and with authority that is still granted: a different model, prompt, tool set, decomposition or source of evidence, and a remaining budget of at least one more worst-case reservation. A change that only raises the limit or repeats the last approach is not a changed strategy, and the new limit is a new declared figure in the run's record, not an edit to the counter.
+19. **MUST** evaluate the acceptance predicate and persist its result before the first producing turn, so the initial passing set and count are the baseline. The first turn's credit is only what it adds beyond that baseline: a criterion that already passed before the run started never counts as an improvement.
+20. **SHOULD** test the counter with at least these cases: a loop whose patches alternate between two different failing criteria with an unchanged passing count, where the digest changes on every turn, no check fails twice in a row, and the loop still stops at the limit; an improvement that adds two criteria while regressing a previously passing one, where the counter does not reset; a purely cosmetic edit with no change in acceptance, where the counter does not reset; a restart in the middle, where the counter continues; a reset while a delegated reservation is outstanding, where the reservation still counts against the limit; and a delegated request, which counts against it.
 
 ## When to apply
 
@@ -80,7 +85,7 @@ The limit is not a replacement for the total budget of [BP-0041](/operations/cos
 
 ### Version note
 
-In version 1.0.1 the digest rule said a changed digest is progress, which is what an alternating agent exploits, and the failed-check rule did not say what breaks a streak, so a count that resets on any passing check never reaches ten. Both rules were changed, and the metered spend limit added, in 2.0.0.
+In version 1.0.1 the digest rule said a changed digest is progress, which is what an alternating agent exploits, and the failed-check rule did not say what breaks a streak, so a count that resets on any passing check never reaches ten. Both rules were changed, and the metered spend limit added, in 2.0.0. In the 2.0.0 draft an improvement was defined by the passing count alone, so a regression in a previously passing criterion could be bought back by cosmetic passes; a reviewer's independent recalculation of the worked example also found its arithmetic did not add up. The final 2.0.0 requires an improvement to keep every previously passing criterion (rule 9), never releases outstanding reservations on reset (rule 11), and evaluates acceptance before the first turn (rule 19).
 
 ## Procedure
 
@@ -91,9 +96,10 @@ In version 1.0.1 the digest rule said a changed digest is progress, which is wha
 5. Keep a failed-check streak per check in the controller's saved state, clear a check's streak only when the controller re-runs it and it passes, and stop at the declared limit.
 6. Keep the round cap, and report reaching it as unfinished rather than as success.
 7. For a metered run, set the no-improvement limit at or below the run's total spend budget, and say how the run is billed. When that cannot be established, treat the run as metered.
-8. Before each request, add its worst case to the billed and reserved totals for the total budget and for the no-improvement limit. Refuse the request and stop the loop when either would be passed.
-9. After each producing turn, run the acceptance predicate. When strictly more criteria pass than the best count so far, store the new count and reset the no-improvement spend to zero. In every other case, including an unchanged count, the spend stays.
-10. On reaching the limit, report the unmet criteria, the total cost, the spend since the last improvement and the proposed strategy change. Resume only with a different strategy and at least one more worst-case reservation of authority.
+8. Run the acceptance predicate and persist the passing set and count as the baseline, before the first producing turn.
+9. Before each request, add its worst case to the billed and reserved totals for the total budget and for the no-improvement limit. Refuse the request and stop the loop when either would be passed.
+10. After each producing turn, run the acceptance predicate. When strictly more criteria pass than the best count so far and every criterion that passed before still passes, store the new set and count and reset the accumulated billed part of the no-improvement spend to zero; outstanding reservations keep counting until they settle or are released. In every other case, including an unchanged count and any regression, the spend stays.
+11. On reaching the limit, report the unmet criteria, the criteria the last improvement started passing, the total cost, the spend since the last improvement and the proposed strategy change. Resume only with a different strategy and at least one more worst-case reservation of authority.
 
 ## Examples
 
@@ -119,21 +125,22 @@ refine_loop:
   no_improvement_spend_usd: 2.00   # at or below the run's total spend budget
 ```
 
-What a loop that alternates looks like, before and after the third counter. Patch A meets criteria 1 to 8 of 10 and fails 9 and 10; patch B meets 1 to 6 and 9, and fails 7, 8 and 10. Neither check fails twice in a row, so the failed-check count stays at 1, and the digest changes on every turn:
+What a loop that alternates looks like, before and after the third counter. The baseline acceptance run (rule 19) passes criteria 1 to 8 of 10 and fails 9 and 10. Patch A fails 7 and 8, patch B fails 9 and 10 — a different pair each time, so no check ever fails twice in a row, the failed-check count never reaches 2, and the digest changes on every turn:
 
-| Turn | Patch | Digest | Checks failing | Consecutive failures of a check | Spend so far | No-improvement spend | No-improvement limit US$0.20 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | A | `41c9e0a7…` | 9, 10 | 9: 1, 10: 1 | US$0.11 | US$0.11 | continue |
-| 2 | B | `9d02b6f1…` | 7, 8, 10 | 7: 1, 8: 1, 10: 2 | US$0.20 | US$0.20 | stop before sending |
+| Turn | Patch | Digest | Checks failing | Passing | Consecutive failures of a check | Spend so far | No-improvement spend | Limit US$0.20 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Baseline | — | `41c9e0a7…` | 9, 10 | 8 | 9: 1, 10: 1 | — | US$0.00 | — |
+| 1 | A | `9d02b6f1…` | 7, 8 | 8 | 7: 1, 8: 1 | US$0.11 | US$0.11 | continue |
+| 2 | B | `c73a5e02…` | 9, 10 | 8 | 9: 1, 10: 1 | US$0.20 | US$0.20 | stop before sending |
 
-At turn 2 the acceptance run leaves the count at 6 passing, below the best of 8, so the spend is not reset. The loop stops after two turns with criteria 7 to 10 unmet and US$0.20 spent. A restart at that point would read the same counter from the controller's state and stop before sending, and a comment-only rewrite between the turns would not change the count of criteria passing, so the counter would not reset.
+The passing count stays at 8, so the spend never resets; turn 2 leaves the same count as the baseline, and the loop stops with criteria 7, 8, 9 and 10 unmet and US$0.20 spent. A restart at that point would read the same counter from the controller's state and stop before sending, and a comment-only rewrite between the turns would not change the count of criteria passing, so the counter would not reset.
 
 When the limit is reached, the report is what the person needs to decide what to do next:
 
 ```text
-Stopped: US$0.20 spent since acceptance last improved (turn 1), with no new criteria passing.
+Stopped: US$0.20 spent with no improvement since the baseline acceptance run.
 Unmet: 7 (error path shows the code), 8 (empty state renders), 9 (retry keeps input), 10 (keyboard order).
-Spent in total: US$0.21 of US$10.00. Changes the digest saw: 2; acceptance criteria that started passing: 0.
+Spent in total: US$0.20 of US$10.00. Changes the digest saw: 2; acceptance criteria that started passing: 0.
 Proposed: try a different approach for criteria 7 to 10 (start from the failing tests, not the screenshot).
 Resume needs a changed strategy and a new declared limit. No request was sent after the limit was reached.
 ```
@@ -152,6 +159,9 @@ _Worked example: Craft Anything._ `crates/engine/src/workspace/progress.rs` stor
 - Counting the loop's own requests and not its retries or the agents it delegates to.
 - Keeping the no-improvement spend in memory, so a restart starts the count again.
 - Treating a raise of the limit as a changed strategy, so the same approach runs on with a higher ceiling.
+- Counting only the loop's own spend and forgetting the reservations its delegates still hold, so a reset makes room the ledger did not have.
+- Letting a total that exceeds the best buy back a regression, so two cosmetic passes hide a failing auth check.
+- Starting without an acceptance baseline, so criteria that already passed count as the first turn's improvement.
 
 ## Checklist
 
@@ -163,10 +173,12 @@ _Worked example: Craft Anything._ `crates/engine/src/workspace/progress.rs` stor
 - [ ] Caches, build output and controller records are excluded from the digest
 - [ ] The round cap is a backstop, and reaching it is reported as unfinished
 - [ ] The no-improvement spend has a limit set at run start, never above the total budget
-- [ ] The no-improvement spend resets only when the controller's acceptance run shows strictly more criteria passing
+- [ ] The no-improvement spend resets only when the controller's acceptance run shows strictly more criteria passing with no regression
 - [ ] Retries and delegated requests count against the limit, and it is checked before each reservation
-- [ ] The no-improvement spend, its limit and the best passing count survive a restart
+- [ ] The no-improvement spend, its limit and the passing-criteria baseline survive a restart
 - [ ] A cosmetic edit, a reverted patch or a rename does not reset the spend
+- [ ] A reset never releases an outstanding reservation or duplicates spending authority
 - [ ] Reaching the limit reports the unmet criteria, the criteria the last improvement started passing, and the cost
 - [ ] A resume needs a changed strategy and remaining authority
-- [ ] Alternating patches, cosmetic edits, a restart and a delegated request are tested
+- [ ] Alternating patches, cosmetic edits, a restart, a regression and an outstanding reservation are tested
+- [ ] The acceptance predicate is run before the first producing turn, so the baseline exists
