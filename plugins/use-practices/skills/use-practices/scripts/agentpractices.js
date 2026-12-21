@@ -7159,10 +7159,13 @@ function canonicalJson(value) {
 }
 
 // packages/cli/src/lib/rules.ts
+import { createHash as createHash2 } from "crypto";
 var NUMBERED = /^(\d+)\.\s+\*\*(MUST NOT|MUST|SHOULD NOT|SHOULD|MAY)\*\*/;
 var BOLD = /\*\*(MUST NOT|MUST|SHOULD NOT|SHOULD|MAY)\*\*/;
 var base = (keyword) => keyword.startsWith("MUST") ? "MUST" : keyword.startsWith("SHOULD") ? "SHOULD" : "MAY";
-function parseRules(markdown) {
+var normalizeRule = (s) => s.normalize("NFC").replace(/\s+/g, " ").trim();
+var ruleDigest = (text) => "sha256:" + createHash2("sha256").update(normalizeRule(text), "utf8").digest("hex");
+function parseRuleTexts(markdown) {
   const start = /^##[ \t]+Rules[ \t]*$/m.exec(markdown);
   if (!start)
     throw new IntegrityError('practice has no "## Rules" section');
@@ -7170,17 +7173,24 @@ function parseRules(markdown) {
   const next = /^##[ \t]+/m.exec(rest);
   const section = next ? rest.slice(0, next.index) : rest;
   const rules = [];
-  for (const line of section.split(`
+  let open = false;
+  for (const line of section.replace(/\r\n?/g, `
+`).split(`
 `)) {
     const m = NUMBERED.exec(line);
     if (m) {
-      rules.push({ n: Number(m[1]), keyword: base(m[2]) });
+      rules.push({ n: Number(m[1]), modality: m[2], lines: [line.replace(/^\d+\.\s+/, "")] });
+      open = true;
       continue;
     }
     if (/^\s*\d+\.\s/.test(line))
       throw new IntegrityError(`rule line has no bold MUST/SHOULD/MAY keyword: ${line.trim().slice(0, 80)}`);
     if (/^\S/.test(line) && BOLD.test(line))
       throw new IntegrityError(`rule keyword is not on a numbered item: ${line.trim().slice(0, 80)}`);
+    if (/^\S/.test(line))
+      open = false;
+    else if (open)
+      rules[rules.length - 1].lines.push(line);
   }
   if (!rules.length)
     throw new IntegrityError('"## Rules" has no numbered rules');
@@ -7189,7 +7199,14 @@ function parseRules(markdown) {
       throw new IntegrityError(`rules are not numbered sequentially from 1: found ${rules[i].n} at position ${i + 1}`);
     }
   }
-  return rules;
+  return rules.map(({ n, modality, lines }) => {
+    const text = lines.map((l) => l.trimEnd()).join(`
+`).trim();
+    return { n, keyword: base(modality), modality, text, digest: ruleDigest(text) };
+  });
+}
+function parseRules(markdown) {
+  return parseRuleTexts(markdown).map(({ n, keyword }) => ({ n, keyword }));
 }
 
 // packages/cli/src/lib/semver.ts
@@ -9493,7 +9510,7 @@ async function runSync(parsed) {
 }
 
 // packages/cli/src/version.ts
-var VERSION2 = "1.0.1";
+var VERSION2 = "1.0.2";
 
 // packages/cli/src/cli.ts
 var DOCS = "https://agentpractices.dev/";

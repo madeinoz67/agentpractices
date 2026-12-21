@@ -43,6 +43,7 @@ describe('validatePractices', () => {
   test('bad type facet', () => expect(codes([p({ type: 'essay' })])).toContain('E_FACET'));
   test('missing description', () => expect(codes([p({ description: '' })])).toContain('E_REQ'));
   test('missing Rules heading', () => expect(codes([p({ body: '## Intro\ntext' })])).toContain('E_RULES'));
+  test('a rule without a leading keyword', () => expect(codes([p({ body: '## Rules\n\n1. The gateway **MUST** x.\n' })])).toContain('E_RULES'));
   test('Rules section with no normative language', () =>
     expect(codes([p({ body: '## Rules\n1. always do the thing' })])).toContain('E_NORMATIVE'));
   test('bold MUST satisfies the normative rule', () =>

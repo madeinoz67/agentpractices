@@ -4,6 +4,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import matter from 'gray-matter';
 import { dirOf, slugify, type Issue, type Taxonomy } from './taxonomy';
+import { parseRuleTexts } from '../../packages/cli/src/lib/rules';
 
 /** One cited source. `note` says why the source matters to this practice's rules; it is required. */
 export interface Source { title: string; url: string; note: string }
@@ -103,6 +104,8 @@ export function validatePractices(ps: Practice[], t: Taxonomy, opts: { checkPath
     if (!/^[a-z0-9-]+$/.test(p.slug.split('/').pop() ?? ''))
       err('E_SLUG', p, 'file name must be lower-case kebab-case (a-z, 0-9, -) so catalog URLs match site URLs');
     if (!/^##\s+Rules\b/m.test(p.body)) err('E_RULES', p, 'body must contain a "## Rules" section');
+    // The same parser feeds rules.json and the CLI lock, so a rule it cannot read fails here first.
+    else try { parseRuleTexts(p.body); } catch (e) { err('E_RULES', p, `rules cannot be indexed: ${(e as Error).message}`); }
     if (!/\*\*MUST\b/.test(p.body)) err('E_NORMATIVE', p, 'body must state at least one **MUST** rule');
     if (p.reviewed && p.review_by) {
       const rev = (msg: string) => err('E_REVIEW', p, msg);

@@ -25,10 +25,16 @@ All under `https://agentpractices.dev/`.
 | `llms.txt` | Index: one line per practice — `ID@version [status] description`, link to raw `.md` |
 | `llms-full.txt` / `llms-small.txt` | All content in one file / abridged |
 | `catalog.json` | Every practice: id, title, description, domain, `domain_path`, type, roles, stage, status, version, updated, reviewed, review_by, `content_hash` (changes only when the content changes; a new hash always comes with a new version), related, superseded_by, sources (each with `title`, `url` and `note`), `url`, `md_url`, `report_url` |
+| `rules.json` | Every practice's numbered rules at its current version: id, version, status, `content_hash`, `url`, `md_url`, and per rule `n`, `ref` (`BP-NNNN@x.y.z rN`), `modality`, `text` and `digest` |
+| `rules.schema.json` | JSON Schema for `rules.json`, including how `digest` is computed |
 | `taxonomy.jsonld` | Domains and facets as SKOS JSON-LD |
 | `taxonomy.json` | Same taxonomy as a plain nested tree |
 | `<page>.md` | Raw Markdown (with frontmatter) of any page |
 | `AGENTS.md` | This page as raw Markdown |
+
+## Rule references
+
+Cite one rule as `BP-NNNN@x.y.z rN`. The number is a position at that version: a new version can insert, move or split rules, so never carry a result from one version to the next by number alone. `rules.json` gives each rule a `digest`, the SHA-256 of its text after Unicode NFC normalisation, collapsing every run of whitespace to one space, and trimming. An equal digest at a different number means the rule moved unchanged; a different digest means its text changed and anything that relied on it needs reassessing. Permanent rule identifiers that survive moves and edits are planned ([#331](https://github.com/madeinoz67/agentpractices/issues/331)).
 
 ## Claude Code plugins
 

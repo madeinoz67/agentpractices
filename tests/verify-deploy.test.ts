@@ -9,8 +9,8 @@ const identity = (commit: string, count = 1) => ({
   commit, generated: '2026-12-04T00:00:00.000Z', corpus_version: '1.0.0', count, identity: 'sha256:fixture',
 });
 
-/** A site fixture: deploy.json (or 404), llms.txt, catalog.json and one practice page. */
-const serve = (deploy: object | null, opts: { mdMissing?: boolean; catalogCount?: number } = {}) => {
+/** A site fixture: deploy.json (or 404), llms.txt, catalog.json, rules.json (or 404) and one practice page. */
+const serve = (deploy: object | null, opts: { mdMissing?: boolean; catalogCount?: number; rulesCount?: number; rulesMissing?: boolean } = {}) => {
   let base = '';
   const server = Bun.serve({
     port: 0,
@@ -19,6 +19,9 @@ const serve = (deploy: object | null, opts: { mdMissing?: boolean; catalogCount?
       if (path === '/deploy.json') return deploy ? Response.json(deploy) : new Response('not found', { status: 404 });
       if (path === '/llms.txt') return new Response('# Agent Best Practices\n\n> d\n');
       if (path === '/catalog.json') return Response.json({ count: opts.catalogCount ?? 1, practices: [{ md_url: `${base}BP-9001.md` }] });
+      if (path === '/rules.json') return opts.rulesMissing
+        ? new Response('not found', { status: 404 })
+        : Response.json({ count: opts.rulesCount ?? 1, practices: [] });
       if (path === '/BP-9001.md') return opts.mdMissing
         ? new Response('not found', { status: 404 })
         : new Response('---\n---\n\n## Rules\n\n1. **MUST** x.\n');
@@ -43,7 +46,8 @@ test('the deployed commit and the smoke checks pass', async () => {
     const j = JSON.parse(r.out);
     expect(j.ok).toBe(true);
     expect(j.commit).toBe(HEAD);
-    expect(j.checks.length).toBe(3);
+    expect(j.checks.length).toBe(4);
+    expect(j.checks).toContain('rules.json');
   } finally { server.stop(true); }
 });
 
@@ -71,6 +75,23 @@ test('a catalog count that disagrees with deploy.json fails', async () => {
     const r = await run(base, '--expect', HEAD);
     expect(r.code).toBe(1);
     expect(r.err).toContain('deploy.json says 1');
+  } finally { server.stop(true); }
+});
+
+test('a rules.json count that disagrees with deploy.json fails', async () => {
+  const { server, base } = serve(identity(HEAD), { rulesCount: 2 });
+  try {
+    const r = await run(base, '--expect', HEAD);
+    expect(r.code).toBe(1);
+    expect(r.err).toContain('rules.json has 2 practices');
+  } finally { server.stop(true); }
+});
+
+test('a missing rules.json fails', async () => {
+  const { server, base } = serve(identity(HEAD), { rulesMissing: true });
+  try {
+    const r = await run(base, '--expect', HEAD);
+    expect(r.code).toBe(1);
   } finally { server.stop(true); }
 });
 

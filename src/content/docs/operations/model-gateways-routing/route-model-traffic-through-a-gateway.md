@@ -7,7 +7,7 @@ type: guideline
 roles: [orchestrator, implementer]
 stage: [plan, build, operate]
 status: adopted
-version: 2.1.0
+version: 2.1.1
 updated: 2026-12-21
 reviewed: 2026-12-21
 review_by: 2027-12-02
@@ -57,7 +57,7 @@ sources:
 ### Every reachable hop
 
 13. **MUST** treat every deployment a request can reach as a route under rules 6 and 7: each retry target, ordinary fallback, context-window or content-policy fallback, and the upstream host an aggregator selects must meet the original request's data class, provider and region approval, retention and capability limits, and reserve spend like the first attempt, charged to the originating task ([BP-0169](/operations/cost-performance/reserve-the-worst-case-spend-before-each-model-request/), [BP-0182](/operations/cost-performance/keep-delegated-agents-within-one-cumulative-spending-limit/) rule 3). A model-level evaluation does not show where an aggregator sends a request; an aggregator that cannot be pinned to approved upstream providers and regions is not eligible for data restricted to them.
-14. Before every dispatch, including retries and fallbacks, the gateway **MUST** verify the actual destination against the original request's restrictions and remaining budget. If eligibility cannot be established, the gateway **MUST** block that destination. When no eligible destination remains, it refuses the request rather than relax a restriction, and records the reason.
+14. **MUST** verify the actual destination against the original request's restrictions and remaining budget before every dispatch, including retries and fallbacks. If eligibility cannot be established, the gateway **MUST** block that destination. When no eligible destination remains, it refuses the request rather than relax a restriction, and records the reason.
 15. **MUST** check the whole reachable route set, from each entry model through every fallback chain, whenever the gateway configuration changes, and reject a change that lets a request class reach a route it is not approved for.
 16. **MUST** record each failover with the original and replacement deployment (provider, model, region), the trigger (outage, rate limit, context overflow, policy) and the run ID, without prompt or response content (rule 11). Provider failover is not escalation after a failed task; escalation follows [BP-0049](/agent-engineering/workflow/match-model-and-effort-to-the-role/) rule 7.
 

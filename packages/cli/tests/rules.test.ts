@@ -42,3 +42,39 @@ test('an unnumbered bold keyword fails', () => {
 test('a numbered line without a bold keyword fails', () => {
   expect(() => parseRules(md('1. do a thing'))).toThrow(IntegrityError);
 });
+
+import { normalizeRule, parseRuleTexts, ruleDigest } from '../src/lib/rules';
+
+test('rule text keeps continuation lines and stops at a group heading or paragraph', () => {
+  const rules = parseRuleTexts(
+    md('### Group\n\n1. **MUST** a.\n   continued text\n   - a nested point\n\n### Next group\n\n2. **SHOULD NOT** b.\n\nA closing paragraph.'),
+  );
+  expect(rules.map((r) => [r.n, r.modality, r.text])).toEqual([
+    [1, 'MUST', '**MUST** a.\n   continued text\n   - a nested point'],
+    [2, 'SHOULD NOT', '**SHOULD NOT** b.'],
+  ]);
+  expect(rules[1].keyword).toBe('SHOULD');
+});
+
+test('the digest ignores reflow and the rule number, and is sha256 of the normalised text', () => {
+  const a = parseRuleTexts(md('1. **MUST** keep   the\n   rule.'))[0];
+  const b = parseRuleTexts(md('1. **MAY** x.\n2. **MUST** keep the rule.'))[1];
+  expect(a.digest).toBe(b.digest);
+  expect(normalizeRule(a.text)).toBe('**MUST** keep the rule.');
+  const { createHash } = require('node:crypto');
+  expect(a.digest).toBe('sha256:' + createHash('sha256').update('**MUST** keep the rule.').digest('hex'));
+});
+
+test('changing MUST to SHOULD changes the digest', () => {
+  expect(ruleDigest('**MUST** keep the rule.')).not.toBe(ruleDigest('**SHOULD** keep the rule.'));
+});
+
+test('Unicode forms normalise to NFC before hashing', () => {
+  expect(ruleDigest('**MUST** caf\u0065\u0301.')).toBe(ruleDigest('**MUST** caf\u00e9.'));
+});
+
+test('CRLF input parses the same as LF', () => {
+  const lf = parseRuleTexts(md('1. **MUST** a.\n   b.'));
+  const crlf = parseRuleTexts(md('1. **MUST** a.\n   b.').replace(/\n/g, '\r\n'));
+  expect(crlf).toEqual(lf);
+});

@@ -1,0 +1,70 @@
+// author: Stephen Eaton
+import { describe, expect, test } from 'bun:test';
+import { loadPractices, type Practice } from '../scripts/lib/practices';
+import { buildRulesIndex, rulesSchema } from '../scripts/lib/rules-index';
+import { contentHash } from '../scripts/lib/version-guard';
+
+const BASE = 'https://agentpractices.dev/';
+const opts = { baseUrl: BASE, generated: '2026-12-21T00:00:00Z' };
+const ps = loadPractices('tests/fixtures/docs');
+
+/** A small JSON Schema check covering the keywords rules.schema.json uses. */
+function validate(schema: any, v: any, path = '$'): string[] {
+  const errs: string[] = [];
+  const t = schema.type;
+  if (t === 'object' && (typeof v !== 'object' || v === null || Array.isArray(v))) return [`${path}: not an object`];
+  if (t === 'array' && !Array.isArray(v)) return [`${path}: not an array`];
+  if (t === 'string' && typeof v !== 'string') return [`${path}: not a string`];
+  if (t === 'integer' && !Number.isInteger(v)) return [`${path}: not an integer`];
+  if ('const' in schema && v !== schema.const) errs.push(`${path}: not ${schema.const}`);
+  if (schema.enum && !schema.enum.includes(v)) errs.push(`${path}: ${v} not in enum`);
+  if (schema.pattern && !new RegExp(schema.pattern).test(v)) errs.push(`${path}: ${v} does not match ${schema.pattern}`);
+  if (schema.minimum !== undefined && v < schema.minimum) errs.push(`${path}: below minimum`);
+  if (schema.minLength !== undefined && v.length < schema.minLength) errs.push(`${path}: too short`);
+  if (schema.minItems !== undefined && v.length < schema.minItems) errs.push(`${path}: too few items`);
+  if (t === 'object') {
+    for (const k of schema.required ?? []) if (!(k in v)) errs.push(`${path}: missing ${k}`);
+    for (const [k, val] of Object.entries(v)) {
+      if (schema.properties?.[k]) errs.push(...validate(schema.properties[k], val, `${path}.${k}`));
+      else if (schema.additionalProperties === false) errs.push(`${path}: unexpected ${k}`);
+    }
+  }
+  if (t === 'array') v.forEach((x: any, i: number) => errs.push(...validate(schema.items, x, `${path}[${i}]`)));
+  return errs;
+}
+
+const withBody = (p: Practice, body: string): Practice => ({ ...p, body });
+const rulesOf = (p: Practice) => buildRulesIndex([p], opts).practices[0].rules;
+
+describe('buildRulesIndex', () => {
+  const idx = buildRulesIndex(ps, opts);
+  test('validates against its own schema', () => expect(validate(rulesSchema(BASE), idx)).toEqual([]));
+  test('carries the same content_hash as the catalogue', () => expect(idx.practices[0].content_hash).toBe(contentHash(ps[0])));
+  test('counts practices and rules', () => {
+    expect(idx.count).toBe(ps.length);
+    expect(idx.rule_count).toBe(idx.practices.reduce((a, p) => a + p.rules.length, 0));
+  });
+  test('rule reference names the version', () => expect(idx.practices[0].rules[0].ref).toBe(`${ps[0].id}@${ps[0].version} r1`));
+
+  // Acceptance tests from #331 that phase 1 can meet.
+  test('inserting a rule above keeps the existing rule\'s digest and shows the move', () => {
+    const before = rulesOf(withBody(ps[0], '## Rules\n\n1. **MUST** keep the rule.\n'));
+    const after = rulesOf(withBody(ps[0], '## Rules\n\n1. **MAY** a new rule.\n2. **MUST** keep the rule.\n'));
+    expect(after[1].digest).toBe(before[0].digest);
+    expect(after[1].n).toBe(2);
+  });
+  test('changing MUST to SHOULD changes the digest', () => {
+    const a = rulesOf(withBody(ps[0], '## Rules\n\n1. **MUST** keep the rule.\n'));
+    const b = rulesOf(withBody(ps[0], '## Rules\n\n1. **SHOULD** keep the rule.\n'));
+    expect(b[0].digest).not.toBe(a[0].digest);
+    expect(b[0].modality).toBe('SHOULD');
+  });
+  test('a page with malformed rules fails the build and names the practice', () =>
+    expect(() => buildRulesIndex([withBody(ps[0], '## Rules\n\n- **MUST** a.\n')], opts)).toThrow(ps[0].id));
+});
+
+test('the whole corpus indexes and validates', () => {
+  const idx = buildRulesIndex(loadPractices('src/content/docs'), opts);
+  expect(validate(rulesSchema(BASE), idx)).toEqual([]);
+  expect(idx.rule_count).toBeGreaterThan(idx.count);
+});

@@ -96,6 +96,9 @@ async function main() {
   const cat = JSON.parse(await text('catalog.json')) as { count: number; practices: { md_url: string }[] };
   if (cat.count !== live.count) fail(`catalog.json has ${cat.count} practices; deploy.json says ${live.count}`);
   checks.push('catalog.json');
+  const rules = JSON.parse(await text('rules.json')) as { count: number };
+  if (rules.count !== live.count) fail(`rules.json has ${rules.count} practices; deploy.json says ${live.count}`);
+  checks.push('rules.json');
   const md = cat.practices[0]?.md_url;
   if (!md) fail('catalog.json has no practices to smoke-check');
   // Keep the smoke check on the base being verified, whatever origin the catalogue names.
