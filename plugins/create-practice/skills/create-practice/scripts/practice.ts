@@ -363,6 +363,7 @@ roles: [${o.roles.join(', ')}]
 stage: [${o.stage.join(', ')}]
 status: draft
 version: 1.0.0
+rule_ids: [R1, R2]
 updated: ${o.today}
 reviewed: ${o.today}
 review_by: ${reviewBy}

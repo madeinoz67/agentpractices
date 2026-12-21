@@ -5,6 +5,7 @@ import { join, relative } from 'node:path';
 import matter from 'gray-matter';
 import { dirOf, slugify, type Issue, type Taxonomy } from './taxonomy';
 import { parseRuleTexts } from '../../packages/cli/src/lib/rules';
+import type { RetiredRule } from './rule-ids';
 
 /** One cited source. `note` says why the source matters to this practice's rules; it is required. */
 export interface Source { title: string; url: string; note: string }
@@ -26,6 +27,10 @@ export interface Practice {
   related: string[];
   superseded_by: string | null;
   sources: Source[];
+  /** One permanent ID per rule, in rule order (`R<n>`); see scripts/lib/rule-ids.ts. */
+  rule_ids: string[];
+  /** Every rule ID this practice has retired, with what replaced it. */
+  retired_rules: RetiredRule[];
   file: string;
   slug: string;
   body: string;
@@ -57,6 +62,10 @@ export function loadPractices(dir: string): Practice[] {
       status: data.status ?? '', version: data.version ? String(data.version) : '', updated: isoDate(data.updated),
       reviewed: isoDate(data.reviewed), review_by: isoDate(data.review_by),
       related: data.related ?? [], superseded_by: data.superseded_by ?? null, sources: data.sources ?? [],
+      rule_ids: Array.isArray(data.rule_ids) ? data.rule_ids.map(String) : [],
+      retired_rules: Array.isArray(data.retired_rules)
+        ? data.retired_rules.map((r: Record<string, unknown>) => ({ ...r, id: String(r.id), retired_in: String(r.retired_in ?? ''), successors: Array.isArray(r.successors) ? r.successors.map(String) : r.successors }))
+        : [],
       file, slug: relative(dir, file).replace(/\\/g, '/').replace(/\.mdx?$/, '').replace(/\/index$/, ''), body: content,
     });
   }

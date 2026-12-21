@@ -5,6 +5,7 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import starlightLlmsTxt from 'starlight-llms-txt';
 import rehypeRfc2119 from './src/plugins/rehype-rfc2119.mjs';
+import rehypeRuleAnchors from './src/plugins/rehype-rule-anchors.mjs';
 import { loadTaxonomy, dirOf } from './scripts/lib/taxonomy.ts';
 import { BASE_URL } from './scripts/lib/site.ts';
 
@@ -35,7 +36,7 @@ export default defineConfig({
   site: BASE_URL,
   base: new URL(BASE_URL).pathname,
   redirects,
-  markdown: { rehypePlugins: [rehypeRfc2119] },
+  markdown: { rehypePlugins: [rehypeRfc2119, rehypeRuleAnchors] },
   integrations: [
     starlight({
       title: 'Agent Best Practices',

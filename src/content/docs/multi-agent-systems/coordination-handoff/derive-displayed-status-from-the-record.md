@@ -8,6 +8,7 @@ roles: [orchestrator]
 stage: [operate]
 status: draft
 version: 1.0.0
+rule_ids: [R1, R2, R3, R4, R5]
 updated: 2026-11-29
 reviewed: 2026-11-29
 review_by: 2027-11-29

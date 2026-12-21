@@ -33,7 +33,8 @@ function validate(schema: any, v: any, path = '$'): string[] {
   return errs;
 }
 
-const withBody = (p: Practice, body: string): Practice => ({ ...p, body });
+const withBody = (p: Practice, body: string, rule_ids?: string[]): Practice =>
+  ({ ...p, body, rule_ids: rule_ids ?? Array.from({ length: (body.match(/^\d+\. /gm) ?? []).length }, (_, i) => `R${i + 1}`) });
 const rulesOf = (p: Practice) => buildRulesIndex([p], opts).practices[0].rules;
 
 describe('buildRulesIndex', () => {
@@ -49,9 +50,13 @@ describe('buildRulesIndex', () => {
   // Acceptance tests from #331 that phase 1 can meet.
   test('inserting a rule above keeps the existing rule\'s digest and shows the move', () => {
     const before = rulesOf(withBody(ps[0], '## Rules\n\n1. **MUST** keep the rule.\n'));
-    const after = rulesOf(withBody(ps[0], '## Rules\n\n1. **MAY** a new rule.\n2. **MUST** keep the rule.\n'));
+    const after = rulesOf(withBody(ps[0], '## Rules\n\n1. **MAY** a new rule.\n2. **MUST** keep the rule.\n', ['R2', 'R1']));
     expect(after[1].digest).toBe(before[0].digest);
     expect(after[1].n).toBe(2);
+    // The ID and its anchor do not move with the position.
+    expect(after[1].id).toBe(before[0].id);
+    expect(after[1].anchor).toBe(before[0].anchor);
+    expect(after[0].id).toBe(`${ps[0].id}.R2`);
   });
   test('changing MUST to SHOULD changes the digest', () => {
     const a = rulesOf(withBody(ps[0], '## Rules\n\n1. **MUST** keep the rule.\n'));
@@ -94,4 +99,31 @@ describe('rulesIndexIssues', () => {
     expect(rulesIndexIssues(cat, s, schema).join()).toContain('rule_count');
   });
   test('a missing schema fails', () => expect(rulesIndexIssues(cat, idx, null).join()).toContain('rules.schema.json'));
+});
+
+describe('rule IDs in the index (#331 phase 2)', () => {
+  const split: Practice = {
+    ...withBody(ps[0], '## Rules\n\n1. **MUST** keep data in Australia.\n2. **MUST** log each transfer.\n', ['R2', 'R3']),
+    version: '2.0.0',
+    retired_rules: [{ id: 'R1', retired_in: '2.0.0', reason: 'split', successors: ['R2', 'R3'] }],
+  };
+  const idx = buildRulesIndex([split], opts);
+  const entry = idx.practices[0];
+  test('a split rule\'s historical reference resolves to its retired record and both successors', () => {
+    const old = entry.retired.find((r) => r.id === `${split.id}.R1`)!;
+    expect(old.status).toBe('retired');
+    expect(old.successors).toEqual([`${split.id}.R2`, `${split.id}.R3`]);
+    for (const s of old.successors) expect(entry.rules.find((r) => r.id === s)?.status).toBe('active');
+  });
+  test('successors list the retired rule as a predecessor', () =>
+    expect(entry.rules.map((r) => r.predecessors)).toEqual([[`${split.id}.R1`], [`${split.id}.R1`]]));
+  test('anchors use the rule ID', () => expect(entry.rules[0].anchor).toBe(`${BASE}software-engineering/cli/sample/#R2`));
+  test('validates against the schema', () => expect(validate(rulesSchema(BASE), idx)).toEqual([]));
+  test('a rule_ids count that does not match the rules fails the build', () =>
+    expect(() => buildRulesIndex([withBody(ps[0], '## Rules\n\n1. **MUST** a.\n', [])], opts)).toThrow('rule_ids'));
+  test('a duplicate rule ID in a served index is reported', () => {
+    const s = JSON.parse(JSON.stringify(idx)); s.practices[0].rules[1].id = s.practices[0].rules[0].id;
+    const cat = { practices: [{ id: split.id, version: split.version, content_hash: entry.content_hash }] };
+    expect(rulesIndexIssues(cat, s, rulesSchema(BASE)).join()).toContain('twice');
+  });
 });

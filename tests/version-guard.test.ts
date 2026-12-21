@@ -7,7 +7,7 @@ const base: Practice = {
   id: 'BP-0100', title: 'T', description: 'D', domain: 'D.SWE.CLI', type: 'guideline',
   roles: ['implementer'], stage: ['build'], status: 'draft', version: '1.0.0', updated: '2026-11-24',
   reviewed: '2026-11-24', review_by: '2027-05-24', related: [], superseded_by: null,
-  sources: [{ title: 'S', url: 'https://example.org', note: 'N' }], file: 'x.md', slug: 'x', body: '## Rules\n1. **MUST** x\n',
+  sources: [{ title: 'S', url: 'https://example.org', note: 'N' }], rule_ids: ['R1'], retired_rules: [], file: 'x.md', slug: 'x', body: '## Rules\n1. **MUST** x\n',
 };
 const p = (o: Partial<Practice>): Practice => ({ ...base, ...o });
 const entry = (q: Practice, over: Record<string, unknown> = {}) => ({ id: q.id, version: q.version, content_hash: contentHash(q), ...over });
