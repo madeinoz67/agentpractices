@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- BP-0180 Govern adaptive model routing by verified outcomes and total completion cost (D.OPS.GW, draft) (#325).
 - BP-0179 Mark embedded target content as untrusted on the record (D.SEC.INJ, draft) (#321).
 - BP-0178 Read a shell command the way the shell reads it before allowing it (D.SEC.PRV, draft) (#320).
 - BP-0177 Let a tool only tighten what the person allows (D.SEC.PRV, draft) (#319).
