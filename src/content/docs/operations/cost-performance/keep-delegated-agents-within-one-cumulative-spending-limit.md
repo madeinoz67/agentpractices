@@ -89,11 +89,14 @@ expect exactly one HOLD and one REFUSED(at = developer)   # developer has 2.00 l
 expect root.reserved == 8.00
 ```
 
-A root-level race, separate from the children: two direct reservations against the remaining root authority, with no child allocation over-committed:
+A root-level race, separate from the children: two direct reservations against the root's own unallocated authority, the part the root retained instead of delegating:
 
 ```text
-given root limit 10.00 with root.reserved == 8.00 (reviewer 4.00, developer 4.00)
-start two direct reservations of 2.00 against the root
+given root limit 10.00
+given reviewer allocation 4.00, reserved 4.00
+given developer allocation 4.00, reserved 4.00
+given unallocated root authority 2.00
+start two direct reservations of 2.00 concurrently
 expect exactly one HOLD and one REFUSED(at = root)
 expect root.reserved == 10.00
 ```
