@@ -99,7 +99,7 @@ NIST has published the standards that fix this: FIPS 203 for key encapsulation, 
 
 A new internal API needs mutual TLS. Both endpoints support a standardised hybrid key exchange group, so negotiation succeeds with the hybrid group, and the design documents the permitted negotiation outcomes and the behaviour when no approved group is mutually supported. A classical-only peer downgrades to a classical group only where policy permits it; where policy requires post-quantum protection the connection is refused. The client certificates use ML-DSA-65, and the plan removes the classical half in a second phase rather than leaving the hybrid in place.
 
-A firmware signer must verify images for ten years. The design deliberately issues both an ML-DSA and an SLH-DSA signature — a dual signature, allowed because at least one component is NIST-approved — so verifiers that cannot be updated after manufacture still have a hash-based path, and it does not extend an ECDSA code-signing certificate past 2035. Supporting only one verification algorithm instead would be a different design, and the choice is recorded as such.
+A firmware image must remain verifiable for ten years. The design deliberately issues a dual signature comprising ML-DSA and SLH-DSA. Every verifier supports both algorithms and requires both component signatures to verify successfully before accepting the image — dual-signature verification succeeds only when every component verifies (IR 8547, Section 3.2.2). The additional signature size, verification time and device resource requirements are validated before manufacture. The design does not extend an ECDSA code-signing certificate past 2035. Supporting only one verification algorithm instead would be a different design, and the choice is recorded as such.
 
 The inventory shows a service still uses RSA-2048 key transport for long-lived confidential data. Because harvest-now-decrypt-later exposure starts with the first captured session, the migration plan replaces it with FIPS 203 before the 2030 deprecation, ahead of services that hold only short-lived data.
 
@@ -117,7 +117,7 @@ The inventory shows a service still uses RSA-2048 key transport for long-lived c
 - [ ] Key establishment uses FIPS 203 ML-KEM or an SP 800-56C composite that includes it
 - [ ] No pre-standard or non-NIST post-quantum algorithm appears in the design
 - [ ] Symmetric encryption and hashing stay at AES-128+ and SHA-2 or SHA-3 128-bit+
-- [ ] New signatures use FIPS 204 ML-DSA, with FIPS 205 SLH-DSA where needed
+- [ ] The signature design uses FIPS 204 ML-DSA (or records FIPS 205 SLH-DSA as the selected alternative), states whether multiple verification algorithms are supported during migration, and, for dual signatures, requires successful verification of every component
 - [ ] No artifact valid past 2035 is signed only with RSA, ECDSA or EdDSA
 - [ ] A CBOM inventory exists before migration planning
 - [ ] No deprecated or disallowed primitive (SHA-1, 112-bit keys, RSA below 2048 bits) is selected
