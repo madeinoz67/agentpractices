@@ -25,11 +25,12 @@
     },
     "packages/cli": {
       "name": "agentpractices",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "bin": {
         "agentpractices": "dist/cli.js",
       },
       "devDependencies": {
+        "mdast-util-from-markdown": "2.1.0",
         "yaml": "^2.9.1",
       },
     },

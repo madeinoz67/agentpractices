@@ -39,6 +39,7 @@
     "build": "bun ../../scripts/build-cli.ts"
   },
   "devDependencies": {
+    "mdast-util-from-markdown": "2.1.0",
     "yaml": "^2.9.1"
   }
 }

@@ -1,7 +1,7 @@
 // author: Stephen Eaton
 import { describe, expect, test } from 'bun:test';
 import { loadPractices, type Practice } from '../scripts/lib/practices';
-import { buildRulesIndex, rulesSchema } from '../scripts/lib/rules-index';
+import { buildRulesIndex, rulesIndexIssues, rulesSchema } from '../scripts/lib/rules-index';
 import { contentHash } from '../scripts/lib/version-guard';
 
 const BASE = 'https://agentpractices.dev/';
@@ -67,4 +67,31 @@ test('the whole corpus indexes and validates', () => {
   const idx = buildRulesIndex(loadPractices('src/content/docs'), opts);
   expect(validate(rulesSchema(BASE), idx)).toEqual([]);
   expect(idx.rule_count).toBeGreaterThan(idx.count);
+});
+
+describe('rulesIndexIssues', () => {
+  const idx = buildRulesIndex(ps, opts);
+  const cat = { practices: idx.practices.map(({ id, version, content_hash }) => ({ id, version, content_hash })) };
+  const schema = rulesSchema(BASE);
+  const clone = () => JSON.parse(JSON.stringify(idx));
+  test('a consistent index passes', () => expect(rulesIndexIssues(cat, idx, schema)).toEqual([]));
+  test('a stale version with the same count fails', () => {
+    const s = clone(); s.practices[0].version = '0.0.1';
+    expect(rulesIndexIssues(cat, s, schema).join()).toContain('catalog.json says');
+  });
+  test('a changed content_hash fails', () => {
+    const s = clone(); s.practices[0].content_hash = 'sha256:' + '0'.repeat(64);
+    expect(rulesIndexIssues(cat, s, schema).join()).toContain('content_hash differs');
+  });
+  test('a swapped practice ID fails both ways', () => {
+    const s = clone(); s.practices[0].id = 'BP-9999';
+    const out = rulesIndexIssues(cat, s, schema).join();
+    expect(out).toContain(`missing ${idx.practices[0].id}`);
+    expect(out).toContain('BP-9999, which catalog.json does not');
+  });
+  test('a wrong rule_count fails', () => {
+    const s = clone(); s.rule_count += 1;
+    expect(rulesIndexIssues(cat, s, schema).join()).toContain('rule_count');
+  });
+  test('a missing schema fails', () => expect(rulesIndexIssues(cat, idx, null).join()).toContain('rules.schema.json'));
 });

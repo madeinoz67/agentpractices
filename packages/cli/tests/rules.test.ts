@@ -78,3 +78,26 @@ test('CRLF input parses the same as LF', () => {
   const crlf = parseRuleTexts(md('1. **MUST** a.\n   b.').replace(/\n/g, '\r\n'));
   expect(crlf).toEqual(lf);
 });
+
+test('a lazy continuation line is part of the rule and of its digest (PR 344 review)', () => {
+  const au = parseRuleTexts(md('1. **MUST** process data\nonly in Australia.'))[0];
+  const any = parseRuleTexts(md('1. **MUST** process data\nin any region.'))[0];
+  expect(au.text).toBe('**MUST** process data\nonly in Australia.');
+  expect(any.digest).not.toBe(au.digest);
+});
+
+test('a paragraph after a blank line is not part of the last rule', () => {
+  const r = parseRuleTexts(md('1. **MUST** a.\n\nA closing paragraph.'));
+  expect(r[0].text).toBe('**MUST** a.');
+});
+
+test('a line indented short of the item content after a blank line is not part of the rule', () => {
+  // CommonMark: "1. " sets a content indent of 3, so a 2-space line after a blank line leaves the item.
+  const r = parseRuleTexts(md('1. **MUST** a.\n\n  b.'));
+  expect(r[0].text).toBe('**MUST** a.');
+});
+
+test('a numbered line that CommonMark does not read as its own item fails', () => {
+  // Inside a fenced block the line is code, so the line scan and the tree disagree.
+  expect(() => parseRuleTexts(md('1. **MUST** a.\n\n```\n2. **MUST** b.\n```'))).toThrow(IntegrityError);
+});

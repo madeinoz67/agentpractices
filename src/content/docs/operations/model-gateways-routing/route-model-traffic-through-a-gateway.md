@@ -10,7 +10,7 @@ status: adopted
 version: 2.1.1
 updated: 2026-12-21
 reviewed: 2026-12-21
-review_by: 2027-12-02
+review_by: 2027-12-21
 related: [BP-0041, BP-0032, BP-0033, BP-0039, BP-0044, BP-0067, BP-0169, BP-0182, BP-0049]
 sources:
   - title: LiteLLM AI Gateway docs

@@ -1,5 +1,6 @@
 // author: Stephen Eaton
 import { createHash } from 'node:crypto';
+import { fromMarkdown } from 'mdast-util-from-markdown';
 import { IntegrityError } from './errors';
 
 export type Keyword = 'MUST' | 'SHOULD' | 'MAY';
@@ -34,41 +35,57 @@ export const ruleDigest = (text: string): string =>
 
 /**
  * Parse `## Rules` into rules with their text; a malformed catalogue page is an integrity failure.
- * A rule's text runs from its numbered line to the next numbered line, the first unindented
- * non-empty line (such as a `###` group heading or a closing paragraph), or the end of the section.
+ * A rule's text is its CommonMark list item, read from the syntax tree, without the number: every
+ * line the item owns counts, including a lazy continuation line that is not indented. The line scan
+ * checks keywords and numbering; the tree decides where each item ends. When the two disagree on
+ * how many rules there are or where each starts, the page fails rather than guessing.
  */
 export function parseRuleTexts(markdown: string): RuleText[] {
   const start = /^##[ \t]+Rules[ \t]*$/m.exec(markdown);
   if (!start) throw new IntegrityError('practice has no "## Rules" section');
   const rest = markdown.slice(start.index + start[0].length);
   const next = /^##[ \t]+/m.exec(rest);
-  const section = next ? rest.slice(0, next.index) : rest;
+  const section = (next ? rest.slice(0, next.index) : rest).replace(/\r\n?/g, '\n');
 
-  const rules: { n: number; modality: Modality; lines: string[] }[] = [];
-  let open = false;
-  for (const line of section.replace(/\r\n?/g, '\n').split('\n')) {
+  const numbered: { n: number; modality: Modality; line: number }[] = [];
+  section.split('\n').forEach((line, i) => {
     const m = NUMBERED.exec(line);
     if (m) {
-      rules.push({ n: Number(m[1]), modality: m[2] as Modality, lines: [line.replace(/^\d+\.\s+/, '')] });
-      open = true;
-      continue;
+      numbered.push({ n: Number(m[1]), modality: m[2] as Modality, line: i + 1 });
+      return;
     }
     if (/^\s*\d+\.\s/.test(line)) throw new IntegrityError(`rule line has no bold MUST/SHOULD/MAY keyword: ${line.trim().slice(0, 80)}`);
     // An unindented bold keyword outside a numbered item is a malformed rule. Indented nested
-    // bullets and continuation lines are part of the rule above, so they are ignored.
+    // bullets and continuation lines are part of the rule above, so they are ignored here.
     if (/^\S/.test(line) && BOLD.test(line)) throw new IntegrityError(`rule keyword is not on a numbered item: ${line.trim().slice(0, 80)}`);
-    if (/^\S/.test(line)) open = false;
-    else if (open) rules[rules.length - 1].lines.push(line);
-  }
+  });
 
-  if (!rules.length) throw new IntegrityError('"## Rules" has no numbered rules');
-  for (let i = 0; i < rules.length; i++) {
-    if (rules[i].n !== i + 1) {
-      throw new IntegrityError(`rules are not numbered sequentially from 1: found ${rules[i].n} at position ${i + 1}`);
+  if (!numbered.length) throw new IntegrityError('"## Rules" has no numbered rules');
+  for (let i = 0; i < numbered.length; i++) {
+    if (numbered[i].n !== i + 1) {
+      throw new IntegrityError(`rules are not numbered sequentially from 1: found ${numbered[i].n} at position ${i + 1}`);
     }
   }
-  return rules.map(({ n, modality, lines }) => {
-    const text = lines.map((l) => l.trimEnd()).join('\n').trim();
+
+  // Top-level ordered list items, in document order, as CommonMark reads them.
+  const items = fromMarkdown(section).children.flatMap((node) =>
+    node.type === 'list' && node.ordered ? node.children : [],
+  );
+  if (items.length !== numbered.length) {
+    throw new IntegrityError(`"## Rules" has ${numbered.length} numbered rule lines but ${items.length} list items; check indentation and blank lines`);
+  }
+  return numbered.map(({ n, modality, line }, i) => {
+    const pos = items[i].position;
+    if (!pos || pos.start.line !== line || pos.start.offset === undefined || pos.end.offset === undefined) {
+      throw new IntegrityError(`rule ${n} does not start its own list item; check indentation and blank lines`);
+    }
+    const text = section
+      .slice(pos.start.offset, pos.end.offset)
+      .replace(/^\d+\.\s+/, '')
+      .split('\n')
+      .map((l) => l.trimEnd())
+      .join('\n')
+      .trim();
     return { n, keyword: base(modality), modality, text, digest: ruleDigest(text) };
   });
 }

@@ -15,7 +15,7 @@ export interface IndexedRule {
   ref: string;
   modality: Modality;
   text: string;
-  /** `sha256:` + SHA-256 of the normalised text; see the schema for the normalisation. */
+  /** `sha256:` + SHA-256 of the normalised text; equal digests mean equivalent text, not the same rule. */
   digest: string;
 }
 export interface RulesEntry {
@@ -75,9 +75,10 @@ export function rulesSchema(baseUrl: string) {
     description:
       'Every practice\'s numbered rules at its current version. A rule is identified by practice ID, version and number; '
       + 'the number is a position and can change in a new version. digest is "sha256:" + the hex SHA-256 of the rule text after '
-      + 'Unicode NFC normalisation, every run of whitespace replaced by one space, and trimming. Compare digests to tell whether '
-      + 'a rule\'s text changed; an equal digest at a different number means the rule moved. A changed digest needs the rule '
-      + 'reassessed: no identifier or digest makes earlier evidence valid for new text.',
+      + 'Unicode NFC normalisation, every run of whitespace replaced by one space, and trimming. The text is the whole CommonMark '
+      + 'list item without its number, lazy continuation lines included. A changed digest means the rule text changed and the '
+      + 'rule needs reassessing. An equal digest establishes only equivalent normalised text: it may indicate a moved rule, '
+      + 'but it does not establish identity, lineage or that earlier evidence still applies.',
     type: 'object',
     additionalProperties: false,
     required: ['$schema', 'version', 'generated', 'base_url', 'count', 'rule_count', 'practices'],
@@ -122,4 +123,41 @@ export function rulesSchema(baseUrl: string) {
       },
     },
   };
+}
+
+interface CatalogLike { practices: { id: string; version: string; content_hash: string }[] }
+
+/**
+ * Check a served rules.json against the served catalog.json and rules.schema.json. Returns the problems;
+ * an empty list means the index describes exactly the catalogued practices at the same versions and content.
+ */
+export function rulesIndexIssues(cat: CatalogLike, idx: Partial<RulesIndex>, schema: { $id?: unknown } | null): string[] {
+  const out: string[] = [];
+  if (!schema) out.push('rules.schema.json is missing or not JSON');
+  else if (typeof schema.$id !== 'string' || !schema.$id.endsWith('rules.schema.json')) out.push('rules.schema.json has no matching $id');
+  else if (idx.$schema !== schema.$id) out.push(`rules.json $schema ${String(idx.$schema)} is not ${schema.$id}`);
+  if (idx.version !== RULES_INDEX_VERSION) out.push(`rules.json version ${String(idx.version)} is not ${RULES_INDEX_VERSION}`);
+  const ps = Array.isArray(idx.practices) ? idx.practices : [];
+  if (!Array.isArray(idx.practices)) out.push('rules.json has no practices array');
+  if (idx.count !== ps.length) out.push(`rules.json count ${String(idx.count)} does not match its ${ps.length} practices`);
+  const total = ps.reduce((a, p) => a + (Array.isArray(p.rules) ? p.rules.length : 0), 0);
+  if (idx.rule_count !== total) out.push(`rules.json rule_count ${String(idx.rule_count)} does not match its ${total} rules`);
+
+  const byId = new Map<string, RulesEntry>();
+  for (const p of ps) {
+    if (byId.has(p.id)) out.push(`rules.json lists ${p.id} twice`);
+    byId.set(p.id, p);
+    const rules = Array.isArray(p.rules) ? p.rules : [];
+    if (!rules.length) out.push(`rules.json ${p.id} has no rules`);
+    rules.forEach((r, i) => { if (r.n !== i + 1) out.push(`rules.json ${p.id} rule at position ${i + 1} is numbered ${r.n}`); });
+  }
+  const catIds = new Set(cat.practices.map((c) => c.id));
+  for (const c of cat.practices) {
+    const p = byId.get(c.id);
+    if (!p) { out.push(`rules.json is missing ${c.id}`); continue; }
+    if (p.version !== c.version) out.push(`rules.json ${c.id} is ${p.version}; catalog.json says ${c.version}`);
+    if (p.content_hash !== c.content_hash) out.push(`rules.json ${c.id} content_hash differs from catalog.json`);
+  }
+  for (const id of byId.keys()) if (!catIds.has(id)) out.push(`rules.json lists ${id}, which catalog.json does not`);
+  return out;
 }

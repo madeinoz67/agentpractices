@@ -34,7 +34,7 @@ All under `https://agentpractices.dev/`.
 
 ## Rule references
 
-Cite one rule as `BP-NNNN@x.y.z rN`. The number is a position at that version: a new version can insert, move or split rules, so never carry a result from one version to the next by number alone. `rules.json` gives each rule a `digest`, the SHA-256 of its text after Unicode NFC normalisation, collapsing every run of whitespace to one space, and trimming. An equal digest at a different number means the rule moved unchanged; a different digest means its text changed and anything that relied on it needs reassessing. Permanent rule identifiers that survive moves and edits are planned ([#331](https://github.com/madeinoz67/agentpractices/issues/331)).
+Cite one rule as `BP-NNNN@x.y.z rN`. The number is a position at that version: a new version can insert, move or split rules, so never carry a result from one version to the next by number alone. `rules.json` gives each rule a `digest`, the SHA-256 of its text after Unicode NFC normalisation, collapsing every run of whitespace to one space, and trimming. The text is the whole list item without its number, so an unindented continuation line counts. A different digest means the rule's text changed and anything that relied on it needs reassessing. An equal digest establishes only equivalent normalised text: it may indicate a moved rule, but it does not establish identity, lineage or that earlier evidence still applies, since the same wording can appear in another rule or context. Permanent rule identifiers that survive moves and edits are planned ([#331](https://github.com/madeinoz67/agentpractices/issues/331)).
 
 ## Claude Code plugins
 

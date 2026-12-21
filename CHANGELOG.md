@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Site: publish `rules.json` and `rules.schema.json`, every practice's numbered rules with modality, text and a SHA-256 digest of the normalised text, built from the same `## Rules` parser as the CLI lock; `bun run check` now fails a rule the parser cannot read, and `verify-deploy` checks `rules.json` (#331, phase 1).
+- Site: publish `rules.json` and `rules.schema.json`, every practice's numbered rules with modality, text and a SHA-256 digest of the normalised text, built from the same `## Rules` parser as the CLI lock, which now reads each rule as its CommonMark list item so a lazy continuation line is part of the rule and its digest; `bun run check` now fails a rule the parser cannot read, and `verify-deploy` checks that `rules.json` matches `catalog.json` by ID, version, `content_hash` and rule count, and that `rules.schema.json` is served (#331, phase 1).
 - use-practices 1.0.2 and the agentpractices CLI 1.0.2: the `## Rules` parser also returns each rule's text and digest for `rules.json`; lock output is unchanged (#331).
 - BP-0046 2.1.1: rule 14 now starts with its **MUST**, so the CLI lock and the rules index can parse it; no change in meaning (#331).
 - BP-0184 Scope model approval to a workload and retire every route to a withdrawn deployment (D.OPS.GW, draft) (#330).
