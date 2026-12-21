@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- BP-0183 Attribute failed agent attempts before updating model scores (D.OPS.OBS, draft) (#329).
 - BP-0046 2.1.0: adopted; new rules 13 to 16 apply the original request's restrictions to every retry, fallback and aggregator hop, verify the actual destination and remaining budget before every dispatch and block it when eligibility cannot be established, check reachable routes on config change, and log failovers without content (#327).
 - BP-0182 Keep delegated agents within one cumulative spending limit (D.OPS.CST, draft) (#328).
 - BP-0181 Bind versioned practice rules to implementation controls and verifiable evidence (D.OPS.EVL, draft) (#326).
