@@ -7,7 +7,7 @@ type: guideline
 roles: [orchestrator, reviewer]
 stage: [verify, operate]
 status: draft
-version: 1.0.0
+version: 1.0.1
 rule_ids: [R1, R2, R3, R4, R5, R6, R7, R8]
 updated: 2026-12-21
 reviewed: 2026-12-21
@@ -31,10 +31,6 @@ sources:
     url: https://arxiv.org/abs/2305.05176
     note: "LLM cascades that escalate from cheap to expensive models; the cost of a task is the sum over every model queried, which is why rule 2 charges escalation to the policy that started it."
 ---
-
-An adaptive router shifts traffic between models based on what it observes. Scored per attempt, it learns the wrong thing: a cheap model looks efficient because it passes the easy tickets, while the model that rescues its hardest failures looks expensive. A $0.02 attempt with a 40% chance of a $0.25 recovery costs $0.12 per task in expectation; an $0.08 attempt with an 8% recovery rate costs $0.10. The cheaper attempt is the more expensive policy. And because the router itself decides which model sees which task, its own traffic is a biased sample: a naive comparison of the models it chose rewards whichever one it already favoured.
-
-These rules make the comparison fair before traffic moves. The router learns only inside the set that qualification and access policy already allow, scores whole tasks from first attempt to verified acceptance, records enough about each decision to re-evaluate it later, and changes the live policy only through the same held-out, baseline-guarded gate as any other self-improvement.
 
 ## Rules
 
@@ -66,6 +62,10 @@ These rules make the comparison fair before traffic moves. The router learns onl
 
 ## When to apply
 
+An adaptive router shifts traffic between models based on what it observes. Scored per attempt, it learns the wrong thing: a cheap model looks efficient because it passes the easy tickets, while the model that rescues its hardest failures looks expensive. A $0.02 attempt with a 40% chance of a $0.25 recovery costs $0.12 per task in expectation; an $0.08 attempt with an 8% recovery rate costs $0.10. The cheaper attempt is the more expensive policy. And because the router itself decides which model sees which task, its own traffic is a biased sample: a naive comparison of the models it chose rewards whichever one it already favoured.
+
+These rules make the comparison fair before traffic moves. The router learns only inside the set that qualification and access policy already allow, scores whole tasks from first attempt to verified acceptance, records enough about each decision to re-evaluate it later, and changes the live policy only through the same held-out, baseline-guarded gate as any other self-improvement.
+
 Apply it to any router whose choices change from observed results: a bandit or learned router in the gateway, a cost-aware cascade that tunes its own thresholds, or a person adjusting the routing table from a spend dashboard. A static routing table set once from a benchmark is covered by [BP-0065](/operations/evaluation/benchmark-models-on-your-own-tasks/) and [BP-0049](/agent-engineering/workflow/match-model-and-effort-to-the-role/); this practice starts when the table changes itself, or is changed from production data. Time-of-day price routing ([BP-0047](/operations/model-gateways-routing/route-by-time-of-day-pricing/)) changes price, not quality, and needs these rules only if the router also learns which model to use.
 
 The trade-off is delay: verified outcomes arrive late, and deferring promotion on pending outcomes slows savings. A wrong promotion costs more in rework than the delay does.
@@ -76,10 +76,10 @@ The trade-off is delay: verified outcomes arrive late, and deferring promotion o
 2. Define task classes and risk classes, and the verified acceptance for each (the BP-0157 outcome).
 3. Give every task a run ID at the first attempt, and carry it through retries, escalations and rework, so their spend attributes back to the initiating choice.
 4. Log each routing decision with the policy version, candidates, choice, reason, run ID and, if randomised, the selection probabilities.
-5. Compute, per policy and task class: total spend (all attempts, including failed tasks) divided by verified acceptances, with first-attempt and recovery figures separately, and missing and pending counts beside them.
-6. Run challengers offline on logged traffic first, then live within the exploration cap for the risk class.
+5. Compute, per policy, task class and risk class: total spend (all attempts, including failed tasks) divided by verified acceptances, with first-attempt and recovery figures separately, and missing and pending counts beside them. Never decide on cost pooled across risk classes: equal per-class costs with different traffic mixes reverse the pooled ranking.
+6. Run challengers offline on logged traffic first, then live within the exploration cap for the risk class; where the risk class prohibits live exploration, stay offline and dispatch no experimental route during evaluation.
 7. Compare challenger with the retained baseline on held-out tasks; check every quality gate, then cost. Defer if unresolved outcomes could flip the result.
-8. Promote with rollback triggers set, and keep the baseline running on a small share so the comparison stays live.
+8. Promote with rollback triggers set. Keep the baseline running on a small share of live traffic so the comparison stays live, only where the risk class permits live experimentation; where it does not, keep the retained baseline for offline comparison on logged traffic and dispatch no experimental route during evaluation or after promotion.
 
 ## Examples
 
@@ -108,16 +108,26 @@ A decision log record:
 }
 ```
 
-The promotion report, per task class:
+The promotion report, one row per policy, task class and risk class (one slice shown):
 
 ```text
-policy            accepted  failed  pending  missing  spend   cost/accept  first/recovery
-baseline v3            412      18       22        4  $46.10  $0.112       $33.0 / $13.1
-challenger v4          405      21       31        9  $41.80  $0.103       $16.4 / $25.4
+policy         task-class      risk  accepted  failed  pending  missing  spend   cost/accept  first/recovery
+baseline v3    ticket-triage   low        412      18       22        4  $46.10  $0.112       $33.0 / $13.1
+challenger v4  ticket-triage   low        405      21       31        9  $41.80  $0.103       $16.4 / $25.4
 threshold: verified acceptance rate >= 90%
 decision: defer — challenger is cheaper, but if its 40 unresolved outcomes fail,
           its acceptance rate falls from 95.1% to 86.9%, below the threshold
 ```
+
+The reversed traffic mix, from the problem report that produced this fix (#341): the baseline is charged $1 on low-risk tasks and $10 on high-risk tasks and takes 10 low-risk and 90 high-risk; the challenger is charged $2 and $11 and takes the reverse. Acceptance rates are equal in every class.
+
+| Comparison | Baseline | Challenger | Winner |
+| --- | --- | --- | --- |
+| Low risk | $1.00 | $2.00 | baseline |
+| High risk | $10.00 | $11.00 | baseline |
+| Pooled | $9.10 | $2.90 | challenger |
+
+The challenger wins pooled and loses in both classes. Promotion is decided per task class and risk class, so pooled cost never carries the decision.
 
 ## Anti-patterns
 
@@ -127,14 +137,15 @@ decision: defer — challenger is cheaper, but if its 40 unresolved outcomes fai
 - Counting pending outcomes as passes because most runs eventually pass.
 - Letting the learner add a newly released model to its own candidate list.
 - Exploring on high-risk traffic because the cap was set once for all traffic.
+- Promoting a challenger on pooled cost when the per-class comparison favours the baseline.
 - Promoting on a cost win without checking the quality threshold, or without a rollback trigger.
 
 ## Checklist
 
 - [ ] The learner chooses only among qualified, permitted routes and cannot change eligibility or acceptance criteria
-- [ ] Cost is per verified acceptance, on like tasks, with first and recovery attempts separate and failed-task spend included
+- [ ] Cost is per verified acceptance, compared within one task class and risk class and never pooled across risk classes, with first and recovery attempts separate and failed-task spend included
 - [ ] Retries, escalation and rework are charged to the initiating policy
 - [ ] Outcomes join by run ID; missing and pending are reported separately; promotion waits when they could reverse it
 - [ ] Every decision logs policy version, candidates, choice, reason and run ID
-- [ ] Experimental traffic and spend are capped per risk class, with offline replay where live exploration is prohibited
+- [ ] Experimental traffic and spend are capped per risk class, with offline replay where live exploration is prohibited, and no experimental route in such a class during evaluation or after promotion
 - [ ] A challenger beats a retained baseline on held-out tasks, passes every quality threshold, and ships with rollback triggers
