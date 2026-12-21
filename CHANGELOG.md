@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- BP-0047 1.2.0: new rules 18 to 24 compare a running session's routes by expected remaining spend including context rebuild, cache writes and storage, move only among permitted routes (mandatory) or with measured inputs and a margin (voluntary), record estimate against realised spend, key response replay on tenant, revision, tool state and pinned deployment, and test the case where a $0.05 rebuild reverses a $0.03 saving (#332).
 - BP-0184 Scope model approval to a workload and retire every route to a withdrawn deployment (D.OPS.GW, draft) (#330).
 - BP-0183 Attribute failed agent attempts before updating model scores (D.OPS.OBS, draft) (#329).
 - BP-0046 2.1.0: adopted; new rules 13 to 16 apply the original request's restrictions to every retry, fallback and aggregator hop, verify the actual destination and remaining budget before every dispatch and block it when eligibility cannot be established, check reachable routes on config change, and log failovers without content (#327).
