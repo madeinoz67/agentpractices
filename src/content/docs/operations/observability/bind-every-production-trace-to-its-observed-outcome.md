@@ -30,7 +30,7 @@ sources:
     note: Purpose limitation, storage limitation and data minimisation (Art. 5(1)(b), (c) and (e)); an outcome permitted for operations is not thereby permitted for tuning; behind rules 8 and 10.
   - title: "GDPR — Article 6: lawfulness of processing"
     url: https://gdpr-info.eu/art-6-gdpr/
-    note: Processing for a purpose other than the one the data was collected for needs a basis other than the original consent (Art. 6(4)); behind rule 9.
+    note: "Further processing for a purpose beyond the collection purpose must pass the compatibility test of Art. 6(4), and under Recital 50 compatible further processing can keep the original legal basis; behind rule 9."
   - title: "GDPR — Article 7: conditions for consent"
     url: https://gdpr-info.eu/art-7-gdpr/
     note: "Withdrawal of consent (Art. 7(3)): the data subject may withdraw at any time, and withdrawal does not affect the lawfulness of processing already carried out; behind rule 11."
@@ -127,11 +127,11 @@ Two verified outcomes from two tenants, one line each; only the first may teach 
 ```jsonl
 {"run_id":"r-0210","tenant":"t-a","state":"accepted","reuse":{"purpose":"router_tuning","tenant_scope":"t-a","provenance":"contract-c-14","retention_days":90,"state":"permitted"}}
 {"run_id":"r-0211","tenant":"t-b","state":"accepted","reuse":{"purpose":"operational_reporting","tenant_scope":"t-b","provenance":"contract-c-15","retention_days":30,"state":"operational_only","reason":"no reuse permission for tuning on record"}}
-{"dataset":"router-tuning@7","outcomes":["r-0210"],"fields":["task_class","route","outcome"],"policy_revisions":["routing-policy@12"]}
+{"dataset":"router-tuning@7","consumer_tenant":"t-a","outcomes":["r-0210"],"fields":["task_class","route","outcome"],"policy_revisions":["routing-policy@12"]}
 {"withdrawn":"r-0210","at":"2027-02-03","excluded_from":["router-tuning@7"],"reassess":["routing-policy@12"]}
 ```
 
-Both runs appear in the weekly operational report. The join that builds the tuning set checks the whole decision, not only the permission flag:
+Both runs appear in the weekly operational report. The join that builds the tuning set checks the whole decision and takes the consumer tenant as a parameter:
 
 ```sql
 SELECT t.run_id, t.task_class, t.route, o.outcome
@@ -141,11 +141,12 @@ WHERE o.state IN ('accepted', 'rejected', 'reworked')
   AND o.reuse_state = 'permitted'
   AND o.reuse_purpose = 'router_tuning'
   AND o.reuse_tenant_scope = t.tenant
+  AND t.tenant = :consumer_tenant
   AND o.recorded_at + o.reuse_retention_days * INTERVAL '1 day' > now()
   AND NOT EXISTS (SELECT 1 FROM withdrawn w WHERE w.run_id = o.run_id);
 ```
 
-Each condition maps to a decision field: the permission, the permitted purpose, the tenant scope, the retention, then the withdrawal ledger.
+Each condition maps to a decision field: the permission, the permitted purpose, the tenant scope on the origin, the consumer tenant, the retention, then the withdrawal ledger. One build of the set serves one consumer tenant. Two tenants with separate permissions never share a tuning set. A shared dataset needs a scope that names the other tenant explicitly.
 
 ## Anti-patterns
 
