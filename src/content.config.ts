@@ -16,6 +16,14 @@ const retiredRule = z.object({
   retired_in: z.string().regex(/^\d+\.\d+\.\d+$/),
   reason: z.enum(['split', 'merged', 'replaced', 'removed']),
   successors: z.array(z.string().regex(/^(BP-\d{4}\.)?R[1-9]\d*$/)),
+  amendments: z.array(z.object({
+    in: z.string().regex(/^\d+\.\d+\.\d+$/),
+    note: z.string().min(1),
+    previous: z.object({
+      reason: z.enum(['split', 'merged', 'replaced', 'removed']),
+      successors: z.array(z.string().regex(/^(BP-\d{4}\.)?R[1-9]\d*$/)),
+    }),
+  })).optional(),
 });
 const source = z.object({ title: z.string(), url: z.string().url(), note: z.string().min(1) });
 

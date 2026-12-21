@@ -127,3 +127,15 @@ describe('rule IDs in the index (#331 phase 2)', () => {
     expect(rulesIndexIssues(cat, s, rulesSchema(BASE)).join()).toContain('twice');
   });
 });
+
+test('a retired record publishes its amendments with full IDs and validates', () => {
+  const q: Practice = {
+    ...withBody(ps[0], '## Rules\n\n1. **MUST** a.\n2. **MUST** b.\n', ['R1', 'R2']),
+    version: '2.0.1',
+    retired_rules: [{ id: 'R3', retired_in: '2.0.0', reason: 'replaced', successors: ['R2'],
+      amendments: [{ in: '2.0.1', note: 'R1 was a typo', previous: { reason: 'replaced', successors: ['R1'] } }] }],
+  };
+  const idx = buildRulesIndex([q], opts);
+  expect(idx.practices[0].retired[0].amendments[0].previous.successors).toEqual([`${q.id}.R1`]);
+  expect(validate(rulesSchema(BASE), idx)).toEqual([]);
+});

@@ -88,3 +88,106 @@ describe('guardRuleIds', () => {
     expect(codes([v], [published(v1)])).toEqual([]);
   });
 });
+
+describe('PR 346 review findings', () => {
+  // 1. Circular lineage
+  test('an indirect cycle between retired rules fails', () => {
+    const q = p({ version: '2.0.0', body: body('a.', 'b.'), rule_ids: ['R1', 'R2'], retired_rules: [
+      { id: 'R3', retired_in: '2.0.0', reason: 'replaced', successors: ['R4'] },
+      { id: 'R4', retired_in: '2.0.0', reason: 'replaced', successors: ['R3'] },
+    ] });
+    expect(ruleIdIssues([q]).map((i) => i.code)).toContain('E_RULE_LINEAGE_CYCLE');
+  });
+  test('a cycle across practices fails', () => {
+    const a = p({ version: '2.0.0', body: body('a.'), rule_ids: ['R1'], retired_rules: [{ id: 'R2', retired_in: '2.0.0', reason: 'replaced', successors: ['BP-0101.R2'] }] });
+    const b = p({ id: 'BP-0101', version: '2.0.0', body: body('a.'), rule_ids: ['R1'], retired_rules: [{ id: 'R2', retired_in: '2.0.0', reason: 'replaced', successors: ['BP-0100.R2'] }] });
+    expect(ruleIdIssues([a, b]).filter((i) => i.code === 'E_RULE_LINEAGE_CYCLE')).toHaveLength(1);
+  });
+  test('a chain that ends at an active rule passes', () => {
+    const q = p({ version: '3.0.0', body: body('a.', 'b.'), rule_ids: ['R1', 'R5'], retired_rules: [
+      { id: 'R3', retired_in: '2.0.0', reason: 'replaced', successors: ['R4'] },
+      { id: 'R4', retired_in: '3.0.0', reason: 'replaced', successors: ['R5'] },
+      { id: 'R2', retired_in: '2.0.0', reason: 'removed', successors: [] },
+    ] });
+    expect(ruleIdIssues([q])).toEqual([]);
+  });
+
+  // 4. Duplicate split successors
+  test('a split naming one successor twice, local and full, fails', () => {
+    const q = p({ id: 'BP-0001', version: '2.0.0', body: body('a.', 'b.'), rule_ids: ['R1', 'R2'], retired_rules: [
+      { id: 'R3', retired_in: '2.0.0', reason: 'split', successors: ['R1', 'BP-0001.R1'] },
+    ] });
+    const m = msgs([q]);
+    expect(m).toContain('same successor twice');
+    expect(m).toContain('two or more successors');
+  });
+
+  // 3. Swapped IDs with a version bump
+  test('swapping two unchanged rules\' IDs with a patch bump fails', () => {
+    const v200 = p({ version: '2.0.0', body: body('A.', 'B.'), rule_ids: ['R1', 'R2'] });
+    const v201 = p({ version: '2.0.1', body: body('A.', 'B.'), rule_ids: ['R2', 'R1'] });
+    expect(codes([v201], [published(v200)])).toContain('E_RULE_ID_REASSIGNED');
+  });
+  test('moving an unchanged rule with its ID passes', () => {
+    const v1 = p({ version: '1.0.0', body: body('A.', 'B.'), rule_ids: ['R1', 'R2'] });
+    const v2 = p({ version: '1.0.1', body: body('B.', 'A.'), rule_ids: ['R2', 'R1'] });
+    expect(codes([v2], [published(v1)])).toEqual([]);
+  });
+  test('retiring unchanged text in favour of a new ID fails', () => {
+    const v1 = p({ version: '1.0.0', body: body('A.', 'B.'), rule_ids: ['R1', 'R2'] });
+    const v2 = p({ version: '2.0.0', body: body('A.', 'B.'), rule_ids: ['R1', 'R3'], retired_rules: [{ id: 'R2', retired_in: '2.0.0', reason: 'replaced', successors: ['R3'] }] });
+    expect(codes([v2], [published(v1)])).toContain('E_RULE_ID_REASSIGNED');
+  });
+  test('repeated text is not matched', () => {
+    const v1 = p({ version: '1.0.0', body: body('A.', 'A.'), rule_ids: ['R1', 'R2'] });
+    const v2 = p({ version: '1.0.1', body: body('A.', 'A.'), rule_ids: ['R2', 'R1'] });
+    expect(codes([v2], [published(v1)])).not.toContain('E_RULE_ID_REASSIGNED');
+  });
+
+  // 2. Published retirement history is immutable
+  const base = (successors: string[], extra: Record<string, unknown> = {}) => p({
+    version: '2.0.0', body: body('a.', 'b.'), rule_ids: ['R1', 'R2'],
+    retired_rules: [{ id: 'R3', retired_in: '2.0.0', reason: 'replaced', successors, ...extra } as any],
+  });
+  const pubRetired = (q: RuleIdPractice): PublishedRules => ({
+    ...published(q),
+    retired: q.retired_rules.map((r) => ({ id: `${q.id}.${r.id}`, retired_in: r.retired_in, reason: r.reason, successors: r.successors.map((s) => `${q.id}.${s}`), amendments: r.amendments })),
+  });
+  test('changing a published successor without an amendment fails, with or without a bump', () => {
+    const pub = pubRetired(base(['R1']));
+    expect(codes([base(['R2'])], [pub])).toContain('E_RULE_RETIRED_CHANGED');
+    expect(codes([{ ...base(['R2']), version: '2.0.1' }], [pub])).toContain('E_RULE_RETIRED_CHANGED');
+  });
+  test('changing retired_in fails', () => {
+    const pub = pubRetired(base(['R1']));
+    const q = base(['R1']); q.retired_rules[0].retired_in = '1.9.0';
+    expect(codes([q], [pub])).toContain('E_RULE_RETIRED_CHANGED');
+  });
+  test('an amendment in a later version that records the published values passes', () => {
+    const pub = pubRetired(base(['R1']));
+    const q = { ...base(['R2'], { amendments: [{ in: '2.0.1', note: 'R1 was a typo', previous: { reason: 'replaced', successors: ['R1'] } }] }), version: '2.0.1' };
+    expect(codes([q], [pub])).toEqual([]);
+    expect(ruleIdIssues([q])).toEqual([]);
+  });
+  test('an amendment that misstates the published values fails', () => {
+    const pub = pubRetired(base(['R1']));
+    const q = { ...base(['R2'], { amendments: [{ in: '2.0.1', note: 'x', previous: { reason: 'replaced', successors: ['R2'] } }] }), version: '2.0.1' };
+    expect(codes([q], [pub])).toContain('E_RULE_RETIRED_CHANGED');
+  });
+  test('an amendment at the published version fails', () => {
+    const pub = pubRetired(base(['R1']));
+    const q = base(['R2'], { amendments: [{ in: '2.0.0', note: 'x', previous: { reason: 'replaced', successors: ['R1'] } }] });
+    expect(codes([q], [pub])).toContain('E_RULE_RETIRED_CHANGED');
+  });
+  test('removing a published amendment fails', () => {
+    const amended = { ...base(['R2'], { amendments: [{ in: '2.0.1', note: 'typo', previous: { reason: 'replaced', successors: ['R1'] } }] }), version: '2.0.1' };
+    const q = { ...base(['R2']), version: '2.0.2' };
+    expect(codes([q], [pubRetired(amended)])).toContain('E_RULE_RETIRED_CHANGED');
+  });
+  test('an amendment needs a note and a later version', () => {
+    const q = { ...base(['R2'], { amendments: [{ in: '2.0.0', note: '', previous: { reason: 'replaced', successors: ['R1'] } }] }), version: '2.0.1' };
+    const m = msgs([q]);
+    expect(m).toContain('must come after 2.0.0');
+    expect(m).toContain('needs a note');
+  });
+});

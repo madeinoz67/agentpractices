@@ -33,6 +33,8 @@ export interface RetiredEntry {
   retired_in: string;
   reason: RetireReason;
   successors: string[];
+  /** Corrections to this record, oldest first; each keeps the values it replaced. */
+  amendments: { in: string; note: string; previous: { reason: RetireReason; successors: string[] } }[];
 }
 export interface RulesEntry {
   id: string;
@@ -84,6 +86,9 @@ export function buildRulesIndex(ps: Practice[], o: EmitOpts & { generated: strin
       retired: (p.retired_rules ?? []).map((r) => ({
         id: `${p.id}.${r.id}`, status: 'retired' as const, retired_in: r.retired_in, reason: r.reason,
         successors: r.successors.map((s) => fullId(p.id, s)),
+        amendments: (r.amendments ?? []).map((a) => ({
+          in: a.in, note: a.note, previous: { reason: a.previous.reason, successors: a.previous.successors.map((s) => fullId(p.id, s)) },
+        })),
       })),
     };
   });
@@ -165,13 +170,34 @@ export function rulesSchema(baseUrl: string) {
               items: {
                 type: 'object',
                 additionalProperties: false,
-                required: ['id', 'status', 'retired_in', 'reason', 'successors'],
+                required: ['id', 'status', 'retired_in', 'reason', 'successors', 'amendments'],
                 properties: {
                   id: { type: 'string', pattern: RULE_ID },
                   status: { const: 'retired' },
                   retired_in: { type: 'string', pattern: SEMVER },
                   reason: { enum: ['split', 'merged', 'replaced', 'removed'] },
                   successors: { type: 'array', items: { type: 'string', pattern: RULE_ID } },
+                  amendments: {
+                    type: 'array',
+                    items: {
+                      type: 'object',
+                      additionalProperties: false,
+                      required: ['in', 'note', 'previous'],
+                      properties: {
+                        in: { type: 'string', pattern: SEMVER },
+                        note: { type: 'string', minLength: 1 },
+                        previous: {
+                          type: 'object',
+                          additionalProperties: false,
+                          required: ['reason', 'successors'],
+                          properties: {
+                            reason: { enum: ['split', 'merged', 'replaced', 'removed'] },
+                            successors: { type: 'array', items: { type: 'string', pattern: RULE_ID } },
+                          },
+                        },
+                      },
+                    },
+                  },
                 },
               },
             },

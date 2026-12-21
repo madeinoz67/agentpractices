@@ -71,5 +71,16 @@ retired_rules:
     successors: [R17, R18]   # local IDs, or BP-NNNN.R<n> in another practice; [] when removed
 ```
 
-A split needs two or more successors, a replacement exactly one, and a merge one successor shared by two or more retired rules. Never delete or reuse an ID: the version guard compares with the published `rules.json` and fails when a published ID disappears, a retired ID comes back, a new ID is not numbered above every published one, a rule is retired without a major version, or an ID points at different text at the same version.
+A split needs two or more distinct successors, a replacement exactly one, and a merge one successor shared by two or more retired rules. A successor may itself be retired, but every chain must end at an active rule or a removal: `bun run check` rejects a cycle, across practices too (`E_RULE_LINEAGE_CYCLE`).
+
+Never delete or reuse an ID, and never edit a published retirement record in place. To correct one, change its reason or successors in a new version and append an amendment that keeps the published values:
+
+```yaml
+    amendments:
+      - in: 2.0.1            # a version after the one that published the record
+        note: R17 was a typo; R19 carries the obligation
+        previous: { reason: split, successors: [R17, R18] }
+```
+
+The version guard compares with the published `rules.json` and fails when a published ID disappears, a retired ID comes back, a new ID is not numbered above every published one, a rule is retired without a major version, unchanged rule text appears under a different ID than it was published with, an ID points at different text at the same version, or a published retirement record or amendment changes without a new amendment.
 
