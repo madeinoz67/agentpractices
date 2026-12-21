@@ -7,12 +7,12 @@ type: guideline
 roles: [orchestrator, reviewer, implementer]
 stage: [operate, verify]
 status: draft
-version: 1.1.0
-rule_ids: [R1, R2, R3, R4, R5, R6, R7]
-updated: 2026-12-08
-reviewed: 2026-12-08
-review_by: 2027-06-08
-related: [BP-0039, BP-0051, BP-0103, BP-0083, BP-0006, BP-0040]
+version: 1.2.0
+rule_ids: [R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12]
+updated: 2026-12-21
+reviewed: 2026-12-21
+review_by: 2027-06-21
+related: [BP-0039, BP-0051, BP-0103, BP-0083, BP-0006, BP-0040, BP-0067, BP-0127, BP-0180]
 superseded_by: null
 sources:
   - title: Agent Shapes — From Long-Horizon to Open-Ended (Yacine Mahdid, AI Engineer 2026)
@@ -24,11 +24,23 @@ sources:
   - title: Trace agent runs end to end (BP-0039)
     url: https://agentpractices.dev/operations/observability/trace-agent-runs/
     note: Owns the content of a trace, including the run-level final status; that status is the agent's own report, which is the gap rules 2 and 5 close.
+
+  - title: "GDPR — Article 5: principles relating to processing of personal data"
+    url: https://gdpr-info.eu/art-5-gdpr/
+    note: Purpose limitation, storage limitation and data minimisation (Art. 5(1)(b), (c) and (e)); an outcome permitted for operations is not thereby permitted for tuning; behind rules 8 and 10.
+  - title: "GDPR — Article 6: lawfulness of processing"
+    url: https://gdpr-info.eu/art-6-gdpr/
+    note: Processing for a purpose other than the one the data was collected for needs a basis other than the original consent (Art. 6(4)); behind rule 9.
+  - title: "GDPR — Article 21: right to object"
+    url: https://gdpr-info.eu/art-21-gdpr/
+    note: A withdrawal of consent must reach what the data already fed; behind rule 11.
 ---
 
 A trace records what the agent did. The run status in it records what the agent said about it. Neither says whether the work was good. A support reply that the customer accepted, a change that was merged and kept, a quote that the buyer signed, and a ticket that came back the same week are all outcomes, and none of them appears in the trace.
 
 The gap matters because an improvement loop needs labels. Collect a thousand traces and read them, and every conclusion rests on the agent's own account of success, which is exactly the account that fails when the agent is wrong or has found a shortcut. The fix is small and unglamorous: define the outcome before collection starts, store it against the run ID, and refuse to improve from traces that have no outcome. Late outcomes make this harder, not optional. A run that is still inside its feedback window is pending, and a pending run counted as a success quietly teaches the loop the wrong lesson.
+
+An outcome, once joined, is still only an operational record. It was collected to say whether the run was good, under the terms that let the work happen, and the right to run it is not the right to learn from it. In a multi-tenant router two runs with equally complete outcomes can differ in which of them may teach the router. The handoff from the operational ledger to a learning dataset is a new purpose, and it needs a recorded decision.
 
 ## Rules
 
@@ -40,6 +52,14 @@ The gap matters because an improvement loop needs labels. Collect a thousand tra
 6. **SHOULD** attach the outcome to the case as well as to the run, so that several attempts at one task do not increase the success count.
 7. **SHOULD** record why the outcome definition changed, and relabel history only with a stated reason.
 
+### Decide reuse
+
+8. **MUST** decide whether each labelled outcome may be reused for learning or tuning, and record that decision on the outcome record: purpose, tenant scope, provenance and retention, under [BP-0136](/security-safety/data-sovereignty-privacy/record-the-purpose-when-an-action-is-sensitive/) rules 1 to 3.
+9. **MUST NOT** reuse an outcome for learning or tuning when the record does not permit it. An unknown permission means operational use only.
+10. **MUST** export only the fields the permitted purpose needs, and record with each dataset version the policy revisions that used it, as [BP-0127](/operations/evaluation/bind-every-model-metric-to-its-model-and-data-versions/) rule 1 does for a metric. Keep personal data out of the export, as [BP-0067](/security-safety/data-sovereignty-privacy/keep-agent-data-where-it-is-allowed/) rule 8 requires.
+11. **MUST** exclude an outcome from tuning after its permission is withdrawn, and reassess each dataset, metric and policy revision that used it under rule 7.
+12. **MUST** test the decision with two verified outcomes where one permits learning and one does not: both stay in operational reporting, and only the permitted one enters the tuning dataset.
+
 ## When to apply
 
 Use it wherever an agent's output has a consumer who later judges it: a reply a person sends or edits, a change that is merged, reverted or reopened, a quote a buyer accepts, a report that leads to a decision, a record that a downstream system validates. It applies to a single agent and to a workflow, and it matters most when the work is long enough that nobody remembers the individual runs by the time the outcome arrives.
@@ -47,6 +67,8 @@ Use it wherever an agent's output has a consumer who later judges it: a reply a 
 Apply it when traces already exist but the team cannot say which of them were good, which is the usual state after a few months of collection. Apply it before any loop that is meant to improve the harness from its own production data.
 
 It is not needed for a scratch run that nobody acts on, or for an evaluation with its own checks, which already produces an outcome. Do not attach a guessed outcome to satisfy the rules. A wrong label is worse than a pending one, because it survives review.
+
+Rules 8 to 12 apply wherever labelled outcomes leave the operational store for learning or tuning: a learning router ([BP-0180](/operations/model-gateways-routing/govern-adaptive-model-routing-by-verified-outcomes-and/) rule 4), an evaluation set, or a prompt, model or harness change made under rule 4. Outcomes used only for operational reporting do not need a reuse decision beyond rule 8's default.
 
 ## Procedure
 
@@ -57,6 +79,9 @@ It is not needed for a scratch run that nobody acts on, or for an evaluation wit
 5. Change the improvement loop to read only labelled runs. Unlabelled runs stay available for debugging and are excluded from decisions.
 6. Record the outcome definition and its version. When the definition changes, say why and mark the history that was relabelled.
 7. Check the label against a sample by hand. A ledger that is mostly wrong is a measurement defect, not a data set.
+8. Set the reuse decision on each outcome record before any export: purpose, tenant scope, provenance and retention. When a tenant or contract grants no permission, record `operational_only`.
+9. Export a tuning dataset from permitted outcomes only, with the minimal fields, and stamp it with a dataset version. Record the policy revisions that consumed that version.
+10. On withdrawal, remove the outcome from the tuning dataset, then reassess the metrics and policy revisions that used its version, as step 6 does for a relabelled outcome.
 
 ## Examples
 
@@ -94,6 +119,26 @@ code host          holds the merge state that becomes the outcome; the commit or
 outcome ledger     {"run_id":"r-0042","state":"accepted", ...}
 ```
 
+Two verified outcomes from two tenants, one line each; only the first may teach the router:
+
+```jsonl
+{"run_id":"r-0210","tenant":"t-a","state":"accepted","reuse":{"purpose":"router_tuning","tenant_scope":"t-a","provenance":"contract-c-14","retention_days":90,"state":"permitted"}}
+{"run_id":"r-0211","tenant":"t-b","state":"accepted","reuse":{"state":"operational_only","reason":"no reuse permission on record"}}
+{"dataset":"router-tuning@7","outcomes":["r-0210"],"fields":["task_class","route","outcome"],"policy_revisions":["routing-policy@12"]}
+{"withdrawn":"r-0210","at":"2027-02-03","excluded_from":["router-tuning@7"],"reassess":["routing-policy@12"]}
+```
+
+Both runs appear in the weekly operational report. The join that builds the tuning set adds one condition:
+
+```sql
+SELECT t.run_id, t.task_class, t.route, o.outcome
+FROM traces t
+JOIN outcomes o USING (run_id)
+WHERE o.state IN ('accepted', 'rejected', 'reworked')
+  AND o.reuse_state = 'permitted'
+  AND NOT EXISTS (SELECT 1 FROM withdrawn w WHERE w.run_id = o.run_id);
+```
+
 ## Anti-patterns
 
 - Using the agent's own "done" status as the outcome.
@@ -104,6 +149,10 @@ outcome ledger     {"run_id":"r-0042","state":"accepted", ...}
 - Relabelling history silently when the definition changes, so old numbers look better than they were.
 - A run ID that lives only in one store, so the outcome cannot be joined to the run without an undocumented convention.
 - Treating a pending run as bad, which punishes slow feedback rather than bad work.
+- Treating a verified outcome as learning evidence because its join is complete.
+- Copying the whole trace into a tuning dataset because the export already had it.
+- Dropping a withdrawn outcome from the next dataset and leaving the policy revisions trained on it unexamined.
+- Writing the rule against unpermitted reuse as "do not export" and never running the test of rule 12.
 
 ## Checklist
 
@@ -115,3 +164,8 @@ outcome ledger     {"run_id":"r-0042","state":"accepted", ...}
 - [ ] Outcomes attach to the case as well as the run
 - [ ] Changes to the definition are recorded, and relabelled history is marked
 - [ ] When several stores exist, the canonical store and the writer of the run ID are named
+- [ ] Each outcome record carries its reuse decision: purpose, tenant scope, provenance and retention
+- [ ] No outcome with unknown or missing reuse permission enters a learning or tuning dataset
+- [ ] Tuning exports carry only the minimal fields, and each dataset version records the policy revisions that used it
+- [ ] A withdrawn outcome is excluded and every dataset, metric and policy revision that used it is reassessed
+- [ ] A test shows two verified outcomes staying in operational reporting while only the permitted one enters the tuning dataset
