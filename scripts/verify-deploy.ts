@@ -10,6 +10,7 @@
 //   --interval MS  wait between attempts (default 5000)
 import { execFileSync } from 'node:child_process';
 import { BASE_URL } from './lib/site';
+import { rulesIndexIssues } from './lib/rules-index';
 
 export interface DeployIdentity { commit: string; generated: string; corpus_version: string; count: number; identity: string }
 
@@ -93,9 +94,16 @@ async function main() {
   const checks: string[] = [];
   if (!(await text('llms.txt')).startsWith('# ')) fail('llms.txt does not start with the site title');
   checks.push('llms.txt');
-  const cat = JSON.parse(await text('catalog.json')) as { count: number; practices: { md_url: string }[] };
+  const cat = JSON.parse(await text('catalog.json')) as { count: number; practices: { id: string; version: string; content_hash: string; md_url: string }[] };
   if (cat.count !== live.count) fail(`catalog.json has ${cat.count} practices; deploy.json says ${live.count}`);
   checks.push('catalog.json');
+  // rules.json must describe the same practices, versions and content as the catalogue, not only the same count.
+  const rules = JSON.parse(await text('rules.json'));
+  let schema: { $id?: unknown } | null = null;
+  try { schema = JSON.parse(await text('rules.schema.json')); } catch { schema = null; }
+  const problems = rulesIndexIssues(cat, rules, schema);
+  if (problems.length) fail(`rules.json does not match catalog.json: ${problems.slice(0, 5).join('; ')}${problems.length > 5 ? ` (+${problems.length - 5} more)` : ''}`);
+  checks.push('rules.json', 'rules.schema.json');
   const md = cat.practices[0]?.md_url;
   if (!md) fail('catalog.json has no practices to smoke-check');
   // Keep the smoke check on the base being verified, whatever origin the catalogue names.
