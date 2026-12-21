@@ -76,7 +76,7 @@ The trade-off is delay: verified outcomes arrive late, and deferring promotion o
 2. Define task classes and risk classes, and the verified acceptance for each (the BP-0157 outcome).
 3. Give every task a run ID at the first attempt, and carry it through retries, escalations and rework, so their spend attributes back to the initiating choice.
 4. Log each routing decision with the policy version, candidates, choice, reason, run ID and, if randomised, the selection probabilities.
-5. Compute, per policy, task class and risk class: total spend (all attempts, including failed tasks) divided by verified acceptances, with first-attempt and recovery figures separately, and missing and pending counts beside them. Never decide on cost pooled across risk classes: equal per-class costs with different traffic mixes reverse the pooled ranking.
+5. Compute, per policy, task class and risk class: total spend (all attempts, including failed tasks) divided by verified acceptances, with first-attempt and recovery figures separately, and missing and pending counts beside them. Never decide on cost pooled across risk classes: different traffic mixes can reverse the pooled ranking even when one policy is cheaper in every risk class.
 6. Run challengers offline on logged traffic first, then live within the exploration cap for the risk class; where the risk class prohibits live exploration, stay offline and dispatch no experimental route during evaluation.
 7. Compare challenger with the retained baseline on held-out tasks; check every quality gate, then cost. Defer if unresolved outcomes could flip the result.
 8. Promote with rollback triggers set. Keep the baseline running on a small share of live traffic so the comparison stays live, only where the risk class permits live experimentation; where it does not, keep the retained baseline for offline comparison on logged traffic and dispatch no experimental route during evaluation or after promotion.
@@ -119,7 +119,7 @@ decision: defer — challenger is cheaper, but if its 40 unresolved outcomes fai
           its acceptance rate falls from 95.1% to 86.9%, below the threshold
 ```
 
-The reversed traffic mix, from the problem report that produced this fix (#341): the baseline is charged $1 on low-risk tasks and $10 on high-risk tasks and takes 10 low-risk and 90 high-risk; the challenger is charged $2 and $11 and takes the reverse. Acceptance rates are equal in every class.
+The reversed traffic mix, from the problem report that produced this fix (#341): the baseline is charged $1 on low-risk tasks and $10 on high-risk tasks and takes 10 low-risk and 90 high-risk; the challenger is charged $2 and $11 and takes the reverse. All 100 tasks under each policy are accepted, so each figure below is both the spend per task and the cost per verified acceptance.
 
 | Comparison | Baseline | Challenger | Winner |
 | --- | --- | --- | --- |
