@@ -31,16 +31,13 @@ sources:
   - title: "GDPR — Article 6: lawfulness of processing"
     url: https://gdpr-info.eu/art-6-gdpr/
     note: Processing for a purpose other than the one the data was collected for needs a basis other than the original consent (Art. 6(4)); behind rule 9.
+  - title: "GDPR — Article 7: conditions for consent"
+    url: https://gdpr-info.eu/art-7-gdpr/
+    note: "Withdrawal of consent (Art. 7(3)): the data subject may withdraw at any time, and withdrawal does not affect the lawfulness of processing already carried out; behind rule 11."
   - title: "GDPR — Article 21: right to object"
     url: https://gdpr-info.eu/art-21-gdpr/
-    note: A withdrawal of consent must reach what the data already fed; behind rule 11.
+    note: "A distinct right from a withdrawal under Art. 7(3): where processing rests on legitimate interests, the data subject may object, and the processing must stop unless compelling grounds apply; behind rule 11."
 ---
-
-A trace records what the agent did. The run status in it records what the agent said about it. Neither says whether the work was good. A support reply that the customer accepted, a change that was merged and kept, a quote that the buyer signed, and a ticket that came back the same week are all outcomes, and none of them appears in the trace.
-
-The gap matters because an improvement loop needs labels. Collect a thousand traces and read them, and every conclusion rests on the agent's own account of success, which is exactly the account that fails when the agent is wrong or has found a shortcut. The fix is small and unglamorous: define the outcome before collection starts, store it against the run ID, and refuse to improve from traces that have no outcome. Late outcomes make this harder, not optional. A run that is still inside its feedback window is pending, and a pending run counted as a success quietly teaches the loop the wrong lesson.
-
-An outcome, once joined, is still only an operational record. It was collected to say whether the run was good, under the terms that let the work happen, and the right to run it is not the right to learn from it. In a multi-tenant router two runs with equally complete outcomes can differ in which of them may teach the router. The handoff from the operational ledger to a learning dataset is a new purpose, and it needs a recorded decision.
 
 ## Rules
 
@@ -61,6 +58,12 @@ An outcome, once joined, is still only an operational record. It was collected t
 12. **MUST** test the decision with two verified outcomes where one permits learning and one does not: both stay in operational reporting, and only the permitted one enters the tuning dataset.
 
 ## When to apply
+
+A trace records what the agent did. The run status in it records what the agent said about it. Neither says whether the work was good. A support reply that the customer accepted, a change that was merged and kept, a quote that the buyer signed, and a ticket that came back the same week are all outcomes, and none of them appears in the trace.
+
+The gap matters because an improvement loop needs labels. Collect a thousand traces and read them, and every conclusion rests on the agent's own account of success, which is exactly the account that fails when the agent is wrong or has found a shortcut. The fix is small and unglamorous: define the outcome before collection starts, store it against the run ID, and refuse to improve from traces that have no outcome. Late outcomes make this harder, not optional. A run that is still inside its feedback window is pending, and a pending run counted as a success quietly teaches the loop the wrong lesson.
+
+An outcome, once joined, is still only an operational record. It was collected to say whether the run was good, under the terms that let the work happen, and the right to run it is not the right to learn from it. In a multi-tenant router two runs with equally complete outcomes can differ in which of them may teach the router. The handoff from the operational ledger to a learning dataset is a new purpose, and it needs a recorded decision.
 
 Use it wherever an agent's output has a consumer who later judges it: a reply a person sends or edits, a change that is merged, reverted or reopened, a quote a buyer accepts, a report that leads to a decision, a record that a downstream system validates. It applies to a single agent and to a workflow, and it matters most when the work is long enough that nobody remembers the individual runs by the time the outcome arrives.
 
@@ -123,12 +126,12 @@ Two verified outcomes from two tenants, one line each; only the first may teach 
 
 ```jsonl
 {"run_id":"r-0210","tenant":"t-a","state":"accepted","reuse":{"purpose":"router_tuning","tenant_scope":"t-a","provenance":"contract-c-14","retention_days":90,"state":"permitted"}}
-{"run_id":"r-0211","tenant":"t-b","state":"accepted","reuse":{"state":"operational_only","reason":"no reuse permission on record"}}
+{"run_id":"r-0211","tenant":"t-b","state":"accepted","reuse":{"purpose":"operational_reporting","tenant_scope":"t-b","provenance":"contract-c-15","retention_days":30,"state":"operational_only","reason":"no reuse permission for tuning on record"}}
 {"dataset":"router-tuning@7","outcomes":["r-0210"],"fields":["task_class","route","outcome"],"policy_revisions":["routing-policy@12"]}
 {"withdrawn":"r-0210","at":"2027-02-03","excluded_from":["router-tuning@7"],"reassess":["routing-policy@12"]}
 ```
 
-Both runs appear in the weekly operational report. The join that builds the tuning set adds one condition:
+Both runs appear in the weekly operational report. The join that builds the tuning set checks the whole decision, not only the permission flag:
 
 ```sql
 SELECT t.run_id, t.task_class, t.route, o.outcome
@@ -136,8 +139,13 @@ FROM traces t
 JOIN outcomes o USING (run_id)
 WHERE o.state IN ('accepted', 'rejected', 'reworked')
   AND o.reuse_state = 'permitted'
+  AND o.reuse_purpose = 'router_tuning'
+  AND o.reuse_tenant_scope = t.tenant
+  AND o.recorded_at + o.reuse_retention_days * INTERVAL '1 day' > now()
   AND NOT EXISTS (SELECT 1 FROM withdrawn w WHERE w.run_id = o.run_id);
 ```
+
+Each condition maps to a decision field: the permission, the permitted purpose, the tenant scope, the retention, then the withdrawal ledger.
 
 ## Anti-patterns
 
