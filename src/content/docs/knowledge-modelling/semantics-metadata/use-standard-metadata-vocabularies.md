@@ -8,6 +8,7 @@ roles: [implementer, any]
 stage: [build]
 status: draft
 version: 1.0.1
+rule_ids: [R1, R2, R3, R4, R5, R6, R7, R8]
 updated: 2026-11-27
 reviewed: 2026-11-27
 review_by: 2027-11-27

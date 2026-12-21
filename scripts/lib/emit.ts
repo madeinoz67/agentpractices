@@ -13,11 +13,12 @@ export interface EmitOpts { baseUrl: string }
 export const pageUrl = (base: string, slug: string) => (slug ? `${base}${slug}/` : base);
 export const mdUrl = (base: string, slug: string) => `${base}${slug || 'index'}.md`;
 
-export interface CatalogEntry extends Omit<Practice, 'file' | 'body' | 'slug'> { slug: string; content_hash: string; domain_path: string[]; url: string; md_url: string; report_url: string }
+export interface CatalogEntry extends Omit<Practice, 'file' | 'body' | 'slug' | 'rule_ids' | 'retired_rules'> { slug: string; content_hash: string; domain_path: string[]; url: string; md_url: string; report_url: string }
 export interface Catalog { version: number; taxonomy_version: string; generated: string; base_url: string; count: number; practices: CatalogEntry[] }
 
 export function buildCatalog(ps: Practice[], t: Taxonomy, o: EmitOpts & { generated: string }): Catalog {
-  const practices = ps.map(({ file: _f, body: _b, ...p }) => ({
+  // Rule IDs are published in rules.json, not here, so catalog.json keeps its shape.
+  const practices = ps.map(({ file: _f, body: _b, rule_ids: _ids, retired_rules: _ret, ...p }) => ({
     ...p,
     content_hash: contentHash({ ...p, file: _f, body: _b }),
     domain_path: pathOf(t, p.domain).map((c) => c.label),

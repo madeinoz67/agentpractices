@@ -8,6 +8,7 @@ roles: [implementer, planner, any]
 stage: [plan, build]
 status: draft
 version: 3.0.0
+rule_ids: [R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, R13]
 updated: 2026-12-04
 reviewed: 2026-12-04
 review_by: 2027-11-27

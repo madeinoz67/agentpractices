@@ -5,6 +5,7 @@ import { parse } from 'yaml';
 import { loadTaxonomy, validateTaxonomy } from './lib/taxonomy';
 import { coverageIssues, findUnidentified, loadPractices, sectionIssues, validatePractices, type CoverageException } from './lib/practices';
 import { findSyncDuplicates } from './lib/hygiene';
+import { ruleIdIssues } from './lib/rule-ids';
 
 const t = loadTaxonomy('taxonomy');
 const ps = loadPractices('src/content/docs');
@@ -16,6 +17,7 @@ const issues = [
   ...validatePractices(ps, t, { checkPath: true }),
   ...coverageIssues(ps, t, exceptions),
   ...ps.flatMap((p) => sectionIssues(p)),
+  ...ruleIdIssues(ps),
   ...findUnidentified('src/content/docs', t),
   ...findSyncDuplicates('.'),
 ];

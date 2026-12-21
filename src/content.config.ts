@@ -9,6 +9,22 @@ import { docsSchema } from '@astrojs/starlight/schema';
 // Every source carries `note`: one line saying why that source matters to this practice's rules.
 // The note is required. A source with no note is a bare link, and the body's old References
 // section is what used to carry these notes, so dropping it without `note` loses content.
+// Permanent rule IDs (#331): one per rule in order, and every retired ID with what replaced it.
+const ruleId = z.string().regex(/^R[1-9]\d*$/);
+const retiredRule = z.object({
+  id: ruleId,
+  retired_in: z.string().regex(/^\d+\.\d+\.\d+$/),
+  reason: z.enum(['split', 'merged', 'replaced', 'removed']),
+  successors: z.array(z.string().regex(/^(BP-\d{4}\.)?R[1-9]\d*$/)),
+  amendments: z.array(z.object({
+    in: z.string().regex(/^\d+\.\d+\.\d+$/),
+    note: z.string().min(1),
+    previous: z.object({
+      reason: z.enum(['split', 'merged', 'replaced', 'removed']),
+      successors: z.array(z.string().regex(/^(BP-\d{4}\.)?R[1-9]\d*$/)),
+    }),
+  })).optional(),
+});
 const source = z.object({ title: z.string(), url: z.string().url(), note: z.string().min(1) });
 
 export const collections = {
@@ -29,6 +45,8 @@ export const collections = {
         related: z.array(z.string()).optional(),
         superseded_by: z.string().nullable().optional(),
         sources: z.array(source).optional(),
+        rule_ids: z.array(ruleId).optional(),
+        retired_rules: z.array(retiredRule).optional(),
       }),
     }),
   }),

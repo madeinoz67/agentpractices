@@ -8,6 +8,7 @@ roles: [reviewer, orchestrator]
 stage: [verify, operate]
 status: draft
 version: 2.0.1
+rule_ids: [R1, R2, R3, R4, R5, R6, R7, R8]
 updated: 2026-12-04
 reviewed: 2026-12-04
 review_by: 2027-06-04

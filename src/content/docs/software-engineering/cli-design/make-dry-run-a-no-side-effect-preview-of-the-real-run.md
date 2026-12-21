@@ -8,6 +8,7 @@ roles: [implementer, reviewer]
 stage: [build, verify, operate]
 status: adopted
 version: 1.0.0
+rule_ids: [R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12]
 updated: 2026-12-02
 reviewed: 2026-12-02
 review_by: 2027-06-02

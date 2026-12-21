@@ -8,6 +8,7 @@ roles: [orchestrator, researcher, implementer]
 stage: [build, operate]
 status: adopted
 version: 1.0.1
+rule_ids: [R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, R13, R14, R15, R16, R17, R18]
 updated: 2026-11-29
 reviewed: 2026-11-29
 review_by: 2027-11-29

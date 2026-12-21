@@ -26,8 +26,8 @@ const serve = (deploy: object | null, opts: { mdMissing?: boolean; catalogCount?
       if (path === '/rules.json') return opts.rulesMissing
         ? new Response('not found', { status: 404 })
         : Response.json({
-          $schema: SCHEMA, version: 1, count: 1, rule_count: 1,
-          practices: [{ id: 'BP-9001', version: opts.rulesVersion ?? '1.0.0', content_hash: HASH, rules: [{ n: 1 }] }],
+          $schema: SCHEMA, version: 2, count: 1, rule_count: 1,
+          practices: [{ id: 'BP-9001', version: opts.rulesVersion ?? '1.0.0', content_hash: HASH, rules: [{ n: 1, id: 'BP-9001.R1' }], retired: [] }],
         });
       if (path === '/BP-9001.md') return opts.mdMissing
         ? new Response('not found', { status: 404 })
