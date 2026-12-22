@@ -97,6 +97,14 @@ beforeAll(() => {
   gitRaw(repo, 'merge', '-q', '--no-edit', 'o2', 'o3');
   sha.octopus = git(repo, 'rev-parse', 'HEAD');
 
+  // an unrelated root commit merged in: its files must still be checked
+  git(repo, 'checkout', '-q', '--orphan', 'unrelated');
+  git(repo, 'rm', '-rqf', '.');
+  sha.unrelatedRoot = commit(repo, 'unrelated-root', { 'src/root-only.txt': 'root\n' });
+  git(repo, 'checkout', '-q', '-b', 'rootmerge', sha.allowlistOnly);
+  gitRaw(repo, 'merge', '-q', '--no-edit', '--allow-unrelated-histories', 'unrelated');
+  sha.rootMerge = git(repo, 'rev-parse', 'HEAD');
+
   shimDir = join(work, 'shim-bin');
   mkdirSync(shimDir, { recursive: true });
   const shim = join(shimDir, 'git');
@@ -139,8 +147,10 @@ describe('BP-0187 approval-gate example', () => {
   test('rejects a merge that injects content', () => expect(runGate({ head: sha.evilMerge })).not.toBe(0));
   test('rejects a commit touching a path outside the allowlist', () => expect(runGate({ head: sha.disallowed })).not.toBe(0));
   test('rejects a reviewed commit that is not an ancestor', () =>
-    expect(runGate({ head: sha.allowlistOnly, reviewed: '0'.repeat(40) })).not.toBe(0));
+    expect(runGate({ head: sha.allowlistOnly, reviewed: sha.disallowed })).not.toBe(0));
   test('rejects an octopus merge', () => expect(runGate({ head: sha.octopus })).not.toBe(0));
+  test('rejects a merge that introduces an unrelated root commit', () =>
+    expect(runGate({ head: sha.rootMerge })).not.toBe(0));
   test('fails closed on a diff-tree failure', () =>
     expect(runGate({ head: sha.evilMerge, failDiffTree: true })).not.toBe(0));
   test('fails closed on a diff-tree failure for a single commit', () =>

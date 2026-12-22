@@ -202,8 +202,9 @@ function isAncestor(a: string, b: string): boolean {
   throw new Error(`merge-base --is-ancestor ${a} ${b} exited ${r.exitCode}`);
 }
 
+// --root lists a parentless commit's files; without it an unrelated root commit reads as empty.
 const changed = (...args: string[]): string[] =>
-  git("diff-tree", "--no-renames", "--no-commit-id", "-r", "--name-only", ...args)
+  git("diff-tree", "--root", "--no-renames", "--no-commit-id", "-r", "--name-only", ...args)
     .split("\n").filter(Boolean);
 
 const { REVIEWED_COMMIT: reviewed, INSPECTED: head, TRUSTED: trusted } = process.env;
@@ -233,9 +234,11 @@ for (const commit of git("rev-list", "--topo-order", `${reviewed}..${head}`).spl
 
 There is no shell pipeline: the parent list comes from `rev-list --parents`, the same
 validated call that enumerates the range, and the intersection is computed in a `Set`, so
-no `sort` or `rev-parse` failure can vanish. The example is covered by a regression test
-against the failure matrix — legitimate merge, evil merge, disallowed change,
-non-ancestor, octopus merge, and simulated `rev-list` and `diff-tree` failures.
+no `sort` or `rev-parse` failure can vanish. `--root` makes a parentless commit list all
+its paths, so an unrelated root commit merged into the branch cannot contribute
+unreviewed files unnoticed. The example is covered by a regression test against the
+failure matrix — legitimate merge, evil merge, disallowed change, non-ancestor, octopus
+merge, unrelated root commit, and simulated `rev-list` and `diff-tree` failures.
 
 ## Anti-patterns
 
