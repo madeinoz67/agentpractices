@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- BP-0190 Score agent and factory effectiveness with a small outcome scorecard (D.OPS.EVL, draft) (#368).
 - BP-0189 Give every agent record a retention period, and delete it on schedule (D.SEC.DAT, draft) (#366).
 - BP-0051 1.2.0: new rule 7 (`R13`) requires every review round record to carry the resolved builder model, the resolved reviewer model and the change class, and review rework — rounds per merged change, first-pass approval rate and review findings per round — to be reported by model over like-for-like change classes; each round is attributed to the builder model that produced the revision under review, a merged change counts toward a model only when every round used that model, and a change whose builder model changed between rounds is reported separately as mixed-model; a sustained rework rate above the class baseline for one model is a signal to review the role's model or effort assignment (BP-0049) or the brief, after ruling out reviewer strictness, specification and harness causes (BP-0183), and is not by itself a reason to change a model score; rule 6 (`R6`) now says to read model ids for its metrics from the gateway usage record, not from the client's echoed model name; rules 8 to 13 keep their text and IDs `R7` to `R12` (#365).
 - BP-0188 Make the work backlog observable: count it, age it, alarm on it (D.OPS.OBS, draft) (#364).
