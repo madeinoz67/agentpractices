@@ -166,14 +166,14 @@ class=docs      n=14  change-failure-rate 0.00 = 0/14  rework p50 1 p85 1  first
 class=feature   n=16  change-failure-rate 0.06 = 1/16 (#431 post-merge)  rework p50 1 p85 3 (top: #440:4, #442:3)  first-pass 50% = 8/16
 
 cycle-time hours        p50 17   p85 54   (items >= p85: 7; top: #404 71h, #419 66h, #421 58h)
-rework rounds           p50 1    p85 4    (items >= p85: 7; top: #404 5, #409 4, #419 4)
+rework rounds           p50 1    p85 4    (items >= p85: 7; top: #404 5, #409 5, #419 4)
 cost per merged change  $2.21            coverage 38/41; unknown: #431, #433, #438
 human interventions     8.5 per 100 changes (n=41)
 human wait hours        p50 3.2  p85 12.5 (items >= p85: 7; top: #404 19h, #419 16h, #427 14h)
 
 by builder model within class=security (resolved ids from per-round gateway usage records)
   model-a     n=6  rework p50 1 p85 2  first-pass 33% = 2/6
-  model-fast  n=5  rework p50 3 p85 6  first-pass 0% = 0/5  → above class baseline; review role assignment
+  model-fast  n=5  rework p50 3 p85 5  first-pass 0% = 0/5  → above class baseline; review role assignment
   mixed-model: 0   review-round coverage: 41/41   unknown: none
 
 leading indicators
@@ -240,20 +240,23 @@ export function reviewRework(changes: MergeRecord[], rounds: ReviewRound[]) {
   const unknownIds: string[] = [];
   const items = changes.map((change) => {
     const ordered = [...(byChange.get(change.changeId) ?? [])].sort((a, b) => a.round - b.round);
-    const complete = ordered.length > 0 && ordered.every((r) => r.builderModel !== undefined);
-    if (!complete) unknownIds.push(change.changeId); // R2: report missing round evidence, never drop it
+    // R2: rounds must run 1..n with no gap before the record counts as complete evidence.
+    const roundsComplete = ordered.length > 0 && ordered.every((r, i) => r.round === i + 1);
+    const attributable = roundsComplete && ordered.every((r) => r.builderModel !== undefined);
+    if (!attributable) unknownIds.push(change.changeId); // missing round or model evidence is unknown, never dropped
     const models = new Set(ordered.flatMap((r) => (r.builderModel ? [r.builderModel] : [])));
-    const builderModel = models.size === 1 ? [...models][0] : models.size > 1 ? 'mixed-model' : 'unknown';
+    const builderModel = !attributable ? 'unknown' : models.size === 1 ? [...models][0] : 'mixed-model';
     return {
       changeId: change.changeId,
       changeClass: change.changeClass,
+      attributable,
       builderModel, // one resolved model per change, 'mixed-model', or 'unknown' (R5)
-      rounds: ordered.length,
-      firstPassApproved: ordered.length > 0 ? ordered[0].outcome === 'approved' : null,
+      reworkRounds: ordered.filter((r) => r.outcome === 'changes-requested').length, // approvals are not rework (R4)
+      firstPassApproved: roundsComplete ? ordered[0].outcome === 'approved' : null, // needs round 1 present (R5)
     };
   });
 
-  const known = items.filter((i) => i.builderModel !== 'unknown');
+  const known = items.filter((i) => i.attributable); // R2: incomplete evidence is excluded from attribution
   const groups = new Map<string, typeof known>();
   for (const item of known) {
     const key = `${item.changeClass}/${item.builderModel}`;
@@ -262,13 +265,13 @@ export function reviewRework(changes: MergeRecord[], rounds: ReviewRound[]) {
   return {
     n: known.length,
     coverage: changes.length ? known.length / changes.length : 0,
-    unknownIds,
+    unknownIds, // every incomplete change appears here and only here, so coverage falls below 100%
     byClassAndModel: [...groups].map(([key, rows]) => {
       const decided = rows.filter((r) => r.firstPassApproved !== null);
       return {
         key,
         n: rows.length,
-        reworkRounds: distribution(rows.map((r) => r.rounds)),
+        reworkRounds: distribution(rows.map((r) => r.reworkRounds)),
         firstPassApproval: decided.length
           ? decided.filter((r) => r.firstPassApproved).length / decided.length
           : null,
