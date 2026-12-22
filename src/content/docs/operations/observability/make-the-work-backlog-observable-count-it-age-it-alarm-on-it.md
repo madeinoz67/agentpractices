@@ -35,12 +35,12 @@ sources:
 
 ### Measure age, blockers and progress
 
-3. **MUST** expose the age of the oldest open item in each state and the time since the last recorded advancement, not only the queue depth, and alarm when either exceeds a declared threshold.
+3. **MUST** expose the age of the oldest open item in each state and the time since the last recorded advancement — for each open item and for the queue — not only the queue depth, and alarm when any of them exceeds a declared threshold.
 4. **MUST** require every blocked or waiting-on-human item to carry a blocker reason and an owner, and flag any item in such a state without a reason as a queue defect.
 
 ### Alarm once per condition
 
-5. **MUST** deduplicate backlog alarms: one open alert per condition with a cap, further occurrences update that alert, and one escalation goes to a named person; **MUST NOT** raise a new ticket on every check.
+5. **MUST** deduplicate backlog alarms: one open alert per condition with a cap, enforced atomically on a stable condition key — a unique constraint, an upsert or one serialised writer — so concurrent checks cannot open two; further occurrences update that alert, and one escalation goes to a named person; **MUST NOT** raise a new ticket on every check.
 
 ### Report the queue and cap work in progress
 
@@ -79,9 +79,12 @@ owns the recorded next step.
 ## Procedure
 
 1. Write the state definitions once, beside the code that computes them: ready, in progress,
-   blocked and waiting on a human, each as a predicate over the work record's own fields
-   (status, lease, assignee, blocker, next action, timestamps), not a free-text label an
-   agent wrote. Keep an `unmatched` bucket for an open item that matches no predicate, so it
+   blocked and waiting on a human, each as a predicate over the work record's own fields — a
+   lease's expiry and renewal, execution activity, blocker, next action, timestamps — not a
+   free-text label an agent wrote and not a claim or assignee alone
+   ([BP-0110](/multi-agent-systems/coordination-handoff/sweep-open-work-for-stalls-instead-of-trusting-assignments/)
+   rule 2). In progress means a live, unexpired lease or observed execution activity, never
+   a bare claim. Keep an `unmatched` bucket for an open item that matches no predicate, so it
    is reported rather than guessed ([BP-0109](/multi-agent-systems/coordination-handoff/derive-displayed-status-from-the-record/)
    rule 2).
 2. Evaluate the predicates over every open item each time the metrics or the digest is
@@ -89,28 +92,33 @@ owns the recorded next step.
 3. Count only actionable items as ready: an item is ready when an agent can start it now.
    Exclude epics, decision records and items whose next action is a person's reply, and show
    those in their own bucket (R2).
-4. Compute per state the item count and the id and age of the oldest item, and across the
-   queue the time since the last recorded advancement. Advancement is a recorded change to
-   an item — a state change, a handoff, a linked commit or a new next action — not an
-   acknowledgement or a receipt comment ([BP-0109](/multi-agent-systems/coordination-handoff/derive-displayed-status-from-the-record/)
+4. Compute per state the item count and the id and age of the oldest open item. For every
+   open item compute the time since its own last recorded advancement, and across the queue
+   the time since any item last advanced. Advancement is a recorded change to an item — a
+   state change, a handoff, a linked commit or a new next action — not an acknowledgement or
+   a receipt comment ([BP-0109](/multi-agent-systems/coordination-handoff/derive-displayed-status-from-the-record/)
    rule 3). Declare the thresholds in the same place as the state definitions — for example
    oldest ready item 24 hours, oldest blocked item 48 hours, oldest waiting-on-human item
-   7 days, no advancement for 24 hours — and alarm when one is crossed (R3).
+   7 days, an item without advancement for 48 hours, no queue advancement for 24 hours — and
+   alarm on any state or item breach; the queue-wide clock alone lets one active item hide
+   another that has stalled (R3).
 5. Check every blocked and waiting-on-human item for a blocker reason and an owner. An item
    in either state without a reason or an owner is a queue defect: count it and name the
    item in the digest (R4).
 6. Give each alarm condition a stable key — the condition and the state or item it applies
-   to — and look for an open alert with that key before raising one. If one is open, update
-   it with the new age, count and occurrence number; if none is open, open one. When the
-   occurrence count reaches the declared cap, escalate once to the named person who owns the
-   queue (R5).
+   to. Record an occurrence with an atomic upsert on that key: a unique constraint on the
+   open alert's key, an upsert, or one serialised writer, so two concurrent watchers cannot
+   both open an alert. The first occurrence opens it; later occurrences update it with the
+   new age, count and occurrence number. When the occurrence count reaches the declared cap,
+   escalate once to the named person who owns the queue (R5).
 7. Set the work-in-progress cap for the in-progress state and the threshold for a ready item
    left unclaimed, and raise keyed alarms when either is exceeded (R7).
 8. Publish the digest on the surface the readers already use — the tracker, the dashboard or
-   the channel — with depth by state, oldest ages, items opened and closed since the last
-   digest, top blockers, the waiting-on-human items beside the counts, and any harness
-   defect: an item or run whose last run stopped with no recorded defect and no recorded
-   next action (R6, R8).
+   the channel — with depth by state, oldest ages, the longest time since a recorded
+   advancement for an item and for the queue, items opened and closed since the last digest,
+   top blockers, the waiting-on-human items beside the counts, and any harness defect: an
+   item or run whose last run stopped with no recorded defect and no recorded next action
+   (R6, R8).
 
 ## Examples
 
@@ -119,20 +127,23 @@ The state definitions, each a predicate over the work record:
 | State | Predicate over the work record | Counts as ready? |
 | --- | --- | --- |
 | ready | actionable item, unclaimed, a next action is recorded, no open blocker | yes |
-| in progress | claimed or leased by an active worker | no |
+| in progress | an active worker is executing it: a live lease that has not expired, or observable execution activity such as a running worker or a recent run record | no |
 | blocked | an open blocker that is not a person's reply | no |
 | waiting on a human | the next action is a person's reply or approval | no |
 | unmatched | open item that matches no predicate above | no — reported as a queue defect |
 
-Epics and decision records are never counted as ready, whatever their status.
+Epics and decision records are never counted as ready, whatever their status. A claim,
+assignee or owner label is not evidence of work in progress
+([BP-0110](/multi-agent-systems/coordination-handoff/sweep-open-work-for-stalls-instead-of-trusting-assignments/)
+rule 2): only a live lease or observed execution activity counts.
 
-A queue digest for one tick, with two thresholds crossed:
+A queue digest for one tick, with three thresholds crossed:
 
 ```text
 Queue digest — 2026-12-22T06:00Z
 depth: ready 4 | in progress 2 (cap 3) | blocked 3 | waiting on a human 3 | unmatched 0
-oldest: ready #1187 1d 4h (threshold 24h) | in progress #1170 5h | blocked #1150 1d 12h (threshold 48h) | waiting on a human #1102 9d (threshold 7d)
-last recorded advancement: 6h ago (threshold 24h) — ok
+oldest open: ready #1187 1d 4h (threshold 24h) | in progress #1170 5h | blocked #1150 1d 12h (threshold 48h) | waiting on a human #1102 9d (threshold 7d)
+no recorded advancement: #1102 9d (threshold 48h) | queue last advanced 6h ago (threshold 24h) — ok
 opened 5, closed 3 since the last digest
 top blockers: #1150 contract unconfirmed (owner @plugin-owner) | #1131 review key pending (owner @on-call)
 queue defects: #1140 blocked with no reason or owner
@@ -144,12 +155,13 @@ harness defects: #1179 last run stopped with no defect and no next action record
 alerts open:
   oldest-ready (#1187, 1d 4h, occurrences 6 of cap 6, escalated to @queue-owner)
   oldest-waiting-on-human (#1102, 9d, occurrences 2 of cap 6)
+  item-stalled:#1102 (9d without recorded advancement, occurrences 4 of cap 6)
 ```
 
 The alert lifecycle for the `oldest-ready` condition:
 
 ```text
-tick 1: no open alert with key oldest-ready -> open one (occurrences = 1)
+tick 1: two watchdogs run together; an atomic upsert on key oldest-ready creates one alert (occurrences = 1) and the losing insert updates that row
 tick 2: #1187 is still the oldest ready item -> update the same alert (occurrences = 2, age 1d 4h)
 tick 6: occurrences reaches the cap -> escalate once to @queue-owner; the alert stays open
 tick 8: #1187 closes and no ready item is past the threshold -> close the alert; do not open a new one for this condition
@@ -163,12 +175,18 @@ tick 8: #1187 closes and no ready item is past the threshold -> close the alert;
 - **Trusting an owner or status label.** An assignee or a "ready" label records the last
   handoff; nothing recomputes it ([BP-0110](/multi-agent-systems/coordination-handoff/sweep-open-work-for-stalls-instead-of-trusting-assignments/)
   rule 2), so the count drifts from the record (R1).
+- **A claim counted as work in progress.** A stale claim or assignee hides a stalled item;
+  in progress needs a live lease or observed execution activity (R1).
 - **Depth without age.** A queue of five items can hold one item that has sat blocked for a
   week; only the oldest age and the time since last advancement show it (R3).
+- **One queue-wide advancement clock.** One active item resets the queue clock while another
+  item sits stalled; the per-item time since advancement exposes it (R3).
 - **A blocked item with no reason.** "Blocked" without a reason and an owner cannot be
   routed to anyone or resolved (R4).
 - **A new alert ticket per tick.** One stuck state raised about 170 duplicate ALERT issues
   because each check opened a new ticket; the alert stopped being a signal (R5).
+- **A check-then-create alert lookup.** Two concurrent watchers that both find no open alert
+  open two alerts; only an atomic write keyed on the condition keeps one (R5).
 - **A digest the readers do not see.** A digest in a console the team never opens is not a
   digest; publish it where the queue is read ([BP-0051](/operations/observability/observe-agent-workflows/)
   rule 5; R6).
@@ -179,9 +197,9 @@ tick 8: #1187 closes and no ready item is past the threshold -> close the alert;
 
 - [ ] Every queue state defined in one place and counts computed from the work record on demand, never from an owner or status label an agent last wrote (R1)
 - [ ] Ready counts only actionable items; epics, decision records and items waiting on a person's reply excluded (R2)
-- [ ] Oldest age per state and time since the last recorded advancement exposed, with declared thresholds and alarms (R3)
+- [ ] Oldest open age per state and time since the last recorded advancement, per item and queue-wide, exposed with declared thresholds and alarms on any breach (R3)
 - [ ] Every blocked or waiting-on-human item carries a blocker reason and an owner; a missing reason or owner is flagged as a queue defect (R4)
-- [ ] One open alert per condition with a cap; later occurrences update it; one escalation goes to a named person; no new ticket per check (R5)
+- [ ] One open alert per condition with a cap, enforced atomically on a stable key; later occurrences update it; one escalation goes to a named person; no new ticket per check (R5)
 - [ ] Regular digest published on the readers' own surface: depth by state, oldest ages, opened and closed, top blockers, waiting-on-human items beside the counts (R6)
 - [ ] Work-in-progress cap for in-progress and threshold for an unclaimed ready item set, with alarms on both (R7)
 - [ ] A run or item that stopped with no recorded defect and no recorded next action shown as a harness defect in the queue metrics (R8)
