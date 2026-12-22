@@ -7,11 +7,11 @@ type: guideline
 roles: [orchestrator, planner, implementer, reviewer, researcher]
 stage: [plan, build, operate]
 status: draft
-version: 1.1.2
-rule_ids: [R1, R2, R3, R4, R5, R6, R7, R8, R9, R10]
-updated: 2026-12-04
-reviewed: 2026-12-04
-review_by: 2027-06-04
+version: 1.2.0
+rule_ids: [R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12]
+updated: 2026-12-22
+reviewed: 2026-12-22
+review_by: 2027-06-22
 related: [BP-0048, BP-0042, BP-0041, BP-0006, BP-0046]
 sources:
   - title: "Claude Platform docs — Choosing a model"
@@ -57,6 +57,8 @@ sources:
 8. **MUST** record the model and effort used for each step in traces, so cost and quality can be compared ([BP-0039](/operations/observability/trace-agent-runs/)).
 9. **MUST** re-check the table and re-run evaluations when a provider releases or retires a model. Date the table.
 10. **SHOULD** enforce these settings in configuration (agent definitions, gateway routes, [BP-0046](/operations/model-gateways-routing/route-model-traffic-through-a-gateway/)), not in prose an agent may ignore.
+11. **MUST** verify the resolved model id that actually answers against the role's approved resolved model id, or an explicitly permitted set of resolved model ids, at the role's first request and after every configuration or provider change, by reading the model id the session or gateway reports. Compare resolved ids, not the alias that was requested: a configured alias such as `sonnet` may legitimately resolve to another provider's model id, and the approved set is fixed by the role independently of the gateway's routing configuration. An environment variable, wrapper or gateway default can override the configured model; a mismatch is a configuration error that stops the run or raises an alert before the work proceeds. Where a gateway is in the path, read the model its usage record says served the request, not the client's echoed name.
+12. **MUST NOT** let a fast general-purpose model be the silent default for a role configured with a higher tier. A launcher for a builder, planner or reviewer role asserts the role's model (and effort) before the first turn, and records the resolved model id in the trace (extending rule 8) so cost and quality comparisons use the model that ran, not the one that was requested.
 
 ## When to apply
 
@@ -139,27 +141,43 @@ effort: high
 
 Claude Code resolves a subagent's model from the invocation parameter, then the `model` field, then `CLAUDE_CODE_SUBAGENT_MODEL`, then the main conversation's model. `CLAUDE_CODE_EFFORT_LEVEL` overrides the `effort` field. The built-in Explore agent uses the main conversation's model; define your own `Explore` with `model: haiku` to run it cheaper.
 
-API (TypeScript, Bun):
+API (TypeScript, Bun) — direct provider only. Here `res.model` names the model that served the request. Behind a gateway the response can echo the requested name instead (the failure in #361); there, substitute the correlated gateway usage record — the model that record says served this request — for `res.model` in both the check and the trace:
 
 ```ts
 // author: Stephen Eaton
 import Anthropic from '@anthropic-ai/sdk';
 const client = new Anthropic();
 
-const ROLE = {
-  planner:  { model: 'claude-opus-5-5',  effort: 'high'   },
-  worker:   { model: 'claude-sonnet-5-5', effort: 'medium' },
-  explorer: { model: 'claude-haiku-5-5', effort: 'low'    },
-} as const; // checked 2026-11-24 against provider docs; re-run evals on change
+type Role = 'planner' | 'worker' | 'explorer';
+// approved: the resolved model ids this role may legitimately get, fixed by the role
+// and not read from the gateway's routing configuration. Add a permitted alternative
+// here when a gateway routes an alias to another provider's model id.
+const ROLE: Record<Role, { model: string; approved: string[]; effort: 'low' | 'medium' | 'high' }> = {
+  planner:  { model: 'claude-opus-5-5',  approved: ['claude-opus-5-5'], effort: 'high'   },
+  worker:   { model: 'claude-sonnet-5-5', approved: ['claude-sonnet-5-5'], effort: 'medium' },
+  explorer: { model: 'claude-haiku-5-5', approved: ['claude-haiku-5-5'], effort: 'low'    },
+}; // checked 2026-11-24 against provider docs; re-run evals on change
 
-export async function run(role: keyof typeof ROLE, prompt: string) {
-  const { model, effort } = ROLE[role];
-  return client.messages.create({
+export async function run(role: Role, prompt: string) {
+  const { model, approved, effort } = ROLE[role];
+  const res = await client.messages.create({
     model,
     max_tokens: effort === 'low' ? 8_000 : 32_000,
     output_config: { effort },
     messages: [{ role: 'user', content: prompt }],
   });
+  // Direct provider only: the response names the model that actually answered;
+  // compare it to the approved resolved ids, never to the alias that was
+  // requested (rule 11). Behind a gateway this field can echo the requested
+  // name, so substitute the correlated gateway usage record — the model that
+  // record says served this request — for res.model here and in the trace.
+  if (!approved.includes(res.model)) {
+    throw new Error(`role ${role}: requested ${model}, answered by ${res.model}`);
+  }
+  // Record the model that actually answered, so cost and quality compare the
+  // model that ran, not the one that was requested (rule 12).
+  console.log(JSON.stringify({ event: 'model.resolved', role, requested: model, resolved: res.model, effort }));
+  return res;
 }
 ```
 
@@ -171,6 +189,8 @@ export async function run(role: keyof typeof ROLE, prompt: string) {
 - Changing effort mid-conversation and losing the prompt cache.
 - An undated "best model" table that nobody re-checks.
 - Choosing a cheaper model without checking where it is hosted and who can see the data.
+- Trusting the client's echoed model name, or the `model` setting, as proof of the model that answered when an environment variable or gateway default can override it.
+- Letting a cheap general-purpose model be the silent default for a builder, planner or reviewer role.
 
 ## Checklist
 
@@ -179,4 +199,6 @@ export async function run(role: keyof typeof ROLE, prompt: string) {
 - [ ] Effort tuned before model switched
 - [ ] Effort stable within cached conversations; output budget allows for thinking
 - [ ] Escalation path defined; model and effort recorded in traces
+- [ ] Resolved model id that actually answers checked against the role's approved resolved model id (or permitted set) at the first request and after any configuration or provider change (R11)
+- [ ] No higher-tier role silently defaults to a fast general-purpose model. The launcher asserts model and effort before the first turn and records the resolved model ID in the trace (R12).
 
