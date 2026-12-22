@@ -175,62 +175,67 @@ jobs:
             -f description="approval gate on $INSPECTED"
 ```
 
-The range check the gate runs for every commit after the reviewed one. The enumeration is
-captured first, so a `rev-list` failure fails the gate instead of running zero checks.
-Merge commits are not refused: the merge queue's synthetic commit must pass, so each merge
-may only change a path away from both parents when that path is on the allowlist, commits
-already on the default branch are reviewed there, and every other commit must touch only
-the allowlist:
+The range check the gate runs for every commit after the reviewed one, as a small Bun
+script. Every git call goes through one helper that throws on any non-zero exit, so a
+`rev-list` or `diff-tree` failure fails the gate: an error can never read as "no parent"
+or "no paths". Merge commits are not refused: the merge queue's synthetic commit must
+pass, so each merge may only change a path away from both parents when that path is on
+the allowlist, commits already on the default branch are reviewed there, and every other
+commit must touch only the allowlist:
 
-```sh
-set -euo pipefail
+```ts
+// scripts/approval-gate.ts — the range check the merge gate runs (Bun).
+// Every git failure throws, so the gate fails closed on any tool error.
+const ALLOWLIST = [/^docs\/reviews\//, /^\.agent-state\/approvals\.json$/];
+const allowed = (p: string) => ALLOWLIST.some((re) => re.test(p));
 
-# The reviewed commit must be an ancestor of the inspected head.
-git merge-base --is-ancestor "$REVIEWED_COMMIT" "$INSPECTED" || {
-  echo "reviewed commit is not an ancestor of head" >&2; exit 1; }
+function git(...args: string[]): string {
+  const r = Bun.spawnSync(["git", ...args], { stderr: "inherit" });
+  if (r.exitCode !== 0) throw new Error(`git ${args.join(" ")} exited ${r.exitCode}`);
+  return r.stdout.toString();
+}
 
-# Capture the range before the loop: a rev-list failure must fail the gate.
-commits=$(git rev-list --topo-order "$REVIEWED_COMMIT".."$INSPECTED") || exit 1
+function isAncestor(a: string, b: string): boolean {
+  const r = Bun.spawnSync(["git", "merge-base", "--is-ancestor", a, b]);
+  if (r.exitCode === 0) return true;
+  if (r.exitCode === 1) return false;
+  throw new Error(`merge-base --is-ancestor ${a} ${b} exited ${r.exitCode}`);
+}
 
-for c in $commits; do
-  if git rev-parse -q --verify "$c^3" >/dev/null 2>&1; then
-    echo "octopus merge $c is refused" >&2; exit 1
-  elif git rev-parse -q --verify "$c^2" >/dev/null 2>&1; then
-    # Merge commit (the merge queue's synthetic commit included). A path the merge
-    # changes away from BOTH parents injects content the review never saw, unless the
-    # path is on the allowlist (a conflict-resolved record file). diff-tree's --cc
-    # never exits nonzero, so the parents are compared explicitly. Each parent's diff
-    # is captured and validated first: a git failure must fail the gate, never read as
-    # an empty intersection.
-    p1=$(git diff-tree --no-renames -r --name-only "$c^1" "$c") \
-      || { echo "merge $c: diff against parent 1 failed" >&2; exit 1; }
-    p2=$(git diff-tree --no-renames -r --name-only "$c^2" "$c") \
-      || { echo "merge $c: diff against parent 2 failed" >&2; exit 1; }
-    common=$(comm -12 <(printf '%s\n' "$p1" | sort -u) <(printf '%s\n' "$p2" | sort -u))
-    inject=""
-    for f in $common; do
-      case "$f" in
-        docs/reviews/*|.agent-state/approvals.json) ;;
-        *) inject="$inject $f" ;;
-      esac
-    done
-    [ -z "$inject" ] || { echo "merge commit $c injects content:$inject" >&2; exit 1; }
-  elif git merge-base --is-ancestor "$c" "$TRUSTED"; then
-    : # already on the default branch: reviewed there
-  else
-    git diff-tree --no-renames --exit-code -r "$c" -- \
-      ':!docs/reviews' ':!docs/reviews/*.approved.json' ':!.agent-state/approvals.json' \
-      || { echo "commit $c touches a path outside the allowlist (exit $?)" >&2; exit 1; }
-  fi
-done
+const changed = (...args: string[]): string[] =>
+  git("diff-tree", "--no-renames", "--no-commit-id", "-r", "--name-only", ...args)
+    .split("\n").filter(Boolean);
+
+const { REVIEWED_COMMIT: reviewed, INSPECTED: head, TRUSTED: trusted } = process.env;
+if (!reviewed || !head || !trusted) {
+  throw new Error("REVIEWED_COMMIT, INSPECTED and TRUSTED are required");
+}
+if (!isAncestor(reviewed, head)) throw new Error("reviewed commit is not an ancestor of head");
+
+// One validated call enumerates the range: a rev-list failure throws, never runs zero checks.
+for (const commit of git("rev-list", "--topo-order", `${reviewed}..${head}`).split("\n").filter(Boolean)) {
+  // Parent count comes from the same validated call: an error can never read as "no parent".
+  const [, ...parents] = git("rev-list", "--parents", "-n", "1", commit).trim().split(" ");
+  if (parents.length > 2) throw new Error(`octopus merge ${commit} is refused`);
+  if (parents.length === 2) {
+    // Merge commit: a path changed away from BOTH parents injects content the review
+    // never saw, unless it is on the allowlist (a conflict-resolved record file).
+    const againstFirst = new Set(changed(parents[0], commit));
+    const injected = changed(parents[1], commit).filter((p) => againstFirst.has(p) && !allowed(p));
+    if (injected.length > 0) throw new Error(`merge ${commit} injects: ${injected.join(", ")}`);
+  } else if (!isAncestor(commit, trusted)) {
+    // Not already on the default branch: the commit must touch only the allowlist.
+    const outside = changed(commit).filter((p) => !allowed(p));
+    if (outside.length > 0) throw new Error(`commit ${commit} touches: ${outside.join(", ")}`);
+  }
+}
 ```
 
-`set -euo pipefail` plus the explicit `|| { … exit 1; }` handlers make every git failure —
-a failed `rev-list`, a failed `diff-tree`, a broken pipe — a failed check. `diff-tree
---exit-code` exits 1 when the commit touches a disallowed path; the merge check compares
-each parent's captured diff and filters the intersection with a `case` statement rather
-than a `grep … || true`, so an empty result always means "no injected path", never "a
-command failed silently".
+There is no shell pipeline: the parent list comes from `rev-list --parents`, the same
+validated call that enumerates the range, and the intersection is computed in a `Set`, so
+no `sort` or `rev-parse` failure can vanish. The example is covered by a regression test
+against the failure matrix — legitimate merge, evil merge, disallowed change,
+non-ancestor, octopus merge, and simulated `rev-list` and `diff-tree` failures.
 
 ## Anti-patterns
 
