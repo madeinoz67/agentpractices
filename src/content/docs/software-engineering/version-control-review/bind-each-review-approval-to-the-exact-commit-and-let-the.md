@@ -89,8 +89,8 @@ owns the gate separation.
 3. The merge gate, a required check on the default branch (R4), resolves the commit it
    inspects and the trusted ref per event — `pull_request_target` gives the pull request's
    head SHA and the base commit, `merge_group` gives the queue's head and base — checks out
-   the trusted ref for the validator, fetches the inspected head as data only, and reports
-   against that SHA, not `github.sha` (R2). It validates the record at that commit
+   the trusted ref for the validator, fetches the inspected head as data only, and
+   publishes the gate result as a status on that SHA, not `github.sha` (R2). It validates the record at that commit
    fail-closed (R5), checks ancestry (`git merge-base --is-ancestor` of the reviewed commit
    in the head), then inspects every intervening commit (R3, `git diff-tree --no-renames`):
    a merge commit may not change a path away from both parents outside the allowlist, a
@@ -137,10 +137,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      statuses: write   # publish the result on the inspected commit
     steps:
-      # Trusted checkout: the default branch's validator, not the change's copy.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
       # The inspected commit and the trusted ref, resolved per event and reported in the result.
       - name: Resolve inspected commit and trusted ref
         run: |
@@ -155,13 +153,26 @@ jobs:
           esac
           echo "INSPECTED=$INSPECTED" >> "$GITHUB_ENV"
           echo "TRUSTED=$TRUSTED" >> "$GITHUB_ENV"
-      # Trusted checkout: pinned to the default branch's commit for every event, so the
-      # validator is never taken from a merge-group tree that contains the change.
+      # The only checkout: the trusted commit, pinned, so the validator never comes from
+      # the change's tree. The pull request's head is fetched as data and never checked out.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { ref: "${{ env.TRUSTED }}", persist-credentials: false }
-      # Read-only access to the pull request's objects; no checkout, no execution.
       - run: git fetch --no-tags origin "$INSPECTED"
-      - run: bun scripts/validate-approval.ts --head "$INSPECTED"
+      - id: gate
+        run: bun scripts/validate-approval.ts --head "$INSPECTED"
+      # On both events the job's own check run attaches to the base commit, not the head
+      # being inspected. Publish the result as a status on the inspected commit; the
+      # ruleset's required check names the "approval-gate" context.
+      - name: Report the result on the inspected commit
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          state=failure
+          [ "${{ steps.gate.outcome }}" = "success" ] && state=success
+          gh api "repos/${{ github.repository }}/statuses/$INSPECTED" \
+            -f state="$state" -f context="approval-gate" \
+            -f description="approval gate on $INSPECTED"
 ```
 
 The range check the gate runs for every commit after the reviewed one. The enumeration is
@@ -172,6 +183,8 @@ already on the default branch are reviewed there, and every other commit must to
 the allowlist:
 
 ```sh
+set -euo pipefail
+
 # The reviewed commit must be an ancestor of the inspected head.
 git merge-base --is-ancestor "$REVIEWED_COMMIT" "$INSPECTED" || {
   echo "reviewed commit is not an ancestor of head" >&2; exit 1; }
@@ -186,12 +199,22 @@ for c in $commits; do
     # Merge commit (the merge queue's synthetic commit included). A path the merge
     # changes away from BOTH parents injects content the review never saw, unless the
     # path is on the allowlist (a conflict-resolved record file). diff-tree's --cc
-    # never exits nonzero, so the parents are compared explicitly.
-    inject=$(comm -12 \
-      <(git diff-tree --no-renames -r --name-only "$c^1" "$c" | sort -u) \
-      <(git diff-tree --no-renames -r --name-only "$c^2" "$c" | sort -u) \
-      | grep -vE '^(docs/reviews/|\.agent-state/approvals\.json)' || true)
-    [ -z "$inject" ] || { echo "merge commit $c injects content:" >&2; echo "$inject" >&2; exit 1; }
+    # never exits nonzero, so the parents are compared explicitly. Each parent's diff
+    # is captured and validated first: a git failure must fail the gate, never read as
+    # an empty intersection.
+    p1=$(git diff-tree --no-renames -r --name-only "$c^1" "$c") \
+      || { echo "merge $c: diff against parent 1 failed" >&2; exit 1; }
+    p2=$(git diff-tree --no-renames -r --name-only "$c^2" "$c") \
+      || { echo "merge $c: diff against parent 2 failed" >&2; exit 1; }
+    common=$(comm -12 <(printf '%s\n' "$p1" | sort -u) <(printf '%s\n' "$p2" | sort -u))
+    inject=""
+    for f in $common; do
+      case "$f" in
+        docs/reviews/*|.agent-state/approvals.json) ;;
+        *) inject="$inject $f" ;;
+      esac
+    done
+    [ -z "$inject" ] || { echo "merge commit $c injects content:$inject" >&2; exit 1; }
   elif git merge-base --is-ancestor "$c" "$TRUSTED"; then
     : # already on the default branch: reviewed there
   else
@@ -202,9 +225,12 @@ for c in $commits; do
 done
 ```
 
-`--exit-code` makes `diff-tree` exit 1 when the commit touches a disallowed path, and the
-explicit `|| { … exit 1; }` turns every other nonzero exit — including git errors — into
-a failed check, so the gate cannot pass on a tool failure.
+`set -euo pipefail` plus the explicit `|| { … exit 1; }` handlers make every git failure —
+a failed `rev-list`, a failed `diff-tree`, a broken pipe — a failed check. `diff-tree
+--exit-code` exits 1 when the commit touches a disallowed path; the merge check compares
+each parent's captured diff and filters the intersection with a `case` statement rather
+than a `grep … || true`, so an empty result always means "no injected path", never "a
+command failed silently".
 
 ## Anti-patterns
 
