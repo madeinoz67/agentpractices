@@ -35,7 +35,7 @@ sources:
 
 1. **MUST** have the reviewer return a structured, schema-checked verdict — reviewed commit, verdict, findings with severity and status, and scope — and derive the readable review record from that verdict deterministically, never transcribing it by hand; follow [BP-0043](/multi-agent-systems/communication-protocols/communicate-between-agents/) rule 2 for the message shape.
 2. **MUST** record the full commit SHA the verdict reviewed, and have the merge gate refuse a merge unless a valid approving record exists at the pull request's head commit.
-3. **MUST** invalidate the approval when any commit follows the reviewed commit, except commits that touch only an explicit, minimal allowlist — the record, its artifact and declared state files — and compute that diff with rename detection off (`git diff --no-renames`).
+3. **MUST** invalidate the approval when any commit follows the reviewed commit, except commits that touch only an explicit, minimal allowlist — the record, its artifact and declared state files — checked per commit across the whole range, not only at the endpoints, and computed with rename detection off (`git diff --no-renames`).
 
 ### Validation the change cannot reach
 
@@ -86,10 +86,14 @@ owns the gate separation.
 2. Store the verdict where the record builder can read it, together with the request and
    the reviewer's raw result (R6). Derive the readable record from the verdict; never type
    it by hand.
-3. The merge gate, a required check running the default branch's workflow (R4), reads the
-   record at the pull request's head commit, validates it fail-closed (R5), checks that
-   every commit after the reviewed one touches only the allowlist (R3, `git diff
-   --no-renames`), and reports the verdict the ruleset's required check can gate on (R2).
+3. The merge gate, a required check on the default branch (R4), resolves the commit it
+   inspects per event — `pull_request_target` gives `github.event.pull_request.head.sha`,
+   `merge_group` gives `github.event.merge_group.head_sha` — and reports against that SHA,
+   not `github.sha` (R2). It validates the record at that commit fail-closed (R5), checks
+   ancestry (`git merge-base --is-ancestor` of the reviewed commit in the head), then
+   inspects every intervening commit against the allowlist (R3, `git diff-tree
+   --no-renames`), refusing the range if it contains a merge commit, and reports the
+   verdict the ruleset's required check can gate on.
 4. The record states its authentication: who or what signed the verdict, and whether that
    identity is independent of the change's author (R7).
 5. Open findings at the top two severities block the approval (R5); other in-scope
@@ -105,16 +109,26 @@ A schema-checked verdict the reviewer returns:
   "verdict": "approve",
   "scope": ["src/content/docs/**", "CHANGELOG.md"],
   "findings": [
-    { "severity": "low", "status": "open", "note": "example wording could tighten", "tracker": "" }
+    {
+      "severity": "low",
+      "status": "carried",
+      "disposition": "pre-existing on main at f453fe6e; owner decision tracked",
+      "tracker": "#359"
+    }
   ],
   "authentication": { "kind": "authenticated", "identity": "reviewer-bot@factory" }
 }
 ```
 
-A merge-gate check that reads the default branch's validator, not the change's:
+A merge gate whose validator comes from the default branch and whose inspected commit is
+named per event. The pull request's head is fetched as data and never checked out or
+executed (BP-0075 rule 6):
 
 ```yaml
-# .github/workflows/merge-gate.yml — lives on the default branch
+# .github/workflows/merge-gate.yml — this file runs from the default branch (pull_request_target, merge_group)
+on:
+  pull_request_target:
+  merge_group:
 permissions: {}
 jobs:
   approval-gate:
@@ -122,17 +136,45 @@ jobs:
     permissions:
       contents: read
     steps:
+      # Trusted checkout: the default branch's validator, not the change's copy.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { fetch-depth: 0, persist-credentials: false }
-      - run: bun scripts/validate-approval.ts --head "${{ github.sha }}"
+        with: { persist-credentials: false }
+      # The inspected commit, resolved per event and reported in the result.
+      - name: Resolve inspected commit
+        run: |
+          case "${{ github.event_name }}" in
+            pull_request_target) INSPECTED="${{ github.event.pull_request.head.sha }}" ;;
+            merge_group)         INSPECTED="${{ github.event.merge_group.head_sha }}" ;;
+            *) echo "unsupported event" >&2; exit 1 ;;
+          esac
+          echo "inspected=$INSPECTED" >> "$GITHUB_ENV"
+      # Read-only access to the pull request's objects; no checkout, no execution.
+      - run: git fetch --no-tags origin "$INSPECTED"
+      - run: bun scripts/validate-approval.ts --head "$INSPECTED"
 ```
 
-The allowlist check the gate runs for commits after the reviewed one:
+The allowlist check the gate runs for every commit after the reviewed one — differences
+and git errors both fail, and a merge commit in the range is refused outright:
 
 ```sh
-git diff --no-renames "$REVIEWED_COMMIT" "$HEAD_SHA" -- \
-  ':!docs/reviews' ':!*.approved.json' ':!.agent-state'
+# The reviewed commit must be an ancestor of the head.
+git merge-base --is-ancestor "$REVIEWED_COMMIT" "$INSPECTED" || {
+  echo "reviewed commit is not an ancestor of head" >&2; exit 1; }
+
+# Inspect each intervening commit; a merge commit in the range is refused.
+for c in $(git rev-list --no-renames "$REVIEWED_COMMIT".."$INSPECTED"); do
+  if git rev-parse -q --verify "$c^2" >/dev/null 2>&1; then
+    echo "merge commit $c inside review range is refused" >&2; exit 1
+  fi
+  git diff-tree --no-renames --exit-code -r "$c" -- \
+    ':!docs/reviews' ':!docs/reviews/*.approved.json' ':!.agent-state/approvals.json' \
+    || { echo "commit $c touches a path outside the allowlist (exit $?)" >&2; exit 1; }
+done
 ```
+
+`--exit-code` makes `diff-tree` exit 1 when the commit touches a disallowed path, and the
+explicit `|| { … exit 1; }` turns every other nonzero exit — including git errors — into
+a failed check, so the gate cannot pass on a tool failure.
 
 ## Anti-patterns
 
@@ -147,6 +189,8 @@ git diff --no-renames "$REVIEWED_COMMIT" "$HEAD_SHA" -- \
   after the merge it was meant to guard.
 - **The author's session writes the approval.** A record the author session can write is
   tamper-evident at best; only an identity separate from the author makes it approval.
+- **An endpoint-only diff for the allowlist.** Comparing the reviewed commit with the head
+  misses a prohibited change a later commit reverts; the range is inspected per commit.
 
 ## Checklist
 
