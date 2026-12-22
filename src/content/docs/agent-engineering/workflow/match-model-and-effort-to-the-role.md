@@ -7,11 +7,11 @@ type: guideline
 roles: [orchestrator, planner, implementer, reviewer, researcher]
 stage: [plan, build, operate]
 status: draft
-version: 1.1.2
-rule_ids: [R1, R2, R3, R4, R5, R6, R7, R8, R9, R10]
-updated: 2026-12-04
-reviewed: 2026-12-04
-review_by: 2027-06-04
+version: 1.2.0
+rule_ids: [R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12]
+updated: 2026-12-22
+reviewed: 2026-12-22
+review_by: 2027-06-22
 related: [BP-0048, BP-0042, BP-0041, BP-0006, BP-0046]
 sources:
   - title: "Claude Platform docs — Choosing a model"
@@ -57,6 +57,8 @@ sources:
 8. **MUST** record the model and effort used for each step in traces, so cost and quality can be compared ([BP-0039](/operations/observability/trace-agent-runs/)).
 9. **MUST** re-check the table and re-run evaluations when a provider releases or retires a model. Date the table.
 10. **SHOULD** enforce these settings in configuration (agent definitions, gateway routes, [BP-0046](/operations/model-gateways-routing/route-model-traffic-through-a-gateway/)), not in prose an agent may ignore.
+11. **MUST** verify the resolved model id that actually answers against the model configured for the role — at the role's first request and after every configuration or provider change — by reading the model id the session or gateway reports. An environment variable, wrapper or gateway default can override the configured model; a mismatch is a configuration error that stops the run or raises an alert before the work proceeds. Where a gateway is in the path, read the model its usage record says served the request, not the client's echoed name.
+12. **MUST NOT** let a fast general-purpose model be the silent default for a role configured with a higher tier. A launcher for a builder, planner or reviewer role asserts the role's model (and effort) before the first turn, and records the resolved model id in the trace (extending rule 8) so cost and quality comparisons use the model that ran, not the one that was requested.
 
 ## When to apply
 
@@ -171,6 +173,8 @@ export async function run(role: keyof typeof ROLE, prompt: string) {
 - Changing effort mid-conversation and losing the prompt cache.
 - An undated "best model" table that nobody re-checks.
 - Choosing a cheaper model without checking where it is hosted and who can see the data.
+- Trusting the client's echoed model name, or the `model` setting, as proof of the model that answered when an environment variable or gateway default can override it.
+- Letting a cheap general-purpose model be the silent default for a builder, planner or reviewer role.
 
 ## Checklist
 
@@ -179,4 +183,6 @@ export async function run(role: keyof typeof ROLE, prompt: string) {
 - [ ] Effort tuned before model switched
 - [ ] Effort stable within cached conversations; output budget allows for thinking
 - [ ] Escalation path defined; model and effort recorded in traces
+- [ ] Resolved model id that actually answers checked against the configured role model at the first request and after any configuration or provider change (R11)
+- [ ] No role runs on a fast general-purpose model by default; the launcher asserts the role's model and records the resolved model id in the trace (R12)
 
