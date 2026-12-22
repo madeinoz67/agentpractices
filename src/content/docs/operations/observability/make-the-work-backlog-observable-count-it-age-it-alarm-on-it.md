@@ -40,7 +40,7 @@ sources:
 
 ### Alarm once per condition
 
-5. **MUST** deduplicate backlog alarms: one open alert per condition with a cap, enforced atomically on a stable condition key — a unique constraint, an upsert or one serialised writer — so concurrent checks cannot open two; further occurrences update that alert, and one escalation goes to a named person; **MUST NOT** raise a new ticket on every check.
+5. **MUST** deduplicate backlog alarms: one open alert per condition with a cap on occurrences, counted one per evaluation tick rather than per writer, and enforced atomically on a stable condition key — a unique constraint, an upsert or one serialised writer — so concurrent checks cannot open two; further occurrences update that alert, and one escalation goes to a named person; **MUST NOT** raise a new ticket on every check.
 
 ### Report the queue and cap work in progress
 
@@ -108,9 +108,12 @@ owns the recorded next step.
 6. Give each alarm condition a stable key — the condition and the state or item it applies
    to. Record an occurrence with an atomic upsert on that key: a unique constraint on the
    open alert's key, an upsert, or one serialised writer, so two concurrent watchers cannot
-   both open an alert. The first occurrence opens it; later occurrences update it with the
-   new age, count and occurrence number. When the occurrence count reaches the declared cap,
-   escalate once to the named person who owns the queue (R5).
+   both open an alert. An occurrence is one evaluation tick in which the condition holds;
+   two watchers that evaluate the same tick write the same key and tick, so the occurrence
+   count and the escalation time do not depend on how many watchers run. The first
+   occurrence opens the alert; later ticks update it with the new age, count and occurrence
+   number. When the occurrence count reaches the declared cap, escalate once to the named
+   person who owns the queue (R5).
 7. Set the work-in-progress cap for the in-progress state and the threshold for a ready item
    left unclaimed, and raise keyed alarms when either is exceeded (R7).
 8. Publish the digest on the surface the readers already use — the tracker, the dashboard or
@@ -161,10 +164,10 @@ alerts open:
 The alert lifecycle for the `oldest-ready` condition:
 
 ```text
-tick 1: two watchdogs run together; an atomic upsert on key oldest-ready creates one alert (occurrences = 1) and the losing insert updates that row
-tick 2: #1187 is still the oldest ready item -> update the same alert (occurrences = 2, age 1d 4h)
-tick 6: occurrences reaches the cap -> escalate once to @queue-owner; the alert stays open
-tick 8: #1187 closes and no ready item is past the threshold -> close the alert; do not open a new one for this condition
+tick 05:35Z: two watchdogs evaluate the same tick; both upsert key oldest-ready with tick 05:35Z -> one alert, one occurrence (occurrences = 1)
+tick 05:40Z: #1187 is still the oldest ready item -> update the same alert (occurrences = 2)
+tick 06:00Z: occurrences reaches the cap of 6 (one per tick) -> escalate once to @queue-owner; the alert stays open (the state shown in the digest above)
+tick 06:15Z: #1187 closes and no ready item is past the threshold -> close the alert; do not open a new one for this condition
 ```
 
 ## Anti-patterns
@@ -199,7 +202,7 @@ tick 8: #1187 closes and no ready item is past the threshold -> close the alert;
 - [ ] Ready counts only actionable items; epics, decision records and items waiting on a person's reply excluded (R2)
 - [ ] Oldest open age per state and time since the last recorded advancement, per item and queue-wide, exposed with declared thresholds and alarms on any breach (R3)
 - [ ] Every blocked or waiting-on-human item carries a blocker reason and an owner; a missing reason or owner is flagged as a queue defect (R4)
-- [ ] One open alert per condition with a cap, enforced atomically on a stable key; later occurrences update it; one escalation goes to a named person; no new ticket per check (R5)
+- [ ] One open alert per condition with a cap, counted once per evaluation tick and enforced atomically on a stable key; later occurrences update it; one escalation goes to a named person; no new ticket per check (R5)
 - [ ] Regular digest published on the readers' own surface: depth by state, oldest ages, opened and closed, top blockers, waiting-on-human items beside the counts (R6)
 - [ ] Work-in-progress cap for in-progress and threshold for an unclaimed ready item set, with alarms on both (R7)
 - [ ] A run or item that stopped with no recorded defect and no recorded next action shown as a harness defect in the queue metrics (R8)
