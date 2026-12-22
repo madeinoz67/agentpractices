@@ -7,12 +7,12 @@ type: guideline
 roles: [orchestrator, implementer]
 stage: [build, operate]
 status: draft
-version: 1.1.0
-rule_ids: [R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12]
-updated: 2026-11-30
-reviewed: 2026-11-30
-review_by: 2027-11-30
-related: [BP-0039, BP-0048, BP-0050, BP-0049, BP-0041, BP-0040]
+version: 1.2.0
+rule_ids: [R1, R2, R3, R4, R5, R6, R13, R7, R8, R9, R10, R11, R12]
+updated: 2026-12-22
+reviewed: 2026-12-22
+review_by: 2027-12-22
+related: [BP-0039, BP-0048, BP-0050, BP-0049, BP-0041, BP-0040, BP-0183]
 sources:
   - title: OpenTelemetry GenAI semantic conventions
     url: https://github.com/open-telemetry/semantic-conventions-genai
@@ -43,18 +43,21 @@ Run-level tracing ([BP-0039](/operations/observability/trace-agent-runs/)) shows
    | Review findings by severity; rework (units reopened) | Quality escaping the execute phase |
    | Tokens and cost per completed unit and per workflow, by role, model and effort | Whether the role table pays off ([BP-0049](/agent-engineering/workflow/match-model-and-effort-to-the-role/)) |
 
-7. **SHOULD** count cost per *completed* unit, so failed attempts and retries are included rather than hidden ([BP-0041](/operations/cost-performance/budget-and-control-agent-cost/)).
+   Where a gateway is in the path, read the model ids for these metrics from the gateway usage record, not from the client's echoed model name.
+
+7. **MUST** record on every review round the resolved builder model, the resolved reviewer model and the change class, and report review rework — rounds per merged change, first-pass approval rate and review findings per round — by model over like-for-like change classes. Attribute each review round to the builder model that produced the revision under review. Count a merged change toward a model only when every one of its rounds used that builder model; report a change whose builder model changed between rounds separately as mixed-model, never under one of its models. A sustained rework rate above the class baseline for one model is a signal to review the role's model or effort assignment ([BP-0049](/agent-engineering/workflow/match-model-and-effort-to-the-role/)) or the brief, after ruling out reviewer strictness, specification and harness causes ([BP-0183](/operations/observability/attribute-failed-agent-attempts-before-updating-model-scores/)); it is not by itself a reason to change a model score.
+8. **SHOULD** count cost per *completed* unit, so failed attempts and retries are included rather than hidden ([BP-0041](/operations/cost-performance/budget-and-control-agent-cost/)).
 
 ### Catch trouble early
 
-8. **MUST** emit a heartbeat from long-running units and alert on: no progress for a set time, the same tool call repeated, attempts above the retry cap, budget or time above the stop condition, and workers left running after the workflow ends.
-9. **MUST** make alerts actionable: route them to the workflow owner with the workflow ID, failing unit and a trace link.
-10. **SHOULD** show drift signals beside workflow metrics: served model, effort and golden-set results ([BP-0050](/operations/evaluation/detect-model-drift/)), so a quality drop can be traced to a model change rather than guessed at.
+9. **MUST** emit a heartbeat from long-running units and alert on: no progress for a set time, the same tool call repeated, attempts above the retry cap, budget or time above the stop condition, and workers left running after the workflow ends.
+10. **MUST** make alerts actionable: route them to the workflow owner with the workflow ID, failing unit and a trace link.
+11. **SHOULD** show drift signals beside workflow metrics: served model, effort and golden-set results ([BP-0050](/operations/evaluation/detect-model-drift/)), so a quality drop can be traced to a model change rather than guessed at.
 
 ### Close the loop
 
-11. **SHOULD** review the numbers on a regular cadence (for example weekly): most-failing phases, most expensive roles, escalation hotspots. Change briefs, model or effort, or the workflow shape, and record the change.
-12. **SHOULD** keep the audit trail separate from telemetry: traces may be sampled; actions with side effects are always recorded ([BP-0040](/operations/observability/keep-an-audit-trail/)).
+12. **SHOULD** review the numbers on a regular cadence (for example weekly): most-failing phases, most expensive roles, escalation hotspots. Change briefs, model or effort, or the workflow shape, and record the change.
+13. **SHOULD** keep the audit trail separate from telemetry: traces may be sampled; actions with side effects are always recorded ([BP-0040](/operations/observability/keep-an-audit-trail/)).
 
 ## When to apply
 
@@ -89,18 +92,44 @@ Alert rules (pseudo):
   when: workflow.cost_usd > workflow.budget_usd
 ```
 
+Review-round records (one per round, every round kept; model ids resolved from the gateway usage record, not the client echo):
+
+```text
+pr-4182 class=parser-security builder=model-fast reviewer=model-a round=1 findings=C1,M2 outcome=changes-requested
+pr-4182 class=parser-security builder=model-fast reviewer=model-a round=2 findings=C1   outcome=changes-requested
+...
+pr-4183 class=docs-link       builder=model-fast reviewer=model-a round=1 findings=M1   outcome=approved
+```
+
+Rework report, builder models compared within one change class:
+
+| Builder model | Rounds per merged change | First-pass approval | Findings per round |
+| --- | --- | --- | --- |
+| model-fast | 8.2 | 17% | 2.6 |
+| model-capable | 1.2 | 83% | 0.4 |
+
+A change whose builder model changed between review rounds is reported separately as mixed-model, not counted under either model. A gap this wide on `parser-security` sends you to check the role's model and effort assignment and the brief, after ruling out a strict reviewer, an underspecified task or a harness fault; it does not, on its own, lower the fast model's score.
+
 ## Anti-patterns
 
 - Traces per agent run with no workflow ID, so nobody can see the whole job.
 - Measuring cost per call instead of per completed unit.
 - Retries and escalations that leave no record.
 - Dashboards nobody reviews, and alerts nobody owns.
+- Attributing review rounds to the model name a client echoed or an alias requested, so a mis-routed model is charged to another model's record.
+- Keeping only the approving round's review record, so earlier rounds' findings and rework cannot be counted after the fact.
+- Counting a merged change under one builder model when its builder model changed between review rounds.
+- Changing a model score because rework is high, before ruling out reviewer strictness, specification and harness causes.
 
 ## Checklist
 
 - [ ] Workflow root span with phase and unit spans; IDs joined to the ledger
 - [ ] Role, model, effort, attempt, outcome and gate recorded per unit
 - [ ] Workflow metrics measured, cost per completed unit included
+- [ ] Model ids read from the gateway usage record where a gateway is in the path
+- [ ] Every review round kept with resolved builder model, resolved reviewer model and change class
+- [ ] Each round attributed to the builder model that produced the reviewed revision; a change whose builder model changed between rounds reported separately as mixed-model
+- [ ] Rework reported by model over like-for-like change classes; a sustained gap triggers a model or effort review, not a score change
 - [ ] Heartbeats and stall, loop, retry and budget alerts with owners
 - [ ] Drift signals shown alongside; regular review changes the workflow
 
