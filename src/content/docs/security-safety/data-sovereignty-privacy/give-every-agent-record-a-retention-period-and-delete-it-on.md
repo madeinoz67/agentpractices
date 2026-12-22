@@ -37,7 +37,7 @@ sources:
 
 ### Enforce it on a schedule
 
-2. **MUST** enforce each period with a scheduled cleanup that deletes expired records and reports each run; a record found without a retention class, or expired and not deleted, is a defect and raises an alert.
+2. **MUST** enforce each period with a scheduled cleanup that deletes expired records and reports each run; a record found without a retention class or a valid expiry, or expired and not deleted, is a defect and raises an alert.
 
 ### Keep only what the purpose allows
 
@@ -51,7 +51,7 @@ sources:
 ### Delete on request, and hold what must stay
 
 6. **MUST** be able to delete every record about a subject, task or repository from every store that holds one — primary store, backups, caches, indexes — record the deletion and its verification ([BP-0137](/security-safety/data-sovereignty-privacy/find-sensitive-data-by-scanning-and-prove-its-removal-by-re/) rule 4), and make backups follow a bounded expiry or carry a deletion tombstone applied on restore ([BP-0060](/operations/backup-recovery/back-up-and-recover-agent-systems/)).
-7. **MUST** record any legal or contractual retention floor or hold that overrides deletion for a record class, keep those records in a marked hold the cleanup cannot delete from until released, and still delete everything else.
+7. **MUST** record any legal or contractual retention floor or hold that overrides deletion for a record class, keep those records in a marked hold that neither the scheduled cleanup nor a deletion request can delete from until released, and still delete everything else.
 
 ### Audit what is actually stored
 
@@ -70,11 +70,11 @@ Apply it to every agent team or factory that writes records about its runs, revi
 1. Inventory every record kind the team produces and every store that holds a copy: primary data stores, object storage, log and trace backends, caches, search and vector indexes, backups, and vendor-side stores. Use the store map from [BP-0067](/security-safety/data-sovereignty-privacy/keep-agent-data-where-it-is-allowed/) rule 1 as the starting point (R1).
 2. For each kind write its purpose, its owner, the shortest retention period that serves that purpose, and whether it carries personal or restricted data. Default to denying the unclassified: a record that matches no class is a defect, not something kept indefinitely (R1, R2).
 3. Commit the table to the repository beside the data it governs, for example `retention.yaml` in the service directory, and change it like code through review. The table is the one source of truth the cleanup reads (R1).
-4. Stamp every record at write time with its class and expiry (or mark it held), and apply redaction or pseudonymisation before the write so secrets are never stored and personal data is minimised at the boundary (R2, R3).
-5. Run a scheduled cleanup for each store. It deletes records whose expiry has passed, skips records under an active hold, writes a run report — records deleted per class, cutoff, failures, unclassified and expired-but-present defects — and exits non-zero on failure so the scheduler alerts (R2).
+4. Stamp every record at write time with its class and expiry, and apply redaction or pseudonymisation before the write so secrets are never stored and personal data is minimised at the boundary. A hold is a separate flag on the record: it never replaces or extends the expiry, so releasing the hold returns the record to its normal schedule (R2, R3, R7).
+5. Run a scheduled cleanup for each store. It deletes records whose expiry has passed, skips records under an active hold, writes a run report — records deleted per class, cutoff, failures, and unclassified, missing or invalid expiry, and expired-but-present defects — and exits non-zero on failure so the scheduler alerts (R2).
 6. Before raw content expires, write the small governance record it supports: the decision, who approved it and when, a signed digest or hash of the reviewed content, and the matching audit trail entry. Keep that record in its own store with its own period, under the rule that governs the action ([BP-0040](/operations/observability/keep-an-audit-trail/) rule 8), not in the raw content's bucket (R4).
 7. Once a derived summary or aggregate — counts, scores, rework metrics — is verified against the raw content, keep the summary and drop the raw transcripts and prompts when their period ends (R5).
-8. Implement deletion for a subject, task or repository as one operation over every store in the inventory: delete from the primary store, caches and indexes, record a deletion tombstone against backups (or rely on a bounded backup expiry), and verify by re-scanning ([BP-0137](/security-safety/data-sovereignty-privacy/find-sensitive-data-by-scanning-and-prove-its-removal-by-re/) rule 4). Record the per-store counts and verification with the request (R6).
+8. Implement deletion for a subject, task or repository as one operation over every store in the inventory. First check active holds and exclude every held record from the deletion set: a deletion request deletes everything else and reports the held records as kept, never deletes them. Then delete from the primary store, caches and indexes, record a deletion tombstone against backups (or rely on a bounded backup expiry), and verify by re-scanning ([BP-0137](/security-safety/data-sovereignty-privacy/find-sensitive-data-by-scanning-and-prove-its-removal-by-re/) rule 4). Record the per-store deleted, held and failed counts with the request and its verification (R6, R7).
 9. Register every legal or contractual floor or hold with the class and scope it covers, its authority, its review date and its release condition. The cleanup must refuse to delete held records and keep deleting everything else; release a hold only by a recorded act (R7).
 10. Schedule the retention audit — for example weekly — and publish its result on the surface the team already reads: stores and classes, oldest record per class, expired-but-present count, last successful cleanup and time since it, cleanup failures. Alert when the last successful cleanup is older than its schedule allows (R2, R8).
 
@@ -180,36 +180,79 @@ A subject-deletion record covers every store that held a copy, with its verifica
   "subject": "task:repo=madeinoz67/agentpractices#366",
   "recorded_at": "2026-12-22T04:10Z",
   "stores": [
-    { "store": "primary-db", "deleted": 14, "verified_by": "rescan: 0 matches" },
-    { "store": "vector-index", "deleted": 6, "verified_by": "rescan: 0 matches" },
-    { "store": "cache", "deleted": 2, "verified_by": "keys expired" },
-    { "store": "backup-2026-12-20", "deleted": 0, "tombstone": "backups/2026-12-20.toml", "applies": "restore" }
+    { "store": "primary-db", "deleted": 12, "held": 2, "verified_by": "rescan: 0 matches outside the hold; 2 held records remain" },
+    { "store": "vector-index", "deleted": 6, "held": 0, "verified_by": "rescan: 0 matches" },
+    { "store": "cache", "deleted": 2, "held": 0, "verified_by": "keys expired" },
+    { "store": "backup-2026-12-20", "deleted": 0, "held": 0, "tombstone": "backups/2026-12-20.toml", "applies": "restore" }
   ]
 }
 ```
 
-Stamp a record at write time and purge by expiry in code, so the class is required rather than optional:
+Stamp a record at write time, plan the purge by expiry, and apply holds separately so releasing one returns the record to its schedule. The plan reports every defect — a missing class, or a missing or invalid expiry — rather than skipping it, and only the store's confirmed deletions are reported as deleted:
 
 ```ts
 // author: Stephen Eaton
-type RetentionClass = { name: string; days: number | 'hold' };
+type RetentionClass = { name: string; days: number };
+
+type StoredRecord = {
+  id: string;
+  subject?: string;
+  retentionClass?: string;
+  expiresAt?: string; // kept when hold is set, so a released hold is eligible again
+  hold?: boolean;
+};
 
 export function stamp(cls: RetentionClass | undefined, now = new Date()) {
   if (!cls) throw new Error('retention: record has no retention class'); // R2 defect
-  if (cls.days === 'hold') return { retentionClass: cls.name, hold: true };
   return {
     retentionClass: cls.name,
     expiresAt: new Date(now.getTime() + cls.days * 86_400_000).toISOString(),
   };
 }
 
-export function purge(
-  records: Array<{ id: string; expiresAt?: string; hold?: boolean }>,
+export function planPurge(records: StoredRecord[], now = new Date()) {
+  const deleteCandidates: string[] = [];
+  const held: string[] = [];
+  const defects: Array<{ id: string; defect: string }> = [];
+
+  for (const r of records) {
+    if (!r.retentionClass) {
+      defects.push({ id: r.id, defect: 'no retention class' });
+      continue;
+    }
+    const expires = r.expiresAt ? new Date(r.expiresAt) : null;
+    if (!expires || Number.isNaN(expires.getTime())) {
+      defects.push({ id: r.id, defect: 'missing or invalid expiresAt' });
+      continue;
+    }
+    if (r.hold) held.push(r.id); // R7: never a deletion candidate while held
+    else if (expires <= now) deleteCandidates.push(r.id);
+  }
+  return { deleteCandidates, held, defects };
+}
+
+export function planSubjectDeletion(records: StoredRecord[], subject: string) {
+  const matching = records.filter((r) => r.subject === subject);
+  return {
+    deleteCandidates: matching.filter((r) => !r.hold).map((r) => r.id),
+    held: matching.filter((r) => r.hold).map((r) => r.id), // R7: a deletion request keeps held records
+  };
+}
+
+// The store performs the delete and returns the ids it confirms deleted.
+export async function runPurge(
+  store: { delete(ids: string[]): Promise<string[]> },
+  records: StoredRecord[],
   now = new Date(),
 ) {
-  const expired = records.filter((r) => !r.hold && r.expiresAt && new Date(r.expiresAt) <= now);
-  const held = records.filter((r) => r.hold).map((r) => r.id);
-  return { deleted: expired.map((r) => r.id), held };
+  const plan = planPurge(records, now);
+  const deleted = await store.delete(plan.deleteCandidates);
+  return {
+    deleted,
+    held: plan.held,
+    defects: plan.defects,
+    expiredButPresent: plan.deleteCandidates.filter((id) => !deleted.includes(id)), // R2 defect
+  };
 }
 ```
 
@@ -225,15 +268,16 @@ export function purge(
 - **Keeping the full transcript when a count would do.** Counts, scores and rework metrics answer most questions; keep the raw copy only while its purpose and period need it (R5).
 - **Honouring a deletion request in one store only.** The database row is gone while the vector index, cache, log backend or backup still holds it. Deletion is a cross-store operation with verification, and backups carry a tombstone or a bounded expiry (R6).
 - **A hold applied to the whole store.** A legal hold on one case freezes the whole retention schedule and everything else grows; hold only the named records and keep deleting the rest (R7).
+- **Deleting held records because a deletion request asked for them.** A hold overrides both the scheduled cleanup and a deletion request; exclude held records from the deletion set and report them as kept (R6, R7).
 - **A retention audit that lives in a script nobody reads.** Publish oldest record, expired-but-present and last successful cleanup where the team already looks, and alert on stale cleanup (R8).
 
 ## Checklist
 
 - [ ] Every record kind agents produce has a stated purpose, owner and shortest serving retention period, in a table committed beside the data (R1)
-- [ ] A scheduled cleanup enforces each period, reports each run, alerts on failure, and flags a record with no class or expired-but-not-deleted as a defect (R2)
+- [ ] A scheduled cleanup enforces each period, reports each run, alerts on failure, and flags a record with no class, a missing or invalid expiry, or expired-but-not-deleted as a defect (R2)
 - [ ] No secrets retained; personal and restricted data redacted or pseudonymised before writing (R3)
 - [ ] The small governance record — decisions, approvals, signed digests or hashes, audit trail — is kept separately for its required period so raw content can expire (R4)
 - [ ] Derived summaries and aggregates are preferred over raw transcripts and prompts once verified; the raw copy is dropped at the end of its period (R5)
 - [ ] Deletion for a subject, task or repository covers every store — primary, backups, caches, indexes — is verified by re-scan, and is recorded; backups expire within a bounded period or carry a deletion tombstone (R6)
-- [ ] Every legal or contractual retention floor or hold is recorded with its class, scope and authority; held records are in a marked hold the cleanup cannot delete from until released, and everything else is still deleted (R7)
+- [ ] Every legal or contractual retention floor or hold is recorded with its class, scope and authority; held records keep their expiry and are in a marked hold that neither the scheduled cleanup nor a deletion request can delete from until released, and everything else is still deleted (R7)
 - [ ] A regular retention audit reports stores, oldest record, expired-but-present count, last successful cleanup and cleanup failures on the surface the team reads (R8)
