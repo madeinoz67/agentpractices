@@ -93,7 +93,7 @@ metrics:
     formula: failed_merges / merged_changes (item IDs listed)
     source: merge history + revert commits + post-merge defect links
     owner: orchestrator
-    baseline: "0.18 (n=64, 2026-11-24..2026-12-08)"
+    baseline: "0.18 (n=64, 2026-11-17..2026-11-30)"
     target: "<= 0.10"
   - id: escaped-defects
     group: quality
@@ -153,26 +153,28 @@ metrics:
     target: "p50 <= 2h, p85 <= 8h"
 ```
 
-A weekly report shows distributions with item IDs, like-for-like classes, coverage and unknowns, model attribution and leading indicators (R2, R4, R5, R7):
+A weekly report shows distributions with item IDs, like-for-like classes, coverage and unknowns, per-round model attribution and leading indicators (R2, R4, R5, R7). The report is published after the observation window closes, not on the day the merge cohort ends:
 
 ```text
-scorecard — 2026-12-15 — merges 2026-12-01..2026-12-14 (n=41 merged; 3 no gateway record → unknown)
+scorecard — 2026-12-29 — merges 2026-12-01..2026-12-14 (n=41 merged; 3 no gateway record → unknown)
+observation: every merge followed 14 days; window closed 2026-12-28
 
 lagging outcomes, compared within change class
-class=security  n=11  change-failure-rate 0.36 (#412 revert, #418 post-merge, #427 revert)
-                      rework p50 2 p85 5 (#404:5, #409:4, #419:4)  first-pass 18%
-class=docs      n=14  change-failure-rate 0.00  rework p50 1 p85 1  first-pass 86%
-class=feature   n=16  change-failure-rate 0.19 (#431)  rework p50 1 p85 3 (#440:4, #442:3)  first-pass 50%
+class=security  n=11  change-failure-rate 0.27 = 3/11 (#412 revert, #418 post-merge, #427 revert)
+                      rework p50 2 p85 5 (top: #404:5, #409:5)  first-pass 18% = 2/11
+class=docs      n=14  change-failure-rate 0.00 = 0/14  rework p50 1 p85 1  first-pass 86% = 12/14
+class=feature   n=16  change-failure-rate 0.06 = 1/16 (#431 post-merge)  rework p50 1 p85 3 (top: #440:4, #442:3)  first-pass 50% = 8/16
 
-cycle-time hours        p50 17   p85 54   (p85 items: #404 71h, #419 66h, #421 58h)
-rework rounds           p50 1    p85 4    (p85 items: #404 5, #409 4, #419 4)
+cycle-time hours        p50 17   p85 54   (items >= p85: 7; top: #404 71h, #419 66h, #421 58h)
+rework rounds           p50 1    p85 4    (items >= p85: 7; top: #404 5, #409 4, #419 4)
 cost per merged change  $2.21            coverage 38/41; unknown: #431, #433, #438
 human interventions     8.5 per 100 changes (n=41)
-human wait hours        p50 3.2  p85 12.5 (p85 items: #404 19h, #419 16h, #427 14h)
+human wait hours        p50 3.2  p85 12.5 (items >= p85: 7; top: #404 19h, #419 16h, #427 14h)
 
-by builder model within class=security (resolved ids from gateway usage record)
-  model-a     n=6  rework p50 1 p85 2  first-pass 67%
-  model-fast  n=5  rework p50 3 p85 6  first-pass 0%  → above class baseline; review role assignment
+by builder model within class=security (resolved ids from per-round gateway usage records)
+  model-a     n=6  rework p50 1 p85 2  first-pass 33% = 2/6
+  model-fast  n=5  rework p50 3 p85 6  first-pass 0% = 0/5  → above class baseline; review role assignment
+  mixed-model: 0   review-round coverage: 41/41   unknown: none
 
 leading indicators
   open critical/high findings in review: 2 (#441 C1, #444 H1)
@@ -182,17 +184,23 @@ leading indicators
   queue waiting on a person: 3
 ```
 
-Computing the paired metrics and distributions from records, with missing evidence counted as unknown rather than success (R2, R3, R4):
+Computing the paired metrics, distributions and review attribution from records. Missing review-round evidence is reported as unknown with its item IDs and coverage; a change whose builder model changed between rounds is reported as `mixed-model` rather than charged to one model (R2, R3, R4, R5):
 
 ```ts
 // author: Stephen Eaton
 export type MergeRecord = {
   changeId: string;
   changeClass: string;
-  builderModel?: string; // resolved id from the gateway usage record; undefined = unknown
   outcome: 'clean' | 'reverted' | 'post-merge-defect' | 'unknown';
-  reviewRounds?: number; // request-changes rounds recorded before merge
-  costUsd?: number;      // undefined when no gateway usage record exists
+};
+
+export type ReviewRound = {
+  changeId: string;
+  round: number;
+  changeClass: string;
+  builderModel?: string; // resolved id from the gateway usage record; undefined = unknown (R2)
+  role: string;
+  outcome: 'approved' | 'changes-requested';
 };
 
 export function changeFailureRate(records: MergeRecord[]) {
@@ -215,37 +223,71 @@ export function distribution(values: number[]) {
   return { n: sorted.length, p50: at(50), p85: at(85) };
 }
 
-export function byClassAndModel(records: MergeRecord[]) {
-  const groups = new Map<string, MergeRecord[]>();
-  for (const r of records) {
-    const key = `${r.changeClass}/${r.builderModel ?? 'unknown-model'}`;
-    groups.set(key, [...(groups.get(key) ?? []), r]);
-  }
-  return [...groups].map(([key, rows]) => {
-    const withCost = rows.filter((r) => r.costUsd !== undefined);
-    const rounds = rows.flatMap((r) => (r.reviewRounds === undefined ? [] : [r.reviewRounds]));
+export function costPerMergedChange(records: Array<{ changeId: string; costUsd?: number }>) {
+  const withCost = records.filter((r) => r.costUsd !== undefined);
+  return {
+    n: withCost.length,
+    coverage: records.length ? withCost.length / records.length : 0,
+    unknownIds: records.filter((r) => r.costUsd === undefined).map((r) => r.changeId), // R2
+    value: withCost.length ? withCost.reduce((s, r) => s + (r.costUsd as number), 0) / withCost.length : null,
+  };
+}
+
+export function reviewRework(changes: MergeRecord[], rounds: ReviewRound[]) {
+  const byChange = new Map<string, ReviewRound[]>();
+  for (const round of rounds) byChange.set(round.changeId, [...(byChange.get(round.changeId) ?? []), round]);
+
+  const unknownIds: string[] = [];
+  const items = changes.map((change) => {
+    const ordered = [...(byChange.get(change.changeId) ?? [])].sort((a, b) => a.round - b.round);
+    const complete = ordered.length > 0 && ordered.every((r) => r.builderModel !== undefined);
+    if (!complete) unknownIds.push(change.changeId); // R2: report missing round evidence, never drop it
+    const models = new Set(ordered.flatMap((r) => (r.builderModel ? [r.builderModel] : [])));
+    const builderModel = models.size === 1 ? [...models][0] : models.size > 1 ? 'mixed-model' : 'unknown';
     return {
-      key,
-      ...changeFailureRate(rows),
-      reworkRounds: distribution(rounds),
-      costPerMergedChange: {
-        n: withCost.length,
-        unknown: rows.length - withCost.length, // R2: missing record is unknown, not $0
-        value: withCost.length ? withCost.reduce((s, r) => s + (r.costUsd as number), 0) / withCost.length : null,
-      },
+      changeId: change.changeId,
+      changeClass: change.changeClass,
+      builderModel, // one resolved model per change, 'mixed-model', or 'unknown' (R5)
+      rounds: ordered.length,
+      firstPassApproved: ordered.length > 0 ? ordered[0].outcome === 'approved' : null,
     };
   });
+
+  const known = items.filter((i) => i.builderModel !== 'unknown');
+  const groups = new Map<string, typeof known>();
+  for (const item of known) {
+    const key = `${item.changeClass}/${item.builderModel}`;
+    groups.set(key, [...(groups.get(key) ?? []), item]);
+  }
+  return {
+    n: known.length,
+    coverage: changes.length ? known.length / changes.length : 0,
+    unknownIds,
+    byClassAndModel: [...groups].map(([key, rows]) => {
+      const decided = rows.filter((r) => r.firstPassApproved !== null);
+      return {
+        key,
+        n: rows.length,
+        reworkRounds: distribution(rows.map((r) => r.rounds)),
+        firstPassApproval: decided.length
+          ? decided.filter((r) => r.firstPassApproved).length / decided.length
+          : null,
+      };
+    }),
+  };
 }
 ```
 
-A change record states the expected movement before the change and the before and after numbers after it (R6):
+A change record states the expected movement before the change, changes one thing, and records the before and after numbers after the observation window closes (R6):
 
 ```text
-2026-12-16  change: security-class builder role model-fast -> model-a (effort medium -> high)
-             expected: security first-pass approval 18% -> >=55%; rework p85 5 -> <=2; change-failure-rate 0.36 -> <=0.15
-             window: 2026-12-16..2026-12-29 (n=14 security merges, class=security)
-2026-12-30  after:  first-pass 64%  rework p85 2  change-failure-rate 0.07 (#451 revert)
-             decision: keep; reviewed at weekly scorecard
+2026-12-30  change: security-class builder role model-fast -> model-a (effort held at medium; one variable)
+             expected: security first-pass approval 18% = 2/11 -> >=55%; rework p85 5 -> <=2;
+                       change-failure-rate 0.27 = 3/11 -> <=0.15
+             window: merges 2026-12-30..2027-01-12 (n=14 security merges, class=security); follow for 14d
+2027-01-27  after:  first-pass 64% = 9/14  rework p85 2  change-failure-rate 0.07 = 1/14 (#451 revert)
+             observation closed 2027-01-26 (14d after the last merge)
+             decision: keep; reviewed at weekly scorecard. Next experiment: effort medium -> high, model-a unchanged
 ```
 
 ## Anti-patterns
