@@ -141,7 +141,7 @@ effort: high
 
 Claude Code resolves a subagent's model from the invocation parameter, then the `model` field, then `CLAUDE_CODE_SUBAGENT_MODEL`, then the main conversation's model. `CLAUDE_CODE_EFFORT_LEVEL` overrides the `effort` field. The built-in Explore agent uses the main conversation's model; define your own `Explore` with `model: haiku` to run it cheaper.
 
-API (TypeScript, Bun):
+API (TypeScript, Bun) — direct provider only. Here `res.model` names the model that served the request. Behind a gateway the response can echo the requested name instead (the failure in #361); there, substitute the correlated gateway usage record — the model that record says served this request — for `res.model` in both the check and the trace:
 
 ```ts
 // author: Stephen Eaton
@@ -166,8 +166,11 @@ export async function run(role: Role, prompt: string) {
     output_config: { effort },
     messages: [{ role: 'user', content: prompt }],
   });
-  // The response names the model that actually answered; compare it to the
-  // approved resolved ids, never to the alias that was requested (rule 11).
+  // Direct provider only: the response names the model that actually answered;
+  // compare it to the approved resolved ids, never to the alias that was
+  // requested (rule 11). Behind a gateway this field can echo the requested
+  // name, so substitute the correlated gateway usage record — the model that
+  // record says served this request — for res.model here and in the trace.
   if (!approved.includes(res.model)) {
     throw new Error(`role ${role}: requested ${model}, answered by ${res.model}`);
   }
