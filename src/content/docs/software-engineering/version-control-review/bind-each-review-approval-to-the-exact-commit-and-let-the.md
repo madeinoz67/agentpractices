@@ -87,13 +87,15 @@ owns the gate separation.
    the reviewer's raw result (R6). Derive the readable record from the verdict; never type
    it by hand.
 3. The merge gate, a required check on the default branch (R4), resolves the commit it
-   inspects per event — `pull_request_target` gives `github.event.pull_request.head.sha`,
-   `merge_group` gives `github.event.merge_group.head_sha` — and reports against that SHA,
-   not `github.sha` (R2). It validates the record at that commit fail-closed (R5), checks
-   ancestry (`git merge-base --is-ancestor` of the reviewed commit in the head), then
-   inspects every intervening commit against the allowlist (R3, `git diff-tree
-   --no-renames`), refusing the range if it contains a merge commit, and reports the
-   verdict the ruleset's required check can gate on.
+   inspects and the trusted ref per event — `pull_request_target` gives the pull request's
+   head SHA and the base commit, `merge_group` gives the queue's head and base — checks out
+   the trusted ref for the validator, fetches the inspected head as data only, and reports
+   against that SHA, not `github.sha` (R2). It validates the record at that commit
+   fail-closed (R5), checks ancestry (`git merge-base --is-ancestor` of the reviewed commit
+   in the head), then inspects every intervening commit (R3, `git diff-tree --no-renames`):
+   a merge commit may not change a path away from both parents outside the allowlist, a
+   commit already on the default branch is reviewed there, and every other commit must
+   touch only the allowlist. A failed enumeration or any git error fails the gate.
 4. The record states its authentication: who or what signed the verdict, and whether that
    identity is independent of the change's author (R7).
 5. Open findings at the top two severities block the approval (R5); other in-scope
@@ -139,36 +141,64 @@ jobs:
       # Trusted checkout: the default branch's validator, not the change's copy.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      # The inspected commit, resolved per event and reported in the result.
-      - name: Resolve inspected commit
+      # The inspected commit and the trusted ref, resolved per event and reported in the result.
+      - name: Resolve inspected commit and trusted ref
         run: |
           case "${{ github.event_name }}" in
-            pull_request_target) INSPECTED="${{ github.event.pull_request.head.sha }}" ;;
-            merge_group)         INSPECTED="${{ github.event.merge_group.head_sha }}" ;;
+            pull_request_target)
+              INSPECTED="${{ github.event.pull_request.head.sha }}"
+              TRUSTED="${{ github.event.pull_request.base.sha }}" ;;
+            merge_group)
+              INSPECTED="${{ github.event.merge_group.head_sha }}"
+              TRUSTED="${{ github.event.merge_group.base_sha }}" ;;
             *) echo "unsupported event" >&2; exit 1 ;;
           esac
-          echo "inspected=$INSPECTED" >> "$GITHUB_ENV"
+          echo "INSPECTED=$INSPECTED" >> "$GITHUB_ENV"
+          echo "TRUSTED=$TRUSTED" >> "$GITHUB_ENV"
+      # Trusted checkout: pinned to the default branch's commit for every event, so the
+      # validator is never taken from a merge-group tree that contains the change.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: "${{ env.TRUSTED }}", persist-credentials: false }
       # Read-only access to the pull request's objects; no checkout, no execution.
       - run: git fetch --no-tags origin "$INSPECTED"
       - run: bun scripts/validate-approval.ts --head "$INSPECTED"
 ```
 
-The allowlist check the gate runs for every commit after the reviewed one — differences
-and git errors both fail, and a merge commit in the range is refused outright:
+The range check the gate runs for every commit after the reviewed one. The enumeration is
+captured first, so a `rev-list` failure fails the gate instead of running zero checks.
+Merge commits are not refused: the merge queue's synthetic commit must pass, so each merge
+may only change a path away from both parents when that path is on the allowlist, commits
+already on the default branch are reviewed there, and every other commit must touch only
+the allowlist:
 
 ```sh
-# The reviewed commit must be an ancestor of the head.
+# The reviewed commit must be an ancestor of the inspected head.
 git merge-base --is-ancestor "$REVIEWED_COMMIT" "$INSPECTED" || {
   echo "reviewed commit is not an ancestor of head" >&2; exit 1; }
 
-# Inspect each intervening commit; a merge commit in the range is refused.
-for c in $(git rev-list --no-renames "$REVIEWED_COMMIT".."$INSPECTED"); do
-  if git rev-parse -q --verify "$c^2" >/dev/null 2>&1; then
-    echo "merge commit $c inside review range is refused" >&2; exit 1
+# Capture the range before the loop: a rev-list failure must fail the gate.
+commits=$(git rev-list --topo-order "$REVIEWED_COMMIT".."$INSPECTED") || exit 1
+
+for c in $commits; do
+  if git rev-parse -q --verify "$c^3" >/dev/null 2>&1; then
+    echo "octopus merge $c is refused" >&2; exit 1
+  elif git rev-parse -q --verify "$c^2" >/dev/null 2>&1; then
+    # Merge commit (the merge queue's synthetic commit included). A path the merge
+    # changes away from BOTH parents injects content the review never saw, unless the
+    # path is on the allowlist (a conflict-resolved record file). diff-tree's --cc
+    # never exits nonzero, so the parents are compared explicitly.
+    inject=$(comm -12 \
+      <(git diff-tree --no-renames -r --name-only "$c^1" "$c" | sort -u) \
+      <(git diff-tree --no-renames -r --name-only "$c^2" "$c" | sort -u) \
+      | grep -vE '^(docs/reviews/|\.agent-state/approvals\.json)' || true)
+    [ -z "$inject" ] || { echo "merge commit $c injects content:" >&2; echo "$inject" >&2; exit 1; }
+  elif git merge-base --is-ancestor "$c" "$TRUSTED"; then
+    : # already on the default branch: reviewed there
+  else
+    git diff-tree --no-renames --exit-code -r "$c" -- \
+      ':!docs/reviews' ':!docs/reviews/*.approved.json' ':!.agent-state/approvals.json' \
+      || { echo "commit $c touches a path outside the allowlist (exit $?)" >&2; exit 1; }
   fi
-  git diff-tree --no-renames --exit-code -r "$c" -- \
-    ':!docs/reviews' ':!docs/reviews/*.approved.json' ':!.agent-state/approvals.json' \
-    || { echo "commit $c touches a path outside the allowlist (exit $?)" >&2; exit 1; }
 done
 ```
 
