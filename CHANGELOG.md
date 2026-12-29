@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Site: `package.json` overrides `domutils` to `^4.1.0` to clear two high advisories (GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr). `svgo` 4.1.0 still needs `css-select` 6, which needs `domutils` ^3.2.2, where no fixed release exists. The built site and the `svgo` output are unchanged under the override. Remove it when `svgo` depends on `css-select` 7 (#377).
 - BP-0190 1.1.0: new rule 9 (`R9`) treats cycle time worsening against its baseline, or a growing open backlog (BP-0188), after adding one or more review or control gates as an over-engineering signal, attributed by gate — when the gate was added, and the wait and rework rounds it caused before and after (BP-0098 rules 3 and 6), with overlapping gates assessed together — so the owner simplifies or removes a gate before any round or approval is added and checks that escaped defects did not worsen (rule 3); rule 7 (`R7`) gains the time an item waits on a control gate or human approval, by named gate, as a leading indicator beside rounds in flight; rules 1 to 6 and 8 keep their text and IDs `R1` to `R6` and `R8` (#375).
 - BP-0190 Score agent and factory effectiveness with a small outcome scorecard (D.OPS.EVL, draft) (#368).
 - BP-0189 Give every agent record a retention period, and delete it on schedule (D.SEC.DAT, draft) (#366).
