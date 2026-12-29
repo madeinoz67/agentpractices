@@ -1,6 +1,6 @@
 ---
 title: Give every action a kind and decide allow, ask or refuse per kind
-description: Map every action to one member of a closed set of kinds, give each kind one verdict with a declared default, evaluate it in one place, refuse a read that names the process environment or a credential outright, and turn an ask into a refusal when unattended.
+description: Map every action to one member of a closed set of kinds, give each kind one verdict with a declared default, evaluate it in one place, refuse a read or a command that names the process environment or a credential outright, and turn an ask into a refusal when unattended.
 id: BP-0176
 domain: D.SEC.PRV
 type: pattern
@@ -28,7 +28,7 @@ sources:
 
 A permission check that judges each call ad hoc cannot be reviewed. The same action is allowed on one path and asked about on another, nobody can list what the agent may do, and every new tool adds another case to get wrong. Free-text policy in a prompt decides nothing, and an agent that is asked about everything is asked about nothing, so the person clicks through.
 
-The fix is a table. Every action maps to one member of a closed set of named kinds; each kind carries one verdict — allow, ask or refuse — with a declared default for each mode; one function evaluates it before the action runs. Least privilege ([BP-0032](/security-safety/least-privilege-secrets/give-agents-least-privilege/)) decides what the agent may hold at all, and the approval design in [BP-0069](/agent-engineering/workflow/design-human-approvals-people-read/) decides what a person reads. This practice is the engine that decides which of the three verdicts each action gets. Two of those verdicts are not a choice at all: a read that names the process environment or a credential is refused in both modes, because the person approving an ask cannot see what the command will read ([BP-0178](/security-safety/least-privilege-secrets/read-a-shell-command-the-way-the-shell-reads-it-before/) rule 7), and an ask never fires in the unattended mode — it becomes a refusal, because nobody is there to answer (rules 7 and 8).
+The fix is a table. Every action maps to one member of a closed set of named kinds; each kind carries one verdict — allow, ask or refuse — with a declared default for each mode; one function evaluates it before the action runs. Least privilege ([BP-0032](/security-safety/least-privilege-secrets/give-agents-least-privilege/)) decides what the agent may hold at all, and the approval design in [BP-0069](/agent-engineering/workflow/design-human-approvals-people-read/) decides what a person reads. This practice is the engine that decides which of the three verdicts each action gets. Two of those verdicts are not a choice at all: a read or a command that names the process environment or a credential is refused in both modes, because the person approving an ask cannot see what the command will read ([BP-0178](/security-safety/least-privilege-secrets/read-a-shell-command-the-way-the-shell-reads-it-before/) rule 7), and an ask never fires in the unattended mode — it becomes a refusal, because nobody is there to answer (rules 7 and 8).
 
 ## Rules
 
@@ -38,7 +38,7 @@ The fix is a table. Every action maps to one member of a closed set of named kin
 4. **MUST** keep a set of kinds that are never allowed without the person in the unattended mode (publishing, deleting outside the project, changing the system, tools with no rule), and refuse them so the agent finds another way.
 5. **MUST NOT** let a write that is otherwise allowed reach the system's own records: the policy store, the log it writes, and the answers to its own approvals.
 6. **SHOULD** scope an "always allow" memory to the exact action or to the whole kind, and make which scope it used visible.
-7. **MUST** refuse, in both modes, a read that names the process environment or a credential, whatever its kind's default or a project choice says — this takes precedence over any allow or ask under rules 2 and 3, because the person approving an ask cannot see what the command will read ([BP-0178](/security-safety/least-privilege-secrets/read-a-shell-command-the-way-the-shell-reads-it-before/) rule 7).
+7. **MUST** refuse, in both modes, a read or a command that names the process environment or a credential, whatever its kind's default or a project choice says — this takes precedence over any allow or ask under rules 2 and 3, because the person approving an ask cannot see what the command will read ([BP-0178](/security-safety/least-privilege-secrets/read-a-shell-command-the-way-the-shell-reads-it-before/) rule 7).
 8. **MUST** turn an ask into a refusal in the unattended mode: nobody is there to answer, so a kind that asks when watched is refused when unattended and the agent finds another way.
 
 ## When to apply
@@ -55,8 +55,8 @@ It is not needed for a single fixed action list that never grows, where the code
 4. Turn every ask into a refusal in the unattended mode — the never-unattended kinds of rule 4, and every other kind that asks when watched — so an unattended run is not left waiting.
 5. Exclude the system's own records from every write path, including writes that are otherwise allowed.
 6. Scope any "always" memory to one action or one kind, and record which.
-7. Refuse a read that names the process environment or a credential before any project choice is read; no choice may turn it into an ask or an allow ([BP-0178](/security-safety/least-privilege-secrets/read-a-shell-command-the-way-the-shell-reads-it-before/) rule 7).
-8. Let the project declare its own build and test commands as a list, and allow a command only from that list, scoped as rule 6 says; run each allowed command confined, in an operating-system sandbox that cannot read credential files or other processes' environments, started with a scrubbed environment ([BP-0178](/security-safety/least-privilege-secrets/read-a-shell-command-the-way-the-shell-reads-it-before/) rule 7).
+7. Refuse a read or a command that names the process environment or a credential before any project choice is read; no choice may turn it into an ask or an allow ([BP-0178](/security-safety/least-privilege-secrets/read-a-shell-command-the-way-the-shell-reads-it-before/) rule 7).
+8. Let the person set the build and test command list entry by entry, as exact commands: each entry is the approval [BP-0178](/security-safety/least-privilege-secrets/read-a-shell-command-the-way-the-shell-reads-it-before/) rule 7 requires, given in advance, and the list is part of the policy store, where rule 5 keeps the agent's writes away from it. Run every command that runs confined — readers, listed commands and commands approved on an ask alike — in an operating-system sandbox that cannot read credential files or other processes' environments, started with a scrubbed environment ([BP-0178](/security-safety/least-privilege-secrets/read-a-shell-command-the-way-the-shell-reads-it-before/) rule 7).
 
 ## Examples
 
@@ -65,17 +65,17 @@ The table, as one place reads it:
 | Kind | What it covers | Unattended | Watched |
 | --- | --- | --- | --- |
 | web | reading the web | allow | allow |
-| commands_read | commands where every command names a known read-only program ([BP-0178](/security-safety/least-privilege-secrets/read-a-shell-command-the-way-the-shell-reads-it-before/) rule 2) | allow | allow |
-| commands_other | each command that is not a reader and not on the project's build list | refuse | ask |
-| build_commands | the project's own build and test commands, from a list the project declares | refuse | ask |
+| commands_read | commands where every command names a known read-only program and its output goes only to the terminal, another reader or null ([BP-0178](/security-safety/least-privilege-secrets/read-a-shell-command-the-way-the-shell-reads-it-before/) rule 2) | allow | allow |
+| commands_other | every command that meets neither the commands_read test nor the build_commands test | refuse | ask |
+| build_commands | the project's own build and test commands, from a list the person sets entry by entry, as exact commands | refuse | ask |
 | outside_files | changing files outside the project | allow | ask |
 | publish | pushing or publishing anywhere | refuse | ask |
 | delete_outside | deleting outside the project | refuse | ask |
 | system | changing the system or the policy's own records | refuse | ask |
 | other_tools | tools with no rule of their own | refuse | ask |
-| env_credentials | a read that names the process environment or a credential | refuse | refuse |
+| env_credentials | a read or a command that names the process environment or a credential | refuse | refuse |
 
-A project choice may turn `build_commands` to allow, but only for commands on a list the project declares, and every allowed run is confined — an operating-system sandbox that cannot read credential files or other processes' environments, started with a scrubbed environment ([BP-0178](/security-safety/least-privilege-secrets/read-a-shell-command-the-way-the-shell-reads-it-before/) rule 7). With no list declared the default holds. No project choice may turn `env_credentials` into an ask or an allow (rule 7).
+`build_commands` turns to allow only through a list the person sets entry by entry, as exact commands: each entry is the approval [BP-0178](/security-safety/least-privilege-secrets/read-a-shell-command-the-way-the-shell-reads-it-before/) rule 7 requires, given in advance. The list is part of the policy store, so rule 5 keeps the agent's writes away from it; with no entry for the command, the default holds. No project choice may set `commands_other` to allow: a command that must run unattended goes on the person's build list. No project choice may turn `env_credentials` into an ask or an allow (rule 7). Every command that runs is confined per [BP-0178](/security-safety/least-privilege-secrets/read-a-shell-command-the-way-the-shell-reads-it-before/) rule 7 — readers, commands allowed from the list, and commands approved on an ask alike — in an operating-system sandbox that cannot read credential files or other processes' environments, started with a scrubbed environment.
 
 The evaluation, in one place, with the record-store exclusion:
 
@@ -85,8 +85,11 @@ decide(tool, input, mode):
     if input reaches a policy or log record: return REFUSE("that file is mine")
     if input names the environment or a credential: return REFUSE("an ask cannot see what it reads")
     verdict = project_choice(kind, input) or default(kind, mode)
+    if kind is build_commands: verdict = ALLOW only when the person listed this exact command
+    if kind is commands_other and verdict is ALLOW: verdict = ASK
+        # no project choice allows commands_other; a command that must run unattended goes on the build list
     if verdict is ASK and mode is unattended: return REFUSE("nobody is there to ask")
-    return verdict
+    return verdict                      # every command that runs, runs confined (BP-0178 rule 7)
 ```
 
 _Worked example: Craft Anything._ `ActionKind` in `crates/engine/src/workspace.rs` is the closed set (web, commands, outside_files, publish, delete_outside, system, other_tools) and `Approval` is the three verdicts. `ACTION_KINDS` gives each kind a default for the unattended mode and the watched one: reading is allowed everywhere, what can be undone is allowed unattended and asked about when watched, and publishing, deleting outside the project, changing the system and unruled tools are refused unattended. `decide` in `crates/engine/src/tools/interaction_tools.rs` maps a tool call to a verdict before any project choice, `never_unasked` refuses rather than asks, and writes are limited to the app's own folder and the check folder while the manifest, the feed, the locks and the inbox stay out of reach. Its `commands` kind defaults to allow when unattended and the never-unattended list leaves it out — the gap [issue #382](https://github.com/madeinoz67/agentpractices/issues/382) reports; the table above splits the kind and adds rules 7 and 8 after [BP-0178](/security-safety/least-privilege-secrets/read-a-shell-command-the-way-the-shell-reads-it-before/).
@@ -99,8 +102,8 @@ _Worked example: Craft Anything._ `ActionKind` in `crates/engine/src/workspace.r
 - Leaving the unruled case to allow by default, so a new tool arrives already permitted.
 - Letting an allowed write reach the policy store, so the agent can edit the state that judges it.
 - An ask that fires in an unattended run, where nobody can answer it.
-- A read of the process environment or a credential given an ask verdict, as if the person approving the prompt could see what it reads.
-- An unattended build allowed because it is "only a build", with no list the project declared and no confinement.
+- A read or a command that names the process environment or a credential given an ask verdict, as if the person approving the prompt could see what it reads.
+- An unattended build allowed because it is "only a build", with no exact entry the person set on the build list.
 
 ## Checklist
 
@@ -110,6 +113,8 @@ _Worked example: Craft Anything._ `ActionKind` in `crates/engine/src/workspace.r
 - [ ] Publishing, deleting outside the project, changing the system and unruled tools are refused when unattended
 - [ ] The policy store, the log and the approval answers are outside every write path
 - [ ] An "always" memory is scoped to one action or one kind, and says which
-- [ ] A read that names the process environment or a credential is refused in both modes, and no project choice changes it
+- [ ] A read or a command that names the process environment or a credential is refused in both modes, and no project choice changes it
 - [ ] An ask never fires in the unattended mode; it becomes a refusal
-- [ ] An allowed build or test command is on a list the project declared and runs confined
+- [ ] No project choice sets commands_other to allow; a command that must run unattended goes on the build list
+- [ ] An allowed build or test command is an exact entry on a list the person set, and the list sits in the policy store, where rule 5 keeps the agent's writes away from it
+- [ ] Every command that runs is confined, including readers and commands approved on an ask
