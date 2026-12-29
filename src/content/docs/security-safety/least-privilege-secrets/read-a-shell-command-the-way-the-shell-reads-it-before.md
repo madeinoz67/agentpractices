@@ -1,6 +1,6 @@
 ---
 title: Read a shell command the way the shell reads it before allowing it
-description: Parse a command as its shell parses it, allow it without a person's approval only when every command names a known read-only program, ask on anything the parser cannot follow, and refuse or confine — never ask — a command that can print the process environment, a credential or the system's own records.
+description: Parse a command as its shell parses it, allow it without a person's approval only when every command names a known read-only program, ask on anything the parser cannot follow, refuse a command that names the process environment or a credential — an allow or an ask protects neither — and run every other command confined with a scrubbed environment.
 id: BP-0178
 domain: D.SEC.PRV
 type: guideline
@@ -31,7 +31,7 @@ sources:
 
 A policy that allows read-only commands without parsing has read a string, not a command. A deny-list of names is bypassed by quoting, chaining and substitution: one quoted fragment is a single word to a naive splitter and three commands to the shell that runs it. A command that removes its own agent marker before calling a privileged tool passes a name check and still loosens the policy.
 
-The fix is to parse the command as the shell that will run it parses it, then classify what the shell would run. Allow it without a person's approval only when every command in it names a known read-only program and its output goes somewhere harmless. Anything the parser cannot follow is not a read: it is a command that may write, and the person is asked. An ask is a control only when the harm is visible in the prompt text: a command substitution that prints the process environment reads as harmless and, once approved, sends live credentials to whoever reads the tool's output — the conversation itself — so a command that can print the environment, a credential or the system's records is refused or confined, never asked (rule 7). The classifier is an input to the policy table in [BP-0176](/security-safety/least-privilege-secrets/give-every-action-a-kind-and-decide-allow-ask-or-refuse-per/), not a replacement for it.
+The fix is to parse the command as the shell that will run it parses it, then classify what the shell would run. Allow it without a person's approval only when every command in it names a known read-only program and its output goes somewhere harmless. Anything the parser cannot follow is not a read: it is a command that may write, and the person is asked. But neither an allow nor an ask protects the process environment or a credential: `cat` of a credential file passes the read-only test, and a command substitution that prints the environment reads as harmless until the approval sends live credentials to whoever reads the tool's output — the conversation itself. A command that names either is refused, whatever rules 2 and 3 would do with it (rule 7), and every command that runs does so confined, in a sandbox that cannot read credential files or other processes' environments, started with a scrubbed environment. The classifier is an input to the policy table in [BP-0176](/security-safety/least-privilege-secrets/give-every-action-a-kind-and-decide-allow-ask-or-refuse-per/), not a replacement for it.
 
 ## Rules
 
@@ -41,13 +41,13 @@ The fix is to parse the command as the shell that will run it parses it, then cl
 4. **MUST** refuse a command that names the system's own controls or records (the policy setter, the agent marker, the manifest, its locks, the inbox) even when the rest of it only reads.
 5. **MUST NOT** parse one shell's syntax for another; judge a command only in the shell that runs it, and ask when the shell is unknown.
 6. **SHOULD** test the classifier against the known escapes: a quoted fragment that splits into several commands under the real shell, a marker removed before a privileged call, and a redirection hidden in an argument.
-7. **SHOULD NOT** use an ask as the control for a command that can print the process environment, a credential, or the system's own records, whether or not the parser followed it: refuse the command, or run it confined in an operating-system sandbox started with a scrubbed environment — a short allow-list of variables and nothing else — so a program that prints its environment prints nothing of value. A person who answers a prompt is not a security boundary for an action whose harm is invisible in the prompt text; the unattended counterpart of this refusal is [BP-0176](/security-safety/least-privilege-secrets/give-every-action-a-kind-and-decide-allow-ask-or-refuse-per/) rule 4.
+7. **MUST NOT** rely on an allow or an ask to protect the process environment or a credential; this takes precedence over rules 2 and 3. Refuse a command that names either. Run every other command with a scrubbed environment (a short allow-list of variables) in an operating-system sandbox that cannot read credential files or other processes' environments. Rule 3's ask still applies to a confined command that may write: an ask may follow confinement, never replace it. Rule 4 still governs the system's own records.
 
 ## When to apply
 
 Use it wherever an agent runs shell commands and some of them may run without a person's approval: a builder that can run the tests, an operator with read access, a fleet with a shared allow-list. It is the check behind the narrow-tools and allow-list rules in [BP-0032](/security-safety/least-privilege-secrets/give-agents-least-privilege/), and it belongs in enforcement rather than in a prompt ([BP-0021](/agent-engineering/tool-use/use-hooks-for-deterministic-control/)).
 
-It is not a substitute for a typed tool: a tool that takes a structured command is better than a string to parse. The trade-off is that a conservative parser asks more often. Asking is correct here: the cases it refuses are exactly the cases a name-based rule lets through. One class is never held on an ask: a command that can print the process environment, a credential or the system's own records is refused or confined outright (rule 7), because the person approving the prompt cannot see what the command will print.
+It is not a substitute for a typed tool: a tool that takes a structured command is better than a string to parse. The trade-off is that a conservative parser asks more often. Asking is correct here: the cases it refuses are exactly the cases a name-based rule lets through. One class gets no allow and no ask: a command that names the process environment or a credential is refused outright (rule 7), because neither the read-only allow-list nor the person approving the prompt can see what the command will read; every other command runs confined with a scrubbed environment, and rule 3's ask still applies to a confined command that may write.
 
 ## Procedure
 
@@ -55,9 +55,10 @@ It is not a substitute for a typed tool: a tool that takes a structured command 
 2. Split the command the way that shell would: on its separators, with quotes grouping words and redirections binding to their targets.
 3. For each command the shell would run, require a bare program name from a short allow-list of readers, and require its output to go to the terminal, another reader, or null.
 4. Refuse outright when any part names the system's controls or records, with quotes and escapes stripped before the check.
-5. Refuse a command that can print the process environment, a credential or the system's own records, or run it confined: a confined command runs in an operating-system sandbox started with a scrubbed environment, a short allow-list of variables and nothing else. Never hold this class on an ask.
-6. Ask for anything else, including anything the parser could not follow.
-7. Keep the classifier's own tests beside it, with each known escape as a case.
+5. Refuse a command that names the process environment or a credential, with quotes and escapes stripped before the check: neither an allow nor an ask protects either.
+6. Run every command that remains confined, in an operating-system sandbox that cannot read credential files or other processes' environments, started with a scrubbed environment: a short allow-list of variables and nothing else.
+7. Ask where rule 3 requires it, after confinement: an ask may follow confinement, never replace it.
+8. Keep the classifier's own tests beside it, with each known escape as a case — including `echo $(env)` and `cat /proc/self/environ`, both refused, never allowed, never asked.
 
 ## Examples
 
@@ -80,6 +81,8 @@ reads_only(command, shell):
         if its output goes anywhere but terminal, a reader, or null: return false
         if the parser could not follow it: return false
     if the text names a control or a record (quotes and escapes stripped): return false
+    if the text names the environment or a credential (quotes and escapes stripped): return false
+                                                          # never an allowed read; the caller refuses it, it does not ask
     return true
 ```
 
@@ -92,7 +95,7 @@ _Worked example: Craft Anything._ `only_reads` in `crates/engine/src/tools/inter
 - Trusting a quoted argument to be inert.
 - Allowing the read-only path to name the policy's own records, because "it only reads".
 - Asking only when the command looks dangerous to a person reading it, rather than when the parser cannot prove it is safe.
-- Holding a command that can print the process environment, a credential or the system's own records on an ask, as though the person's yes were the control.
+- Relying on an allow or an ask to protect the process environment or a credential: `cat` of a credential file passes the read-only allow-list, and a person who approves the prompt cannot see what the command will read.
 
 ## Checklist
 
@@ -101,5 +104,6 @@ _Worked example: Craft Anything._ `only_reads` in `crates/engine/src/tools/inter
 - [ ] Anything the parser cannot follow is treated as a command that may write
 - [ ] A command naming the system's controls or records is refused outright
 - [ ] Another shell's syntax is never parsed; an unknown shell means ask
-- [ ] A command that can print the process environment, a credential or the system's own records is refused or run confined with a scrubbed environment, never asked about
+- [ ] A command that names the process environment or a credential is refused outright, whatever rules 2 and 3 would do with it
+- [ ] Every other command runs confined in a sandbox with a scrubbed environment, and an ask follows confinement where rule 3 requires it, never replaces it
 - [ ] The classifier is tested against the known escapes
