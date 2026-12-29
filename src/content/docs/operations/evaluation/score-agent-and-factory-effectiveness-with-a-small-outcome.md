@@ -9,9 +9,9 @@ stage: [plan, operate]
 status: draft
 version: 1.1.0
 rule_ids: [R1, R2, R3, R4, R5, R6, R7, R8, R9]
-updated: 2026-12-24
-reviewed: 2026-12-24
-review_by: 2027-06-24
+updated: 2026-12-29
+reviewed: 2026-12-29
+review_by: 2027-06-29
 related: [BP-0051, BP-0098, BP-0156, BP-0180, BP-0183, BP-0102, BP-0103, BP-0038, BP-0127, BP-0110, BP-0049, BP-0188]
 superseded_by: null
 sources:
@@ -62,13 +62,13 @@ sources:
 
 ### Treat worsening flow as an over-engineering signal
 
-9. **SHOULD** treat worsening cycle time (median or 85th percentile) or a growing open backlog after adding a review or control gate as an over-engineering signal, and make the trigger carry its own attribution of when and why things started going wrong: the window where the worsening began beside the date the control was added, the wait time on that gate measured separately from work time before and after, and the items the gate held ([BP-0098](/operations/observability/measure-agent-line-flow-not-just-individual-runs/) rules 3 and 6, [BP-0188](/operations/observability/make-the-work-backlog-observable-count-it-age-it-alarm-on-it/)). Over-engineering can occur and causes a large drop in agent and workflow performance, so an attributed trigger is where its root cause analysis starts: when the attribution confirms the gate, simplify or remove the gate rather than adding another round or approval. Best practices exist to make agents more efficient, reliable and safe, always balanced against usability and agility; do not improve a metric by weakening verification (rule 3, [BP-0156](/operations/evaluation/measure-the-exploit-rate-not-just-the-pass-rate/), [BP-0038](/software-engineering/testing/keep-tests-honest/)).
+9. **SHOULD** treat cycle time (median or 85th percentile) worsening against its baseline, or a growing open backlog ([BP-0188](/operations/observability/make-the-work-backlog-observable-count-it-age-it-alarm-on-it/)), after adding a review or control gate as an over-engineering signal, and make the trigger carry its own attribution of when and why things started going wrong: the window where the worsening began beside the date the control was added, the wait on that gate measured separately from work time before and after, and the items the gate held ([BP-0098](/operations/observability/measure-agent-line-flow-not-just-individual-runs/) rules 3 and 6). Over-engineering can occur and causes a large drop in agent and workflow performance, so this attributed trigger is where its root cause analysis starts: when the attribution confirms the gate, have the owner simplify or remove the gate rather than add another round or approval. Best practices exist to make agents more efficient, reliable and safe, always balanced against usability and agility; do not improve a metric by weakening verification (rule 3).
 
 ## When to apply
 
 An agent factory or team collects plenty of activity — merges, tokens, runs — and almost no effectiveness numbers, so improvements are guessed and regressions are noticed late. Existing practices cover pieces: per-workflow telemetry ([BP-0051](/operations/observability/observe-agent-workflows/)), line-flow metrics such as cycle time, WIP and rework ([BP-0098](/operations/observability/measure-agent-line-flow-not-just-individual-runs/)), exploit rate in evaluations ([BP-0156](/operations/evaluation/measure-the-exploit-rate-not-just-the-pass-rate/)), routing by verified outcomes ([BP-0180](/operations/model-gateways-routing/govern-adaptive-model-routing-by-verified-outcomes-and/)) and autonomy evidence ([BP-0102](/agent-engineering/workflow/earn-agent-autonomy-with-verification-evidence/)). What is missing is the small set of outcome measures that tells an owner whether the agents and the factory are getting better: how many defects escape past review, how much rework each change takes and by which model, how long a change takes and where it waits on a person, what a merged change costs, and how often a person has to intervene. Without written definitions a raw count (merges per week, tokens per day) rises while quality falls. Example: a build loop merged agent pull requests with a first-pass approval rate of about one in three on security-sensitive changes and one pull request through fourteen review rounds on a fast model, before anyone had a number that said the model assignment was wrong.
 
-The scorecard must also guard against the process itself: over-engineering can occur and causes a large drop in agent and workflow performance. Example: in one agent factory, a one-hour approval-automation change ran a full day across ten cross-family review rounds while the open pull request backlog grew to twelve — each control was individually justified, and no metric said the gates now cost more than the work they protected. The fixes that restored flow were attributing commits to a known identity, an owner bypass for emergencies, opening pull requests as a builder App, one reviewer lane at the ready head, and a cap of one review round. Because each gate's wait comes from the ledger's own timestamps and each control change is recorded one at a time (R6), the trigger can arrive with its own attribution — when the worsening began beside the date the control was added, and why: the specific gate's wait before and after, with the items it held — which is where the root cause analysis of over-engineering starts.
+The scorecard must also guard against the process itself: over-engineering can occur and causes a large drop in agent and workflow performance. Example: in one agent factory, a one-hour approval-automation change ran a full day across ten review rounds, each reviewed by a model from a family other than the builder's, while the open pull request backlog grew to twelve — each control was individually justified, and no metric said the gates now cost more than the work they protected. Flow returned when commits carried a known identity, when the owner held a bypass for emergencies, when agents opened pull requests under their own GitHub App or bot account, when one reviewer looked only at the ready-to-merge revision, and when one request-changes round was the cap. Because each gate's wait comes from the ledger's own timestamps and each control change is recorded one at a time (R6), the trigger can arrive with its own attribution — when the worsening began beside the date the control was added, and why: the specific gate's wait before and after, with the items it held — which is where the root cause analysis of over-engineering starts.
 
 Apply this practice to any agent factory, team or delivery loop that repeatedly produces changes its owner wants to improve. Use [BP-0051](/operations/observability/observe-agent-workflows/) for per-workflow telemetry, [BP-0098](/operations/observability/measure-agent-line-flow-not-just-individual-runs/) for station-level flow and [BP-0127](/operations/evaluation/bind-every-model-metric-to-its-model-and-data-versions/) when comparing model versions; this practice owns the scorecard that sits above them and the rules for reading it honestly.
 
@@ -82,7 +82,7 @@ Apply this practice to any agent factory, team or delivery loop that repeatedly 
 6. Put the scorecard review on a fixed cadence, for example weekly or every release. For each improvement, change one thing, state the expected movement before the change, and append the before and after numbers and the window beside the change record (R6).
 7. On the same view, show the leading indicators with item IDs — open critical and high findings in review, oldest ready item's age, check failure rate, rounds in flight, the time an item waits on a control gate or human approval by named gate, and the queue waiting on a person — next to the lagging outcomes, so a stall is visible before it shows up in cycle time (R7).
 8. Before trusting a metric, confirm the check behind it is not editable by the agents it measures (required checks and branch rules on the default branch, gateway records, merge history). When a metric improves suddenly, sample the items behind it first: look for skipped or weakened checks, smaller or easier changes, a shift in change-class mix, a shorter observation window or missing records, and reject or annotate the number if any explains it (R8).
-9. When cycle time (median or 85th percentile) worsens, or the open backlog grows, after adding a review or control gate, raise the over-engineering trigger with its attribution attached: the window where the worsening began beside the date the control was added, the wait time on that gate measured separately from work time before and after, and the item IDs the gate held. When the attribution confirms the gate, simplify it or remove it rather than adding another round or approval, and check that the paired escaped-defect measure does not worsen afterwards (R3, R9).
+9. When cycle time (median or 85th percentile) worsens against its baseline, or the open backlog grows, after adding a review or control gate, raise the over-engineering trigger with its attribution attached: the window where the worsening began beside the date the control was added, the wait time on that gate measured separately from work time before and after, and the item IDs the gate held. The attribution confirms the gate when the worsening began with the control's date and the wait that grew is the wait on that gate; when the worsening began earlier, or the gate's wait did not change, the gate is not the cause and stays. A confirmed gate that still stops critical and high findings before merge is short of capacity, not over-engineered: change capacity there first ([BP-0098](/operations/observability/measure-agent-line-flow-not-just-individual-runs/) rule 5). Otherwise the owner decides whether to simplify or remove the gate — one recorded change with its expected movement (R6) — rather than adding another round or approval; check afterwards that the paired escaped-defect measure did not worsen (R3, R9).
 
 ## Examples
 
@@ -188,7 +188,8 @@ leading indicators
   oldest ready item: #440 ready 31h, waiting on a person
   check failure rate: 0.22 (11/50 runs)
   rounds in flight: 7
-  gate wait hours on a control gate or human approval: p50 1.8  p85 9.4 (top: #404 11h at required review, #419 8h at owner approval)
+  gate wait, open items by named gate: review 2 (#445 31h, #446 18h); owner approval 1 (#447 9h)
+  gate wait on merged items: p50 1.8  p85 9.4 (items >= p85: 5; top: #404 14h at review, #419 12h at owner approval)
   queue waiting on a person: 3
 ```
 
@@ -301,16 +302,22 @@ A change record states the expected movement before the change, changes one thin
              decision: keep; reviewed at weekly scorecard. Next experiment: effort medium -> high, model-a unchanged
 ```
 
-An over-engineering trigger after a new control gate, raised with its attribution of when and why attached (R9):
+A second factory raises an over-engineering trigger after a new control gate. It is one change record: one change, its expected movement, and before and after numbers (R3, R6, R9):
 
 ```text
 2026-12-24  trigger (R9) — when: cycle-time p50 9h -> 31h and open pull request backlog 3 -> 12 since
-                       2026-12-22, the day the required-review ruleset was added;
+                       2026-12-22, the day a required-review ruleset was added;
                        why: gate wait on that gate, measured separately from work time, p50 2h -> 22h,
-                       items held: #404 31h, #419 26h
-             decision: the attribution confirms the gate; simplify it — one reviewer lane at the ready head,
-                       a cap of one review round, owner bypass for emergencies; escaped-defect pair held (R3)
-2027-01-07  after:  cycle-time p50 11h  backlog 2  change-failure-rate 0.05 = 1/20 (was 0.06)
+                       items held: #502 31h, #505 26h
+             decision: the attribution confirms the gate; the owner changes one thing: one review at the
+                       ready-to-merge revision replaces a review round on every revision
+             expected:  gate wait p50 22h -> <= 6h; cycle-time p50 31h -> <= 12h; backlog 12 -> <= 4;
+                       change-failure-rate stays <= 0.08 (baseline 0.06)
+             window:    merges 2026-12-24..2027-01-06 (n=20); follow each merge for 14d
+2027-01-07  after (flow):  gate wait p50 4h  cycle-time p50 11h  backlog 3  (n=20)
+2027-01-21  after (pair):  change-failure-rate 0.05 = 1/20 (#518 revert); observation closed 2027-01-20,
+                       14d after the last merge
+             decision: keep; the paired defect measure did not worsen (R3)
 ```
 
 ## Anti-patterns
@@ -325,8 +332,9 @@ An over-engineering trigger after a new control gate, raised with its attributio
 - **Changing several things at once, or changing without a before number.** With no stated expectation and one change, a movement cannot be attributed; record one change, its expected movement, and before and after numbers (R6).
 - **Lagging outcomes only.** A stall on a person shows up in cycle time days later; leading indicators with item IDs surface it while it can still be cleared (R7).
 - **Metrics from checks the agent can edit, and sudden jumps accepted at face value.** A pass rate that the measured agent can change is not evidence; when the number jumps, inspect the items behind it for skipped checks, easier changes, class-mix shifts or missing records before accepting it (R8).
-- **Adding another gate when flow worsens after the last one.** Every control was individually justified and the whole line still stalls; when cycle time or backlog worsens after a new review or control gate, measure the wait on that gate and simplify or remove it rather than adding another round or approval (R9).
+- **Adding another gate when flow worsens after the last one.** Every control was individually justified and the whole line still stalls; when cycle time or backlog worsens after a new review or control gate, measure the wait on that gate, and when the attribution confirms the gate the owner simplifies or removes it rather than adding another round or approval (R9).
 - **A trigger with no attribution.** An alert that says flow worsened, but not since when or at which gate, starts an argument, not an analysis; the trigger carries the date the control was added, the window where the worsening began, the gate's wait before and after, and the item IDs it held (R9).
+- **Removing a gate the attribution does not confirm.** When the worsening began before the control was added, or the gate's wait did not change, the gate is not the cause; a gate that still stops critical and high findings before merge is short of capacity, not over-engineered (R9).
 
 ## Checklist
 
@@ -338,4 +346,4 @@ An over-engineering trigger after a new control gate, raised with its attributio
 - [ ] The scorecard has a fixed review cadence; each improvement changes one thing, states the expected movement, and records before and after numbers (R6)
 - [ ] Leading indicators with item IDs — open critical/high findings, oldest ready item's age, check failure rate, rounds in flight, time waiting on a control gate or human approval by named gate, person-waiting queue — are shown beside the lagging outcomes (R7)
 - [ ] Metric sources are checks the agent does not control or cannot edit; any sudden improvement is inspected at item level before it is accepted (R8)
-- [ ] Worsening cycle time or a growing backlog after a new review or control gate raises an over-engineering trigger that carries its attribution — the window where the worsening began beside the control's date, the gate's wait before and after, and the items it held — and the gate is then simplified or removed instead of another round or approval being added, without weakening verification (R9)
+- [ ] Worsening cycle time or a growing backlog after a new review or control gate raises an over-engineering trigger that carries its attribution — the window where the worsening began beside the control's date, the gate's wait before and after, and the items it held; when the attribution confirms the gate, the owner simplifies or removes it as one recorded change instead of another round or approval being added, without weakening verification (R9)
