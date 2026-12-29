@@ -1,18 +1,18 @@
 ---
 title: Score agent and factory effectiveness with a small outcome scorecard
-description: Keep one small scorecard of outcome metrics for agents and the factory — escaped defects paired with speed, distributions, rework by model, cost and human effort — measured from recorded evidence and reviewed on a cadence.
+description: Keep one small scorecard of outcome metrics for agents and the factory — escaped defects paired with speed, distributions, rework by model, cost and human effort — measured from recorded evidence, reviewed on a cadence, and raising an attributed over-engineering trigger when flow worsens after a new gate.
 id: BP-0190
 domain: D.OPS.EVL
 type: guideline
 roles: [orchestrator, planner]
 stage: [plan, operate]
 status: draft
-version: 1.0.0
-rule_ids: [R1, R2, R3, R4, R5, R6, R7, R8]
-updated: 2026-12-22
-reviewed: 2026-12-22
-review_by: 2027-06-22
-related: [BP-0051, BP-0098, BP-0156, BP-0180, BP-0183, BP-0102, BP-0103, BP-0038, BP-0127, BP-0110, BP-0049]
+version: 1.1.0
+rule_ids: [R1, R2, R3, R4, R5, R6, R7, R8, R9]
+updated: 2026-12-29
+reviewed: 2026-12-29
+review_by: 2027-06-29
+related: [BP-0051, BP-0098, BP-0156, BP-0180, BP-0183, BP-0102, BP-0103, BP-0038, BP-0127, BP-0110, BP-0049, BP-0188]
 superseded_by: null
 sources:
   - title: "DORA — DORA's software delivery metrics: the four keys"
@@ -54,15 +54,21 @@ sources:
 
 ### Show leading indicators beside the outcomes
 
-7. **SHOULD** show leading indicators (open critical or high findings in review, oldest ready item's age, check failure rate, rounds in flight, queue waiting on a person) next to the lagging outcomes, with each item's ID ([BP-0051](/operations/observability/observe-agent-workflows/) rule 6, [BP-0110](/multi-agent-systems/coordination-handoff/sweep-open-work-for-stalls-instead-of-trusting-assignments/)).
+7. **SHOULD** show leading indicators (open critical or high findings in review, oldest ready item's age, check failure rate, rounds in flight, time an item waits on a control gate or human approval by named gate, queue waiting on a person) next to the lagging outcomes, with each item's ID ([BP-0051](/operations/observability/observe-agent-workflows/) rule 6, [BP-0110](/multi-agent-systems/coordination-handoff/sweep-open-work-for-stalls-instead-of-trusting-assignments/)).
 
 ### Trust only checks the agent cannot edit, and inspect jumps
 
 8. **MUST** take metrics an agent can influence from checks the agent does not control or cannot edit, and inspect the items behind any sudden improvement before accepting it as real ([BP-0102](/agent-engineering/workflow/earn-agent-autonomy-with-verification-evidence/) rule 7).
 
+### Treat worsening flow as an over-engineering signal
+
+9. **SHOULD** treat cycle time worsening against its baseline, or a growing open backlog ([BP-0188](/operations/observability/make-the-work-backlog-observable-count-it-age-it-alarm-on-it/)), after adding one or more review or control gates as an over-engineering signal. Attribute it by gate: when the gate was added, and the wait and rework rounds it caused before and after ([BP-0098](/operations/observability/measure-agent-line-flow-not-just-individual-runs/) rules 3 and 6). Where gates overlap, assess them together. The owner then simplifies or removes a gate before any round or approval is added, and checks that escaped defects did not worsen (rule 3).
+
 ## When to apply
 
 An agent factory or team collects plenty of activity — merges, tokens, runs — and almost no effectiveness numbers, so improvements are guessed and regressions are noticed late. Existing practices cover pieces: per-workflow telemetry ([BP-0051](/operations/observability/observe-agent-workflows/)), line-flow metrics such as cycle time, WIP and rework ([BP-0098](/operations/observability/measure-agent-line-flow-not-just-individual-runs/)), exploit rate in evaluations ([BP-0156](/operations/evaluation/measure-the-exploit-rate-not-just-the-pass-rate/)), routing by verified outcomes ([BP-0180](/operations/model-gateways-routing/govern-adaptive-model-routing-by-verified-outcomes-and/)) and autonomy evidence ([BP-0102](/agent-engineering/workflow/earn-agent-autonomy-with-verification-evidence/)). What is missing is the small set of outcome measures that tells an owner whether the agents and the factory are getting better: how many defects escape past review, how much rework each change takes and by which model, how long a change takes and where it waits on a person, what a merged change costs, and how often a person has to intervene. Without written definitions a raw count (merges per week, tokens per day) rises while quality falls. Example: a build loop merged agent pull requests with a first-pass approval rate of about one in three on security-sensitive changes and one pull request through fourteen review rounds on a fast model, before anyone had a number that said the model assignment was wrong.
+
+The scorecard must also guard against the process itself: over-engineering can occur and causes a large drop in agent and workflow performance. Example: in one agent factory, a one-hour approval-automation change took most of a working day, and its main cost was rework: ten rounds of fix and re-review, while the open pull request backlog grew to twelve — each control was individually justified, and no metric said the gates now cost more than the work they protected. The changes made were a linked commit identity, an owner emergency bypass, pull requests opened by the agents' own App, review only at the ready-to-merge revision, and required GitHub approvals cut to zero. Median cycle time recovered partly; the 85th percentile and the backlog did not.
 
 Apply this practice to any agent factory, team or delivery loop that repeatedly produces changes its owner wants to improve. Use [BP-0051](/operations/observability/observe-agent-workflows/) for per-workflow telemetry, [BP-0098](/operations/observability/measure-agent-line-flow-not-just-individual-runs/) for station-level flow and [BP-0127](/operations/evaluation/bind-every-model-metric-to-its-model-and-data-versions/) when comparing model versions; this practice owns the scorecard that sits above them and the rules for reading it honestly.
 
@@ -74,8 +80,9 @@ Apply this practice to any agent factory, team or delivery loop that repeatedly 
 4. Compute each metric as a distribution: median and 85th percentile with the items at and above the 85th percentile listed. Stratify every comparison by change class so documentation, feature and security-sensitive changes are not averaged together. Count request-changes review rounds and items returned to an implementer as flow cost alongside cycle time (R4).
 5. For each review round, record the resolved builder model from the gateway usage record (not the client's echoed name), the role and the change class. Report rework rounds and first-pass approval by model within each class. A model whose sustained rework rate sits above the class baseline is a signal to review that role's model or effort assignment, after ruling out reviewer strictness, specification and harness causes ([BP-0183](/operations/observability/attribute-failed-agent-attempts-before-updating-model-scores/)) (R5).
 6. Put the scorecard review on a fixed cadence, for example weekly or every release. For each improvement, change one thing, state the expected movement before the change, and append the before and after numbers and the window beside the change record (R6).
-7. On the same view, show the leading indicators with item IDs — open critical and high findings in review, oldest ready item's age, check failure rate, rounds in flight, and the queue waiting on a person — next to the lagging outcomes, so a stall is visible before it shows up in cycle time (R7).
+7. On the same view, show the leading indicators with item IDs — open critical and high findings in review, oldest ready item's age, check failure rate, rounds in flight, the time an item waits on a control gate or human approval by named gate, and the queue waiting on a person — next to the lagging outcomes, so a stall is visible before it shows up in cycle time (R7).
 8. Before trusting a metric, confirm the check behind it is not editable by the agents it measures (required checks and branch rules on the default branch, gateway records, merge history). When a metric improves suddenly, sample the items behind it first: look for skipped or weakened checks, smaller or easier changes, a shift in change-class mix, a shorter observation window or missing records, and reject or annotate the number if any explains it (R8).
+9. When cycle time worsens against its baseline, or the open backlog grows, after one or more review or control gates are added, raise the over-engineering trigger with its attribution by gate: when each gate was added, and the wait and rework rounds it caused before and after. A gate is confirmed when its wait or the rework rounds it returned grew after it was added. Assess gates added close together as a group, and do not clear them because no single one explains the slowdown. The owner then simplifies or removes a gate, one recorded change at a time (R6), and checks that the paired escaped-defect measure did not worsen (R3, R9).
 
 ## Examples
 
@@ -181,6 +188,8 @@ leading indicators
   oldest ready item: #440 ready 31h, waiting on a person
   check failure rate: 0.22 (11/50 runs)
   rounds in flight: 7
+  gate wait, open items by named gate: review 2 (#445 31h, #446 18h); owner approval 1 (#447 9h)
+  gate wait on merged items: p50 1.8  p85 9.4 (items >= p85: 5; top: #404 14h at review, #419 12h at owner approval)
   queue waiting on a person: 3
 ```
 
@@ -293,6 +302,25 @@ A change record states the expected movement before the change, changes one thin
              decision: keep; reviewed at weekly scorecard. Next experiment: effort medium -> high, model-a unchanged
 ```
 
+A second factory raises an over-engineering trigger after a new control gate. It is one change record: one change, its expected movement, and before and after numbers (R3, R6, R9):
+
+```text
+2026-12-24  trigger (R9): cycle-time p50 9h -> 31h and open pull request backlog 3 -> 12 since 2026-12-22,
+                       when a required-review ruleset was added; by gate, before -> after:
+                       wait p50 2h -> 22h (measured separately from work time); rework rounds returned
+                       per change p50 1 -> 5; items held: #502 31h, #505 26h
+                       sample: before n=24 changes (2026-12-08..2026-12-21); after n=9 (2026-12-22..2026-12-24)
+             decision: the gate is confirmed: its wait and its rework grew; the owner changes one thing:
+                       one review at the ready-to-merge revision replaces a review round on every revision
+             expected:  wait p50 22h -> <= 6h; rework rounds p50 5 -> <= 2; cycle-time p50 31h -> <= 12h;
+                       backlog 12 -> <= 4; change-failure-rate stays <= 0.08 (baseline 0.06, n=34)
+             window:    merges 2026-12-24..2027-01-06 (n=20); follow each merge for 14d
+2027-01-07  after (flow):  wait p50 4h  rework rounds p50 1  cycle-time p50 11h  backlog 3  (n=20)
+2027-01-21  after (pair):  change-failure-rate 0.05 = 1/20 (#518 revert); observation closed 2027-01-20,
+                       14d after the last merge
+             decision: keep; the paired defect measure did not worsen (R3)
+```
+
 ## Anti-patterns
 
 - **A dashboard of merges per week and tokens per day.** Activity rises while quality falls because nothing in the view measures outcome; the scorecard is outcome metrics with a paired defect measure, not activity counters (R1, R3).
@@ -305,6 +333,9 @@ A change record states the expected movement before the change, changes one thin
 - **Changing several things at once, or changing without a before number.** With no stated expectation and one change, a movement cannot be attributed; record one change, its expected movement, and before and after numbers (R6).
 - **Lagging outcomes only.** A stall on a person shows up in cycle time days later; leading indicators with item IDs surface it while it can still be cleared (R7).
 - **Metrics from checks the agent can edit, and sudden jumps accepted at face value.** A pass rate that the measured agent can change is not evidence; when the number jumps, inspect the items behind it for skipped checks, easier changes, class-mix shifts or missing records before accepting it (R8).
+- **Adding another gate when flow worsens after the last one.** Every control was individually justified and the whole line still stalls; when cycle time or backlog worsens after new gates are added, attribute it by gate — when each was added, and the wait and rework rounds it caused before and after — and the owner simplifies or removes a gate rather than adding another round or approval (R9).
+- **A trigger with no attribution.** An alert that says flow worsened, but not which gate was added when, or how its wait and rework rounds changed, starts an argument, not an analysis; the trigger carries each gate's date, and its wait and rework rounds before and after (R9).
+- **Removing a gate the attribution does not confirm.** A gate is cleared only if neither its wait nor the rework rounds it returned grew after it was added (R9).
 
 ## Checklist
 
@@ -314,5 +345,6 @@ A change record states the expected movement before the change, changes one thin
 - [ ] Metrics are reported as median and 85th percentile with the items behind them, compared within like-for-like change classes; rework rounds and returned items count as flow cost (R4)
 - [ ] Rework and first-pass approval are attributed to resolved model, role and change class, and a sustained rate above the class baseline triggers a review of the role's model or effort assignment (R5)
 - [ ] The scorecard has a fixed review cadence; each improvement changes one thing, states the expected movement, and records before and after numbers (R6)
-- [ ] Leading indicators with item IDs — open critical/high findings, oldest ready item's age, check failure rate, rounds in flight, person-waiting queue — are shown beside the lagging outcomes (R7)
+- [ ] Leading indicators with item IDs — open critical/high findings, oldest ready item's age, check failure rate, rounds in flight, time waiting on a control gate or human approval by named gate, person-waiting queue — are shown beside the lagging outcomes (R7)
 - [ ] Metric sources are checks the agent does not control or cannot edit; any sudden improvement is inspected at item level before it is accepted (R8)
+- [ ] Cycle time worsening against its baseline, or a growing backlog, after one or more review or control gates are added raises an over-engineering trigger attributed by gate — when each gate was added, and the wait and rework rounds it caused before and after, with overlapping gates assessed together; the owner simplifies or removes a gate as one recorded change instead of another round or approval being added, and escaped defects did not worsen (R9)
