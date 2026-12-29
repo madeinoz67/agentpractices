@@ -7,6 +7,9 @@
   "private": true,
   "packageManager": "bun@1.4.5",
   "workspaces": ["packages/*"],
+  "overrides": {
+    "domutils": "^4.1.0"
+  },
   "scripts": {
     "dev": "astro dev",
     "cli:test": "bun test packages/cli/tests",
