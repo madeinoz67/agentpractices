@@ -1,6 +1,6 @@
 ---
 title: Split oversized changes before requesting another review
-description: When an agent-built change passes the repository's size limit or accumulates two rejected review rounds, split it into parts cut fresh from the default branch, each mapped to the open findings, before another review is requested.
+description: When a change exceeds the repository's stated size limit, or another review round would exceed the round cap the repository declared, split it into parts cut fresh from the default branch, each mapped to the open findings, before another review is requested.
 id: BP-0192
 domain: D.SWE.VCS
 type: guideline
@@ -17,50 +17,47 @@ superseded_by: null
 sources:
   - title: Google Engineering Practices — Writing small CLs
     url: https://google.github.io/eng-practices/review/developer/small-cls.html
-    note: Grounds every rule — small changes review faster and more thoroughly, a reviewer may reject a change solely for being too large, related test code stays with its change, and the split is planned before coding starts rather than invented afterwards.
+    note: Grounds what it covers — small changes review faster and more thoroughly, a reviewer may reject a change solely for being too large, related test code stays with its change, and splits are planned before coding starts. It does not cover round caps, cutting parts fresh from the default branch, or finding maps; the round cap comes from BP-0036 rule 10, and the cut and the finding map are unsourced project experience.
 ---
 
-Large agent-built changes review slowly and review badly. Each round makes a reviewer re-read a big diff, findings arrive faster than they are fixed, and review capacity is spent on work that cannot merge in its current shape. One repository's record shows the pattern and its correction: a 2,300-line pull request reached five review rounds before it was split into three parts; a related oversized pull request was closed unmerged with its substance redistributed to tighter branches; meanwhile the smallest changes moved fastest — a small fix-pass merged cleanly and a zero-finding pair passed in one round. That repository's owner then made the rule standing.
+Large agent-built changes review slowly and review badly. Each round makes a reviewer re-read a big diff, findings arrive faster than they are fixed, and review capacity is spent on work that cannot merge in its current shape. The experience behind this practice comes from one repository's record — unsourced project experience of this corpus's owner, not a published source: a 2,300-line pull request reached five review rounds before it was split into three parts; a related oversized pull request was closed unmerged with its substance redistributed to tighter branches; meanwhile the smallest changes moved fastest, with a small fix-pass merging cleanly and a zero-finding pair passing in one round. That repository's owner then made the rule standing.
 
-Sizing practices cover the start of the work: [BP-0008](/agent-engineering/workflow/decompose-tasks/) decomposes tasks into units before they are built, and [BP-0034](/software-engineering/version-control-review/make-agent-commits-reviewable/) rule 9 asks for pull requests small enough to review in one sitting. Neither governs the mid-flight moment: the change is already built, already partially reviewed, and too big. This practice does. It gives the split two triggers, a procedure for cutting the parts, and a fallback cut that is defined before the pressure arrives.
+The neighbouring practices each cover one part of this ground. [BP-0008](/agent-engineering/workflow/decompose-tasks/) decomposes tasks into units before they are built, and [BP-0034](/software-engineering/version-control-review/make-agent-commits-reviewable/) rule 9 asks for pull requests small enough to review in one sitting. [BP-0036](/software-engineering/version-control-review/review-agent-written-changes/) rule 10 bounds the review-and-fix loop with a declared round cap and leaves a choice when a round would exceed it: split the change, or escalate to the owner. What none of them governs is the split itself — when the mid-flight cut must happen once the change is built, partially reviewed and too big, how the parts are cut, and what each part owes the findings already on record. This practice governs that cut.
 
 ## Rules
 
-1. **MUST** split the change before requesting another review round when it passes the repository's stated size limit (for example 500 changed lines, tests excluded) or when the pull request has accumulated two rejected review rounds — whichever happens first. The round trigger is the implementer's side of the review-loop cap in [BP-0036](/software-engineering/version-control-review/review-agent-written-changes/) rule 10: when either condition fires, the next action is a split, not another round on the same diff.
-2. **SHOULD** cut each part fresh from the default branch rather than carving the rejected pull request. Give each part an explicit mapping of every open review finding to the part that answers it, and give each part its own tests.
+1. **MUST** split the change before requesting another review round when it exceeds the repository's stated size limit. **MUST** act the same way when another round would exceed the round cap the repository declared under [BP-0036](/software-engineering/version-control-review/review-agent-written-changes/) rule 10: split the change when it has independently reviewable seams, and escalate to the owner when it does not — never request another round on the unchanged diff. Size is measured one way: changed lines excluding tests, with a whole deleted file counted as one line and a mechanical rewrite by a trusted tool that the checks cover counted as smaller than its raw line count. **MUST NOT** split one decision across parts ([BP-0008](/agent-engineering/workflow/decompose-tasks/) rule 6); decisions that change together stay together, whichever trigger fired.
+2. **SHOULD** cut each part fresh from the default branch rather than carving the rejected pull request. Give each part an explicit mapping of every open review finding to the part that answers it, and give each part its own tests. A part that cannot pass the repository's checks without an unmerged earlier part is stacked on that part: it says so in its description and passes the checks on top of it.
 3. **MAY** pre-define a fallback cut when the change starts: the seams at which the work would split, with the finding classes each seam would absorb. The split is then executed rather than invented under review pressure.
 
 ## When to apply
 
-From the moment a change is built and under review until it merges. The practice fires mid-flight — after a rejected review round, or as fixes land and the diff grows past the limit. It does not replace sizing work before the build; it takes over when that sizing was missed or the change grew in review.
+From the moment a change is built and under review until it merges. The practice fires mid-flight — when the diff exceeds the limit stated for the repository, or when the next round would exceed the declared cap. It does not replace sizing work before the build; it takes over when that sizing was missed or the change grew in review.
 
-Reviewers hold the loop cap ([BP-0036](/software-engineering/version-control-review/review-agent-written-changes/) rule 10); the implementer or orchestrator holds this practice. When the repository states no size limit, set one before the next change starts — 500 changed lines with tests excluded is a workable default — and record it where agents read it (for example `AGENTS.md`).
-
-Measure size as a reviewer reads it. A deleted file is close to free, and a mechanical rewrite by a trusted tool that the checks cover reviews smaller than its line count. Tests are excluded from the count, but a part still carries its own tests (rule 2).
+Reviewers hold the loop cap ([BP-0036](/software-engineering/version-control-review/review-agent-written-changes/) rule 10); the implementer or orchestrator holds this practice. When the repository states no size limit, set one before the next change starts — 500 changed lines, measured as rule 1 defines size, is a workable default — and record it where agents read it (for example `AGENTS.md`).
 
 ## Procedure
 
-1. **Detect the trigger.** After each rejected round, and as fixes land, count changed lines excluding tests, and count the pull request's rejected rounds.
+1. **Detect the trigger.** Measure size as rule 1 defines it — after each rejected round and as fixes land — and compare the pull request's next round against the cap declared under [BP-0036](/software-engineering/version-control-review/review-agent-written-changes/) rule 10.
 2. **Stop fixing.** Do not request another round on the same diff; further fixes widen it.
 3. **Inventory the open findings.** List every finding from every round that is not yet resolved, labelled by class: defect, weakened verification, scope creep, security, naming and structure.
-4. **Choose seams** a reviewer can verify independently: separate refactorings from behaviour changes, group by file set or by vertical feature. Use the fallback cut if one was defined at the start.
-5. **Cut each part fresh from the default branch.** Branch from it, then bring in only that part's changes from the rejected work — whole files by checkout, interleaved changes by cherry-pick or re-apply — and resolve conflicts per part.
+4. **Choose seams** a reviewer can verify independently: separate refactorings from behaviour changes, group by file set or by vertical feature. Use the fallback cut if one was defined at the start. A seam that would split one decision across parts is not a seam ([BP-0008](/agent-engineering/workflow/decompose-tasks/) rule 6).
+5. **Cut each part fresh from the default branch.** Fetch, branch from the default branch, then apply only that part's changes from the rejected work as a path-limited three-dot diff with a three-way apply — this keeps fixes merged to the default branch after the rejected branch was cut, and carries the branch's deletions. Resolve conflicts per part.
 6. **Map every open finding** to the part that answers it, in that part's description. A finding no part answers is either out of scope or needs its own part; say which.
-7. **Give each part its own tests** and run the repository's checks on the part alone. A part that cannot pass without an unmerged earlier part is stacked on that part and says so.
+7. **Give each part its own tests** and run the repository's checks on the part alone. A part that cannot pass without an unmerged earlier part is stacked on that part and says so (rule 2).
 8. **Close or convert the rejected pull request.** Redistribute its substance, link each part to it, and let each part be reviewed on its own record.
 
 ## Examples
 
-The incident that made the rule standing: a 2,300-line agent-built pull request went five review rounds. At the split it became three parts cut fresh from the default branch — the refactorings the change had absorbed, the core behaviour with its tests, and the configuration and documentation. Every open finding was mapped into the core or the configuration part. The parts merged; the original shape did not.
-
-Cutting a part fresh:
+Cutting a part fresh, keeping later default-branch fixes and carrying the branch's deletions:
 
 ```sh
+git fetch origin
 git switch -c fix/42-part-core origin/main
-git checkout <rejected-branch> -- src/core/ tests/core/
-# For changes interleaved with other parts, cherry-pick the commits that
-# belong to this part and re-apply the rest on the next part's branch.
+git diff --binary origin/main...<rejected-branch> -- src/core tests/core | git apply --3way --index
 ```
+
+The three-dot diff is taken against the merge base, so only the rejected branch's changes to those paths are applied; `--3way` replays them on the fresh default branch, so fixes merged to `main` after the rejected branch was cut survive, and files the rejected branch deleted under the path are deleted in the part.
 
 A fallback cut recorded when the change starts:
 
@@ -91,15 +88,17 @@ A finding map in a part's description:
 
 - Requesting "one more round" on the oversized diff because the fixes are almost done.
 - Carving the rejected pull request by deleting hunks in place, so each part still shows the history of the rejected shape.
-- Splitting by layer — all models, then all handlers, then all tests — so no part can be verified alone.
+- **Whole-file checkout from a stale branch** (`git checkout <rejected-branch> -- src/`): it copies the branch's old version of every file, silently reverting fixes merged to the default branch since the branch was cut, and it cannot carry the branch's deletions.
+- Layer splits that cannot be verified alone — all models, then all handlers, then all tests — when a self-contained part was possible. Horizontal splits are legitimate when each part stands alone (a schema change with its consumer); the failure is a split no part of which can be accepted on its own.
 - Splitting without a finding map, so findings drift between parts and close silently.
 - Splitting and leaving the rejected pull request open: two records of the same work, twice the review.
-- Declaring no size limit, then arguing about what "oversized" means at round three.
+- Declaring no size limit, then arguing about what "oversized" means at the cap.
 
 ## Checklist
 
-- [ ] The change was split before another review round was requested once the size limit or two rejected rounds was reached (R1)
+- [ ] The change was split before another review round was requested once it exceeded the stated size limit, or was split or escalated when the next round would exceed the declared cap (R1)
+- [ ] No part splits one decision across parts (R1)
 - [ ] Each part was cut fresh from the default branch, not carved from the rejected pull request (R2)
 - [ ] Every open review finding is mapped to the part that answers it, in that part's description (R2)
-- [ ] Each part carries its own tests and passes the repository's checks alone (R2)
-- [ ] A fallback cut was defined when the change started, or its absence recorded as a lesson (R3)
+- [ ] Each part carries its own tests and passes the repository's checks alone, or is stacked on the part it depends on and says so (R2)
+- [ ] A fallback cut was defined when the change started (R3)
