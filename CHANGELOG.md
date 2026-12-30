@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- BP-0149 1.1.0: new rule 9 (`R9`) grants an agent the reversible form of a capability when one exists (create a draft instead of sending the message, open a pull request instead of pushing to the default branch) and keeps the irreversible form behind an explicit check (BP-0176), so the irreversible tier of the tool set shrinks before a change is proposed and classified; rule 7's conversion at change-planning time is unchanged, and rules 1 to 8 keep their text and IDs `R1` to `R8` (#388).
 - BP-0194 Audit the reviewer against jobs with known truth (D.OPS.EVL, draft) (#387).
 - BP-0162 3.0.0: R16, R17 and R18 are retired and replaced by R12, R13 and R14, whose text they repeated byte for byte, so one obligation no longer carries two permanent rule IDs; no obligation changes, no surviving rule is reworded, and the two remaining rules keep their IDs `R19` and `R20` but are now numbered 16 and 17 (#392).
 - BP-0193 Let an allowed-moves table decide the agent's next state (D.AGT.WF, draft) (#386).
