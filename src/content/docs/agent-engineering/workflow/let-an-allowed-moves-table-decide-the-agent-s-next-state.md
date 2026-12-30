@@ -36,9 +36,9 @@ The neighbouring practices each cover one part of this ground. [BP-0002](/agent-
 
 1. **MUST** run the agent's work as named states — planning, acting, checking, delivering and waiting, or whatever names the job needs — and declare every permitted transition in a table the harness reads, with one row per state listing the states it may go to next, so that the whole control policy fits on one screen a person can read before the run starts.
 2. **MUST** check each state change the model requests against that table in code, before the requested action runs, and refuse any transition the table does not contain: the model suggests the next state, and the table decides. The refusal returns the current state and the moves that are allowed, so the model can choose again rather than guess. This governs requested state changes only; what a state may do once the run is in it is rule 4, and the table on its own does not stop a tool that reaches the same result without requesting a transition.
-3. **MUST** make every path to an externally visible result — a pull request, a sent message, a deployment — pass through a checking state, including a path that goes through waiting, and take the transition out of checking to the delivering state only when the controller's own run of the acceptance predicate passes on the current output ([BP-0161](/agent-engineering/workflow/decide-done-with-a-controller-run-acceptance-predicate/) rules 1 and 2). A listed arrow is necessary and not sufficient: a transition whose guard is not satisfied is refused even though the table contains it. An approval counts only for the output it was given for, and a refusal, a timeout, or no answer at all blocks delivery outright (rule 5). Give the delivering state a declared failure exit, so a delivery that fails returns the run to a state with a way forward instead of stranding it.
+3. **MUST** make every path to an externally visible result — a pull request, a sent message, a deployment — pass through a checking state, including a path that goes through waiting, and take the transition out of checking to the delivering state only when the controller's own run of the acceptance predicate passes on the current output ([BP-0161](/agent-engineering/workflow/decide-done-with-a-controller-run-acceptance-predicate/) rules 1 and 2). A listed arrow is necessary and not sufficient: a transition whose guard is not satisfied is refused even though the table contains it. An approval counts only for the output it was given for, and once a person has been asked to approve the delivery, anything other than a yes for the current output blocks it (rule 5). Give the delivering state a declared failure exit, so a delivery that fails returns the run to a state with a way forward instead of stranding it.
 4. **MUST** scope what each state may touch, not only which state may follow which: give the planning state read-only tools, confine the tools and credentials that can produce an externally visible result to the delivering state, and bar every general-purpose tool in the other states — a shell, network access, or a broad token — that can reach the same result without a transition. The harness rejects a tool call that is not in the current state's set. Take the checking state's checks from a protected baseline, or detect a change to the tests and to the check configuration and send it for the approval [BP-0038](/software-engineering/testing/keep-tests-honest/) rule 6 requires, and run the checks against a read-only or disposable copy of the output.
-5. **SHOULD** express waiting for a person as a state in the table, reachable from every state that may need one, rather than as a feature bolted on outside the loop. On entering it the run persists the state it came from, what was asked, and an identifier of the output it concerned, and then ends its process; a later process resumes it and the controller returns the run to that originating state ([BP-0140](/agent-engineering/workflow/make-agent-runs-durable-and-bound-every-wait/) rules 1 and 4). Record the answer whether it is a yes or a no. Once a person has been asked to approve, delivery needs a yes for the current output: a no, a timeout, or no answer at all blocks it, and a later no replaces an earlier yes. An approval counts only for the output it was given for, and a changed output is checked again before delivery. Before a delivery is retried, check whether it already happened ([BP-0140](/agent-engineering/workflow/make-agent-runs-durable-and-bound-every-wait/) rule 4). How long the wait may last before it reports a timeout stays bounded under rule 2 of that practice. Waiting is not a way round [BP-0176](/security-safety/least-privilege-secrets/give-every-action-a-kind-and-decide-allow-ask-or-refuse-per/) rule 8: in the unattended mode a kind that rule turns into a refusal stays refused, and entering the waiting state does not turn it back into an ask.
+5. **SHOULD** express waiting for a person as a state in the table, reachable from every state that may need one, rather than as a feature bolted on outside the loop. On entering it the run persists the state it came from, what was asked, and an identifier of the output it concerned, and then ends its process; a later process resumes it and the controller returns the run to that originating state ([BP-0140](/agent-engineering/workflow/make-agent-runs-durable-and-bound-every-wait/) rules 1 and 4). Record the answer whether it is a yes or a no. Only an answer to a request to approve that delivery counts as approval. Once a person has been asked to approve, delivery needs a yes for the current output: a no, a timeout, or no answer at all blocks it, and a later no replaces an earlier yes. An approval counts only for the output it was given for, and a changed output is checked again before delivery. Before a delivery is retried, check whether it already happened ([BP-0140](/agent-engineering/workflow/make-agent-runs-durable-and-bound-every-wait/) rule 4). How long the wait may last before it reports a timeout stays bounded under rule 2 of that practice. Waiting is not a way round [BP-0176](/security-safety/least-privilege-secrets/give-every-action-a-kind-and-decide-allow-ask-or-refuse-per/) rule 8: in the unattended mode a kind that rule turns into a refusal stays refused, and entering the waiting state does not turn it back into an ask.
 6. **SHOULD** declare the exits from a stuck run as transitions in the table — back to planning with what it learned, and then to asking a person — instead of leaving the model to decide when to stop. Treat this as a separate, earlier trigger to replan: it never resets, replaces or extends any counter of [BP-0162](/agent-engineering/workflow/stop-a-refinement-loop-when-the-output-stops-changing/), and reaching a limit of that practice still stops the run. Keep its count in controller state the agent cannot edit ([BP-0162](/agent-engineering/workflow/stop-a-refinement-loop-when-the-output-stops-changing/) rule 5), and make the controller take the stuck transition, not the model. A lower count of failing tests is not an improvement in the sense [BP-0162](/agent-engineering/workflow/stop-a-refinement-loop-when-the-output-stops-changing/) rule 9 gives that word.
 
 ## When to apply
@@ -56,7 +56,7 @@ It is not needed for a single fixed list of actions that never changes and canno
 3. **Guard the arrows that matter.** A listed transition is necessary and not sufficient, so put its guard in code. The transition out of checking to the delivering state runs the controller's own acceptance predicate on the current output and is taken only when it passes ([BP-0161](/agent-engineering/workflow/decide-done-with-a-controller-run-acceptance-predicate/) rules 1 and 2). No path reaches a delivery without passing through that state, including a path that goes through waiting (rule 3).
 4. **Write the transition check in code.** Between the model's answer and the action it asks for, look the requested transition up in the table and refuse anything not in it, returning the current state and the allowed moves (rule 2).
 5. **Set what each state may touch.** Give each state its own tool set and its own credentials: read-only while planning, the editor and the test runner while acting, the tools and credentials that produce the externally visible result only in the delivering state, and no shell, network access or broad token anywhere else that can reach the same result. Have the harness reject a tool call that is not in the current state's set. Take the checking state's checks from a protected baseline, or detect a change to the tests or to the check configuration and send it for the approval [BP-0038](/software-engineering/testing/keep-tests-honest/) rule 6 requires, and run the checks against a read-only or disposable copy (rule 4).
-6. **Put waiting in the table.** Make it reachable from every state that may need a person, and give the delivering state a failure exit. On entering waiting, persist the state the run came from, what was asked, and an identifier of the output it concerned, then end the process; when the answer arrives, a new process loads the run and the controller returns it to that originating state. Record the answer whether it is a yes or a no, and treat a timeout or no answer as a no. Count the answer as an approval only for that output, and check a changed output again before delivering. Before retrying a delivery, record the attempt and check whether it already happened ([BP-0140](/agent-engineering/workflow/make-agent-runs-durable-and-bound-every-wait/) rule 4) (rule 5).
+6. **Put waiting in the table.** Make it reachable from every state that may need a person, and give the delivering state a failure exit. On entering waiting, persist the state the run came from, what was asked, and an identifier of the output it concerned, then end the process; when the answer arrives, a new process loads the run and the controller returns it to that originating state. Record the answer whether it is a yes or a no, and treat a timeout or no answer as a no. Count the answer as an approval only for that output, and only when the question was a request to approve that delivery. Before retrying a delivery, check whether it already happened ([BP-0140](/agent-engineering/workflow/make-agent-runs-durable-and-bound-every-wait/) rule 4) (rule 5).
 7. **Declare the stuck exits.** Name the measure the replan trigger counts, keep its count in controller state the agent cannot edit, and add the arrows back to planning and then to asking a person, with the second exit as its own field. Make the controller take that transition, not the model. Keep it separate from the [BP-0162](/agent-engineering/workflow/stop-a-refinement-loop-when-the-output-stops-changing/) counters: it never resets, replaces or extends one, and reaching a limit of that practice still stops the run (rule 6).
 8. **Read the table before the first run.** The whole policy should fit on one screen. If it does not, the states are not named tightly enough yet.
 
@@ -71,7 +71,7 @@ MOVES = {
     "planning":        ["acting", "waiting"],
     "acting":          ["checking", "waiting"],   # no arrow to delivering
     "checking":        ["acting", "planning", "delivering", "waiting"],
-    "delivering":      ["checking", "delivery_failed", "waiting"],
+    "delivering":      ["checking", "delivery_failed"],
     "delivery_failed": ["checking", "waiting"],
     "waiting":         [],   # resume is the controller's move, back to the originating state
     "delivered":        [],   # terminal: a delivered run has nowhere to go
@@ -85,21 +85,18 @@ class Run:
         self.state, self.output = "planning", output
         self.check = None       # (output digest, passed) from the controller's own run
         self.pending = None     # persisted on entering waiting
-        self.asked = False      # a person has been asked to approve this run
-        self.answer = None      # (output digest, True | False | None): yes, no, or no answer
-        self.attempted = None   # output digest of an unconfirmed delivery attempt
-        self.delivered = None   # output digest whose delivery is confirmed
+        self.approval = None    # None until a delivery approval is asked for, then (digest, True|False|None)
 
-    def advance(self, requested, question=None):
+    def advance(self, requested, question=None, approves_delivery=False):
         if requested not in MOVES[self.state]:
             return self.state, f"refused: {self.state} cannot go to {requested}; allowed: {MOVES[self.state]}"
         if requested == "delivering":
             ok, why = self.delivery_guard()
             if not ok:
                 return self.state, f"refused: {why}"
-        if requested == "waiting":              # one path in: persist on entry (rule 5)
-            self.pending = {"from": self.state, "asked": question, "output": digest(self.output)}
-            self.asked = True                   # from here on, delivery needs a yes
+        if requested == "waiting":
+            self.pending = {"from": self.state, "asked": question, "output": digest(self.output),
+                            "approves_delivery": approves_delivery}
         self.state = requested
         return self.state, None
 
@@ -110,51 +107,38 @@ class Run:
             return False, f"the acceptance run failed on output {self.check[0]}"
         if self.check[0] != digest(self.output):
             return False, "the output changed after the check passed; go to checking"
-        if self.asked:
-            if self.answer is None or self.answer[1] is not True:
+        if self.approval is not None:                     # a delivery approval has been asked for
+            if self.approval[1] is not True:
                 return False, "this output has no approval from a person; ask for it"
-            if self.answer[0] != digest(self.output):
+            if self.approval[0] != digest(self.output):
                 return False, "the approval on record is for an earlier output; ask for approval of the current output"
         return True, ""
 
     def run_check(self, predicate):
         self.check = (digest(self.output), bool(predicate(self.output)))
-        return self.check
 
     def resume(self, approved):
         p, self.pending = self.pending, None
-        self.state = p["from"]                 # back to the originating state
-        self.answer = (p["output"], approved)  # recorded whether it is yes, no, or no answer
+        self.state = p["from"]                        # back to the originating state
+        if p["approves_delivery"]:
+            self.approval = (p["output"], approved)  # only an approval request sets the approval
         return self.state
 
-    def deliver(self, send, already_happened=None):
-        d = digest(self.output)
-        if self.delivered == d and self.state in ("delivering", "delivered"):
-            return "already delivered", None   # report only; nothing is sent
+    def deliver(self, send):
         if self.state != "delivering":
             return None, "refused: not in the delivering state"
-        ok, why = self.delivery_guard()        # re-run on the current output, immediately before sending
+        ok, why = self.delivery_guard()   # re-run on the current output, immediately before sending
         if not ok:
             return None, f"refused: {why}"
-        if self.attempted == d:                # an earlier attempt has no confirmed result
-            seen = already_happened() if already_happened else None
-            if seen is True:
-                self.delivered = d
-                return "already delivered", None
-            if seen is None:                   # cannot be established: ask a person, do not resend
-                self.advance("waiting", "did the earlier delivery of this output happen?")
-                return None, "waiting: cannot establish whether the earlier delivery happened"
-        self.attempted = d                    # recorded before sending (BP-0140 rule 4)
+        # Contract: send must look for an existing result at the destination, for example an open
+        # pull request for this branch, before creating one, whatever the output digest, and must
+        # raise if it cannot tell (BP-0140 rule 4).
         try:
             send(self.output)
-        except TimeoutError as e:             # the send may have happened; only the reply was lost
+        except Exception as e:
             self.state = "delivery_failed"
-            return None, f"unconfirmed: {e}"
-        except OSError as e:                  # the send did not happen
-            self.attempted = None
-            self.state = "delivery_failed"
-            return None, str(e)
-        self.delivered, self.state = d, "delivered"
+            return None, f"unconfirmed: {e}"   # never "the send did not happen"
+        self.state = "delivered"
         return "delivered", None
 ```
 
@@ -162,100 +146,60 @@ The same guard, exercised. Every line below is an assertion that holds:
 
 ```python
 passing = lambda out: "OK" in out
+approval = "open the pull request?"
 
-# a) refused with no check run, and with a failing check
+# 1) delivery refused with no check, and with a failing check
 r = Run("v1 OK"); r.state = "checking"
 assert r.advance("delivering")[1] == "refused: no acceptance run on this output"
 r.output = "v1 broken"; r.run_check(passing)
 assert "the acceptance run failed" in r.advance("delivering")[1]
 
-# b) allowed after a passing check on the current output
+# 2) delivery allowed after a passing check, with no approval requested
 r.output = "v1 OK"; r.run_check(passing)
 assert r.advance("delivering") == ("delivering", None)
 
-# c) an approval after a passing check leads to delivery without replanning
+# 3) a yes allows delivery and resumes to checking, not planning
 r = Run("v1 OK"); r.state = "checking"; r.run_check(passing)
-assert r.advance("waiting", "approve the pull request?") == ("waiting", None)
-r.resume(approved=True)
-assert r.state == "checking"                        # the originating state, not planning
+r.advance("waiting", approval, approves_delivery=True); r.resume(True)
+assert r.state == "checking"
 assert r.advance("delivering") == ("delivering", None)
 
-# d) an approval followed by a changed output goes back for checking
+# 4) a no blocks delivery, and a later yes to an unrelated question does not unblock it
 r = Run("v1 OK"); r.state = "checking"; r.run_check(passing)
-r.advance("waiting", "approve the pull request?"); r.resume(True)   # approval bound to v1
-r.output = "v2 OK"                                # the output changed after the approval
-assert "go to checking" in r.advance("delivering")[1]               # refused, directed to checking
-r.state = "acting"                                # the run makes the change
-assert r.advance("checking") == ("checking", None)                  # back for checking
-r.run_check(passing)                              # a fresh check passes on v2
-assert "ask for approval of the current output" in r.advance("delivering")[1]  # v1's approval does not carry
+r.advance("waiting", approval, approves_delivery=True); r.resume(False)
+assert "no approval from a person" in r.advance("delivering")[1]
+r.advance("waiting", "is the naming fine?"); r.resume(True)
+assert "no approval from a person" in r.advance("delivering")[1]
 
-# e) planning -> waiting -> delivering is refused, at the table and at the guard
-r = Run("v1 OK")
-assert r.advance("waiting") == ("waiting", None)
+# 5) an approval for v1 does not carry to v2, and a new approval for v2 does
+r = Run("v1 OK"); r.state = "checking"; r.run_check(passing)
+r.advance("waiting", approval, approves_delivery=True); r.resume(True)
+r.output = "v2 OK"; r.state = "acting"; r.advance("checking"); r.run_check(passing)
+assert "ask for approval of the current output" in r.advance("delivering")[1]
+r.advance("waiting", approval, approves_delivery=True); r.resume(True)
+assert r.advance("delivering") == ("delivering", None)
+
+# 6) planning -> waiting -> delivering is refused
+r = Run("v1 OK"); r.advance("waiting", "need a decision")
 assert r.advance("delivering")[1] == "refused: waiting cannot go to delivering; allowed: []"
-r.state = "waiting"; r.check = None
-MOVES["waiting"] = ["delivering"]                  # a table that did contain the arrow
-assert r.advance("delivering")[1] == "refused: no acceptance run on this output"
-MOVES["waiting"] = []
 
-# f) a failed delivery has an exit, and a retry does not repeat a delivery that happened
-r = Run("v1 OK"); r.state = "checking"; r.run_check(passing); r.advance("delivering")
-assert r.deliver(lambda _: (_ for _ in ()).throw(OSError("push rejected")))[1] == "push rejected"
-assert r.state == "delivery_failed"
-assert r.advance("checking") == ("checking", None)  # the failure exit
-r.run_check(passing); r.advance("delivering")
-assert r.deliver(lambda _: None)[0] == "delivered"
-assert r.deliver(lambda _: None)[0] == "already delivered"
-
-# g) a refusal blocks delivery, including a no after an earlier yes
-r = Run("v1 OK"); r.state = "checking"; r.run_check(passing)
-r.advance("waiting", "approve?"); r.resume(approved=False)           # a no
-assert "no approval from a person" in r.advance("delivering")[1]
-r.advance("waiting", "approve?"); r.resume(approved=True)            # then a yes
-assert r.advance("delivering") == ("delivering", None)              # the yes allows
-r.state = "checking"
-r.advance("waiting", "approve?"); r.resume(approved=False)           # a later no
-assert "no approval from a person" in r.advance("delivering")[1]     # it replaces the yes
-r.advance("waiting", "approve?"); r.resume(approved=None)            # no answer before the deadline
-assert "no approval from a person" in r.advance("delivering")[1]
-
-# h) deliver() refuses outside the delivering state, and refuses an output changed after entry
+# 7) deliver() refuses outside delivering, and refuses an output changed after entry
 sent = []
-r = Run("never checked")
-assert r.deliver(lambda o: sent.append(o)) == (None, "refused: not in the delivering state")
+assert Run("never checked").deliver(lambda o: sent.append(o)) == (None, "refused: not in the delivering state")
 r = Run("v1 OK"); r.state = "checking"; r.run_check(passing); r.advance("delivering")
 r.output = "v2 UNCHECKED"
-assert "go to checking" in r.deliver(lambda o: sent.append(o))[1]
-assert sent == []                                                   # nothing was sent
+assert "go to checking" in r.deliver(lambda o: sent.append(o))[1] and sent == []
 
-# i) a lost reply after a successful send results in exactly one send
-sent = []
-def lost_reply(out):
-    sent.append(out)                                                # the send succeeds
-    raise TimeoutError("reply lost")                                # only the reply is lost
+# 8) a failed send goes to delivery_failed, which has an exit
 r = Run("v1 OK"); r.state = "checking"; r.run_check(passing); r.advance("delivering")
-assert r.deliver(lost_reply)[1] == "unconfirmed: reply lost"
-assert r.state == "delivery_failed"
-r.advance("checking"); r.run_check(passing); r.advance("delivering")
-assert r.deliver(lambda o: sent.append(o), already_happened=lambda: True)[0] == "already delivered"
-assert len(sent) == 1                                               # exactly one send
+_, err = r.deliver(lambda _: (_ for _ in ()).throw(OSError("push rejected")))
+assert r.state == "delivery_failed" and err == "unconfirmed: push rejected"
+assert r.advance("checking") == ("checking", None)
 
-# j) advance() after a successful delivery returns a refusal, not an exception
+# 9) advance() after delivery returns a refusal, not an exception
 r = Run("v1 OK"); r.state = "checking"; r.run_check(passing); r.advance("delivering")
 assert r.deliver(lambda o: None)[0] == "delivered"
-assert r.state == "delivered"
 assert r.advance("planning") == ("delivered", "refused: delivered cannot go to planning; allowed: []")
-
-# k) after v2 passes its check, a new approval for v2 allows delivery
-r = Run("v1 OK"); r.state = "checking"; r.run_check(passing)
-r.advance("waiting", "approve?"); r.resume(True)                    # approval for v1
-r.output = "v2 OK"                                                  # the output changed
-r.state = "acting"; assert r.advance("checking") == ("checking", None)
-r.run_check(passing)                                                # v2 passes its check
-assert "ask for approval of the current output" in r.advance("delivering")[1]
-r.advance("waiting", "approve the new output?"); r.resume(True)     # a new approval for v2
-assert r.advance("delivering") == ("delivering", None)
 ```
 
 The refusal as it appears in the run's record, from the demonstration in the first source — a scripted model that asks to open the pull request straight after its first edit:
