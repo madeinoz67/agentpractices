@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- BP-0194 Audit the reviewer against jobs with known truth (D.OPS.EVL, draft) (#387).
 - BP-0162 3.0.0: R16, R17 and R18 are retired and replaced by R12, R13 and R14, whose text they repeated byte for byte, so one obligation no longer carries two permanent rule IDs; no obligation changes, no surviving rule is reworded, and the two remaining rules keep their IDs `R19` and `R20` but are now numbered 16 and 17 (#392).
 - BP-0193 Let an allowed-moves table decide the agent's next state (D.AGT.WF, draft) (#386).
 - BP-0192 Split oversized changes before requesting another review (D.SWE.VCS, draft) (#389).
