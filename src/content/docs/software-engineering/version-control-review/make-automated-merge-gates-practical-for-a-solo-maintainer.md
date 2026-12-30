@@ -20,13 +20,16 @@ sources:
     note: the author of a pull request cannot approve their own pull request — the platform fact behind rule R1's separate automation identity
   - title: GitHub Docs — Available rules for rulesets
     url: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets
-    note: the required-review rule, the unattributed-change extra-approval rule and bypass actors — the rules rules R2 and R3 configure and rule R7 verifies
+    note: the required-review rule and bypass actors rules R3 and R7 work with, and the real scope of the unattributed-Copilot extra-approval setting rule R7 checks — Copilot-opened pull requests not attributed to a person, on by default, no effect when the ruleset requires zero approvals
   - title: GitHub Docs — Creating rulesets for a repository
     url: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository
     note: repository role bypass actors and their modes — the escape hatch rule R3 requires, documented as owner-only
+  - title: GitHub Docs — Automatically merging a pull request
+    url: https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/incorporating-changes-from-a-pull-request/automatically-merging-a-pull-request
+    note: auto-merge merges only when all required reviews are met and all required status checks have passed — so it skips the owner only on a gate that requires no approvals, the R4 anti-pattern
   - title: GitHub Docs — REST API endpoints for rules
     url: https://docs.github.com/en/rest/repos/rules
-    note: reading the live ruleset, its pull_request rule parameters and its bypass_actors — how rule R7 verifies the effective gate; the page also documents that bypass_actors is returned only to a caller with write access, which is who must run the check
+    note: reading the active branch rules and the live ruleset's pull_request parameters and bypass_actors — how rule R7 verifies the effective gate; the page also documents that bypass_actors is returned only to a caller with write access, so a null read means unknown rather than absent
   - title: agentpractices issue #374 — a one-person repository deadlocks its own merge path
     url: https://github.com/madeinoz67/agentpractices/issues/374
     note: an incident where a one-hour approval-automation change ran all day across ten review rounds while the pull request backlog grew to twelve and each control was individually justified; behind rules R5 and R6
@@ -37,31 +40,32 @@ sources:
 ### Identities GitHub can check
 
 1. **MUST** open every agent pull request under an automation identity distinct from the human approver — a GitHub App or a bot account — and confirm the pull request's author is that identity before asking for review; never open an agent pull request with the owner's login, because GitHub does not let the author of a pull request approve it.
-2. **MUST** attribute automated commits to a GitHub-linked identity — a verified email or the account's noreply address — before enabling a rule that requires extra approval for unattributed changes, and verify on a real commit that GitHub shows a linked author for it, not null.
+2. **MUST** attribute automated commits to a GitHub-linked identity — a verified email or the account's noreply address — so GitHub resolves a named author for every automated commit and the audit trail and records show who or what made each change; verify on a real commit that GitHub shows a linked author for it, not null.
 
 ### The owner's escape hatch
 
-3. **MUST** give a single-owner repository an explicit owner or admin emergency bypass on the required-review ruleset — a RepositoryRole bypass actor in pull-request bypass mode — and document that only the owner uses it; a required-review rule with no bypass deadlocks a one-person repository, because the one person who can approve is also the author.
+3. **MUST** give a single-owner repository an explicit owner emergency bypass on the required-review ruleset — a `User` bypass actor that names the owner, in pull-request bypass mode, the named-person break-glass [BP-0078](/software-engineering/version-control-review/agents-never-push-to-main/) rule 11 asks for — and document that only the owner uses it; the admin `RepositoryRole` actor is a fallback, and it covers every admin credential, so prefer the named user. A required-review rule with no bypass deadlocks the pull requests the owner authors — their own changes, and any agent pull request opened with the owner's login — because the author cannot approve their own pull request and nobody else can; pull requests the automation identity opens stay approvable by the owner, which is the baseline BP-0078 configures with one required approval and an empty bypass list.
 4. **MUST NOT** let an agent use the owner bypass, approve its own pull request, or merge past the owner-controlled gate: the bypass is human-only.
 
 ### Keep review bounded
 
-5. **MUST** cap review rounds: fix the blocking findings and stop — a low or nit finding must not force another round — and run one reviewer lane at the ready head unless the owner asks for more; [BP-0036](/software-engineering/version-control-review/review-agent-written-changes/) rule 10 bounds the fix-and-re-review loop itself.
+5. **MUST** cap review rounds: fix the blocking findings and stop, and run one reviewer lane at the ready head unless the owner asks for more; a finding at the lowest severity of [BP-0006](/operations/evaluation/evaluate-agent-output/)'s scheme — minor, or an ungraded nit — must not force another round: close it as recorded, deferred, with the disposition and a tracker id on the finding, which leaves it not open ([BP-0036](/software-engineering/version-control-review/review-agent-written-changes/) rule 11). Findings in the top two severities — critical and important — block approval, and [BP-0036](/software-engineering/version-control-review/review-agent-written-changes/) rule 10 bounds the fix-and-re-review loop itself.
 6. **SHOULD** treat a growing backlog and blown-out per-task cycle time as an over-engineering signal — agent best practices exist to make agents more efficient, reliable and safe, balanced against usability and agility — so when adding a control makes time to merge worse or the backlog grows, simplify or remove a merge gate, such as a required-review count, an extra-approval rule or a review lane, before adding another review round; [BP-0190](/operations/evaluation/score-agent-and-factory-effectiveness-with-a-small-outcome/) rule 9 owns detecting the signal by gate and [BP-0188](/operations/observability/make-the-work-backlog-observable-count-it-age-it-alarm-on-it/) owns counting and ageing the backlog.
 
 ### Verify the gate live
 
-7. **MUST** verify the live merge gate end to end on a minimal pull request before building approval automation — the pull request author identity, the required checks, the approval count, any unattributed-change extra-approval rule, the bypass actors and the allowed merge methods — read from the live API rather than assumed from a ruleset file.
+7. **MUST** verify the live merge gate end to end on a minimal pull request before building approval automation — the pull request author identity, the required checks, the approval count, the unattributed-Copilot extra-approval setting and whether it can touch this repository's pull requests, the bypass actors and the allowed merge methods — read from the live API rather than assumed from a ruleset file: `rules/branches/<default>` for every active rule on the branch whatever level configured it, and the rulesets call for the bypass actors.
 
 ## When to apply
 
 A one-person repository that automates its merge path can deadlock against its own owner. GitHub does not
 let the author of a pull request approve it, so an agent pull request opened with the owner's login greys
 out the Approve button and waits for an approval that cannot come. A ruleset that requires an approving
-review and carries no bypass leaves nobody who can approve, because the only reviewer is the author. A
-rule that requires extra approval for unattributed changes blocks every agent commit authored with an
-unlinked email. And when the gate does open, review rounds pile on: a one-hour change runs all day across
-ten rounds while the backlog grows, and every single control was individually justified.
+review and carries no bypass does the same to any pull request the owner authors, their own changes
+included, because the author is the only possible approver. Commits pushed with an unlinked email show a
+null author in GitHub's records, which quietly erases who made each change from the audit trail. And when
+the gate does open, review rounds pile on: a one-hour change runs all day across ten rounds while the
+backlog grows, and every single control was individually justified.
 
 Apply these rules wherever one person owns the merge path and agents open pull requests into it: a personal
 repository with an agent fleet, a solo-maintained open-source project, or a single-owner automation
@@ -69,8 +73,9 @@ repository. A team repository with several possible approvers does not deadlock 
 escape hatch matters less there.
 
 These rules keep the gate practical without removing it. The automation gets its own identity so the owner
-can approve (R1, R2); the owner keeps a documented, human-only bypass so the repository can never deadlock
-(R3, R4); review is bounded to blocking findings with one lane (R5); worsening flow is read as a signal to
+can approve, and commits stay attributed so the records name an author (R1, R2); the owner keeps a
+documented, human-only bypass so an owner-authored pull request can never deadlock the repository (R3, R4);
+review is bounded to blocking findings with one lane (R5); worsening flow is read as a signal to
 simplify a gate, not to add a round (R6); and the live gate is verified end to end before any approval
 automation is built on top of it (R7).
 
@@ -87,16 +92,21 @@ owns the review itself.
    `gh pr view <number> --json author` reports the App or bot login, never the owner's.
 2. Make automated commits attributable (R2): set the committer email to the account's verified address
    or its noreply address, then on a real commit read
-   `gh api repos/<owner>/<repo>/commits/<sha> --jq .author.login` and require a non-null login before
-   enabling the unattributed-change rule in the ruleset.
-3. Configure the required-review ruleset (R3): require one approving review, add the RepositoryRole
-   bypass actor in pull-request bypass mode for the admin role, and document in the repository's
-   contributor or operations doc that the bypass is the owner's emergency exit and nobody else's.
+   `gh api repos/<owner>/<repo>/commits/<sha> --jq .author.login` and require a non-null login, so the
+   audit trail and the records name an author for every automated commit.
+3. Configure the required-review ruleset (R3): require one approving review, add a `User` bypass actor
+   that names the owner in pull-request bypass mode — the admin `RepositoryRole` actor is the fallback,
+   and it covers every admin credential — and document in the repository's contributor or operations
+   doc that the bypass is the owner's emergency exit and nobody else's.
 4. Verify the live gate (R7) on that minimal pull request before writing any approval automation: walk
-   the author identity, the required checks, the approval count, the unattributed-change rule, the
-   bypass actors and the allowed merge methods, reading each from `gh api repos/<owner>/<repo>/rulesets`
-   as a caller with write access — a read-only caller silently gets `bypass_actors: null` — and behave
-   as each actor to confirm who the gate blocks and who it lets through.
+   the author identity, the required checks, the approval count, the unattributed-Copilot extra-approval
+   setting, the bypass actors and the allowed merge methods. Read the active rules for the branch with
+   `gh api repos/<owner>/<repo>/rules/branches/main` — it returns every active rule whatever level
+   configured it, organisation rulesets included — and read the bypass actors from
+   `gh api repos/<owner>/<repo>/rulesets/RULESET_ID` as a caller with ruleset write access: the field is
+   hidden from callers without it, so a null there means unknown, not absent — re-check with write access
+   before concluding no bypass exists. Behave as each actor to confirm who the gate blocks and who it
+   lets through.
 5. Run review bounded (R5): one reviewer lane at the ready head; fix blocking findings across as many
    local commits as needed before asking again; record a low or nit finding on the pull request instead
    of forcing another round; stop when no blocking finding is open and hand the merge to the owner.
@@ -107,10 +117,16 @@ owns the review itself.
 
 ## Examples
 
-The live gate as the API reports it (R7) — the pull-request rule, its parameters and the bypass actors,
-read as a caller with write access:
+The live gate as the API reports it (R7) — every active rule on the branch whatever level configured it,
+then the ruleset's bypass actors as a caller with write access:
 
 ```sh
+# All active rules on the branch, including organisation-level rulesets.
+gh api repos/OWNER/REPO/rules/branches/main \
+  --jq '[.[] | {type, ruleset_source_type, ruleset_source, ruleset_id}]'
+
+# The ruleset's bypass actors and pull-request parameters — write access needed
+# to see bypass_actors at all.
 gh api repos/OWNER/REPO/rulesets --jq '.[] | {id, name, enforcement}'
 gh api repos/OWNER/REPO/rulesets/RULESET_ID \
   --jq '{bypass_actors, rules: [.rules[] | select(.type == "pull_request") | .parameters]}'
@@ -119,7 +135,7 @@ gh api repos/OWNER/REPO/rulesets/RULESET_ID \
 ```json
 {
   "bypass_actors": [
-    { "actor_id": 234, "actor_type": "RepositoryRole", "bypass_mode": "pull_request" }
+    { "actor_id": 987654321, "actor_type": "User", "bypass_mode": "pull_request" }
   ],
   "rules": [
     {
@@ -137,46 +153,57 @@ gh api repos/OWNER/REPO/rulesets/RULESET_ID \
 }
 ```
 
+The `actor_id` here is a placeholder: use the owner's numeric user id, which the `User` actor type
+requires. Prefer this named-user actor over the admin `RepositoryRole` actor (R3) — the role actor
+covers every admin credential, not one named person.
+
 The author and attribution checks (R1, R2) on a real pull request and a real commit:
 
 ```sh
 # The pull request's author must be the automation identity, not the owner.
 gh pr view 42 --json author --jq .author.login
 
-# The commit's GitHub author must be linked (non-null) before the
-# unattributed-change rule is enabled.
+# The commit's GitHub author must be linked (non-null), so the records
+# name who or what made the change.
 gh api repos/OWNER/REPO/commits/1a2b3c4 \
   --jq '{login: .author.login, email: .commit.author.email}'
 
 # The email the next commit will present — check it before committing,
-# not after the merge is blocked.
+# not after the null author reaches the records.
 git config user.email
 ```
 
-What the deadlock looks like when it is read live: the same API call with no bypass configured and
-approvals required returns `"bypass_actors": null` and
-`"required_approving_review_count": 1` — an agent-authored pull request now needs an approval
-from the one person who is also its author. That pair of values on a single-owner repository is the
-deadlock; fix it by adding the owner bypass actor (R3), not by opening the pull request with the
-owner's login.
+Reading the deadlock live takes a caller with ruleset write access, because `bypass_actors` is hidden
+from callers without it: from such a caller, `null` means unknown, not absent — re-check with write
+access before concluding there is no bypass. With write access, the signature of the deadlock is a
+pull request whose author is the owner's login, `"required_approving_review_count": 1` and an empty
+bypass list: the one person who can approve is the author. Fix it by adding the owner bypass actor
+(R3) and opening agent pull requests under the automation identity (R1). A pull request the
+automation identity opens under the same ruleset is not deadlocked — the owner can approve it, which
+is the baseline BP-0078 configures.
 
 ## Anti-patterns
 
 - **An agent pull request opened with the owner's login.** Approve is greyed out for the author; the
   pull request waits on an approval that cannot come (R1).
-- **Enabling extra approval for unattributed changes before the commits are linked.** Every agent
-  commit with an unlinked email then needs an extra approval nobody can give; the pull request shows
-  `author: null` on its commits (R2).
-- **A required-review rule with no bypass on a one-person repository.** The owner is the only possible
-  approver and also the author; every merge deadlocks until the ruleset is edited under pressure (R3).
+- **Unlinked commit emails.** A commit pushed with an unlinked email shows a null author in GitHub's
+  records, erasing who made the change from the audit trail. The extra-approval setting will not catch
+  it: it applies to Copilot-opened pull requests not attributed to a person, and only when the ruleset
+  requires approvals at all (R2).
+- **A required-review rule with no bypass for owner-authored pull requests.** A pull request the owner
+  authors — their own change, or an agent pull request opened with the owner's login — deadlocks,
+  because the author is the only possible approver. Pull requests the automation identity opens are
+  not deadlocked by the same ruleset (R3).
 - **Trusting the ruleset file over the live API.** The file and the effective gate drift — history
   versions, evaluation mode, actors changed in the UI — and automation built on the file skips the
-  real requirement. A read-only caller also gets `bypass_actors: null` and cannot see the escape hatch
-  it is checking for (R7).
+  real requirement. A caller without ruleset write access also sees `bypass_actors: null` whether or
+  not a bypass exists, and cannot check the escape hatch it is looking for (R7).
 - **Another review round for nit findings.** Each round re-reads the whole change; a one-hour change
-  takes a day and the backlog grows while it loops (R5).
-- **A bypass an agent can reach, or auto-merge on a green check.** Green required checks plus an
-  enabled auto-merge merge the pull request without the owner; the bypass is the owner's emergency
+  takes a day and the backlog grows while it loops. Close a minor or nit finding as recorded, deferred
+  instead (R5).
+- **A bypass an agent can reach, or auto-merge where no approval is required.** Auto-merge waits for
+  required reviews and checks; it skips the owner only when the gate requires zero approvals — then
+  green checks merge the pull request with no person in the loop. The bypass is the owner's emergency
   exit and stays human-only (R4).
 - **Answering slow flow with more control.** When time to merge worsens right after a gate was added,
   the first move is to simplify or remove that gate, not to add an approver, a lane or another round (R6).
@@ -184,9 +211,9 @@ owner's login.
 ## Checklist
 
 - [ ] Agent pull requests are opened by a distinct App or bot identity, confirmed on the pull request's author field, never the owner's login (R1)
-- [ ] Automated commits carry a verified or noreply address, and a real commit shows a linked GitHub author before any unattributed-change rule is enabled (R2)
-- [ ] The required-review ruleset carries a RepositoryRole bypass actor in pull-request mode, documented as the owner's emergency exit only (R3)
-- [ ] No agent uses the owner bypass, approves its own pull request, merges past the owner-controlled gate, or enables auto-merge that would (R4)
-- [ ] Review rounds are capped: blocking findings fixed, low or nit findings recorded, one reviewer lane at the ready head unless the owner asks for more (R5)
+- [ ] Automated commits carry a verified or noreply address, and a real commit shows a linked GitHub author, not null (R2)
+- [ ] The required-review ruleset carries a `User` bypass actor naming the owner in pull-request mode (admin `RepositoryRole` only as the fallback), documented as the owner's emergency exit only (R3)
+- [ ] No agent uses the owner bypass, approves its own pull request, merges past the owner-controlled gate, or enables auto-merge on a gate that requires no approval (R4)
+- [ ] Review rounds are capped: blocking findings fixed, minor or nit findings closed recorded, deferred with a disposition and tracker id, one reviewer lane at the ready head unless the owner asks for more (R5)
 - [ ] A growing backlog or worsening cycle time after a gate was added triggers simplifying or removing that gate before adding control (R6)
-- [ ] The live gate was verified end to end on a minimal pull request — author, checks, approvals, extra-approval rules, bypass actors, merge methods — read from the live API by a write-access caller (R7)
+- [ ] The live gate was verified end to end on a minimal pull request — author, checks, approvals, the extra-approval setting, bypass actors, merge methods — branch rules read from `rules/branches/main` and bypass actors read by a write-access caller (R7)
