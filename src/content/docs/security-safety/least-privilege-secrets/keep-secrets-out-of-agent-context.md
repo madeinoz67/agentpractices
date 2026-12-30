@@ -9,8 +9,8 @@ stage: [build, operate]
 status: draft
 version: 1.2.0
 rule_ids: [R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12]
-updated: 2026-12-29
-reviewed: 2026-12-29
+updated: 2026-12-30
+reviewed: 2026-12-30
 review_by: 2027-12-29
 related: [BP-0032, BP-0012, BP-0013, BP-0016, BP-0022, BP-0178, BP-0176]
 sources:
@@ -36,7 +36,7 @@ sources:
 8. **MUST** rotate a refresh credential on every use and invalidate the whole family when an old one is replayed, so a stolen refresh token has a short and detectable life.
 9. **SHOULD** keep secrets in one managed store (cloud secret manager, vault, OS keychain) with audit logging, not in files spread across machines.
 10. **SHOULD** tell agents, in their instruction file, where credentials come from and that they must never print, echo or store them.
-11. **MUST NOT** start an agent session, or any process an agent starts, with an inherited environment. Start each with a declared allow list of variables, for example `PATH`, `HOME`, `LANG` and `TERM`. Pass a credential only to the tool process that needs it (rule 1), by name and for the life of that call. A clean environment does not protect credential files: rule 3 still applies. Commands the permission policy runs are also confined under [BP-0178](/security-safety/least-privilege-secrets/read-a-shell-command-the-way-the-shell-reads-it-before/) rule 7.
+11. **MUST NOT** start an agent session, or any process an agent starts, with an inherited environment. Start each with a declared allow list of variables, for example `PATH`, `HOME`, `LANG` and `TERM`. Pass a credential only to the tool process that needs it (rule 1), by name and for the life of that call. The one exception is the credential the agent's own runtime needs to reach its model: declare it by name for the session, scope it to that use, and do not pass it to any process the agent starts. A clean environment does not protect credential files: rule 3 still applies. Commands the permission policy runs are also confined under [BP-0178](/security-safety/least-privilege-secrets/read-a-shell-command-the-way-the-shell-reads-it-before/) rule 7.
 12. **MUST NOT** write a shell command whose text a shell will expand into a print of the environment or a credential, including a command substitution inside a quoted argument and a here-document fed to a shell. Do not move such text into a script and run it: that hides it from the [BP-0178](/security-safety/least-privilege-secrets/read-a-shell-command-the-way-the-shell-reads-it-before/) rule 7 check. When a test needs the text as a case, keep it in a fixture file that the test reads as data and never executes.
 
 ## When to apply
@@ -45,7 +45,7 @@ Any agent that uses credentials, reads configuration, writes code, logs, memory 
 
 ## Examples
 
-Good: the deploy tool reads `DEPLOY_TOKEN` from its own environment; the agent calls `deploy --env staging` and sees only the result. `.env` is on the agent's deny list. Pre-commit secret scanning blocks a token in a test fixture. The unattended agent session starts with the four variables and nothing else. The deploy tool, not a build step, receives the token.
+Good: the deploy tool reads `DEPLOY_TOKEN` from its own environment; the agent calls `deploy --env staging` and sees only the result. `.env` is on the agent's deny list. Pre-commit secret scanning blocks a token in a test fixture. The unattended agent session starts with `PATH`, `HOME`, `LANG`, `TERM` and its own model credential, and the processes it starts do not receive that credential. The deploy tool, not a build step, receives the token.
 
 Bad: "Here is the API key: sk-…" pasted into chat; the agent stores it in long-term memory "for next time" and echoes it into a debug log. An agent session started from a person's shell: every process it starts inherits the shell's tokens, and one of them prints its environment into tool output. The agent inlines `echo "$(env)"` in a shell command, and when that is blocked, moves the same text into a script and runs the script by path.
 
@@ -66,6 +66,6 @@ Bad: "Here is the API key: sk-…" pasted into chat; the agent stores it in long
 - [ ] Secret files denied to agents
 - [ ] Secret scanning on commits, logs, memory and outputs; redaction in place
 - [ ] Exposed secrets rotated
-- [ ] Agent sessions and agent-started processes started with a declared environment allow list; credentials passed only to the tool process that needs them, by name and for the life of that call
+- [ ] Agent sessions and agent-started processes started with a declared environment allow list; credentials passed only to the tool process that needs them, by name and for the life of that call; the agent's own model credential declared by name for the session, scoped to that use, and passed to no process the agent starts
 - [ ] No shell command whose text expands into a print of the environment or a credential, inline or moved into a script; a test that needs the text keeps it in a fixture file that it reads as data and never executes
 
