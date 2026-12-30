@@ -1,6 +1,6 @@
 ---
 title: Split oversized changes before requesting another review
-description: When a change exceeds the repository's stated size limit, or another review round would exceed the round cap the repository declared, split it into parts cut fresh from the default branch, each mapped to the open findings, before another review is requested.
+description: When a change exceeds the repository's stated size limit, or another review round would exceed the round cap the repository declared, split it into parts cut fresh from the default branch, each mapped to the open findings, before another review is requested — or escalate to the owner when it has no independently reviewable seams.
 id: BP-0192
 domain: D.SWE.VCS
 type: guideline
@@ -26,7 +26,7 @@ The neighbouring practices each cover one part of this ground. [BP-0008](/agent-
 
 ## Rules
 
-1. **MUST** split the change before requesting another review round when it exceeds the repository's stated size limit. **MUST** act the same way when another round would exceed the round cap the repository declared under [BP-0036](/software-engineering/version-control-review/review-agent-written-changes/) rule 10: split the change when it has independently reviewable seams, and escalate to the owner when it does not — never request another round on the unchanged diff. Size is measured one way: changed lines excluding tests, with a whole deleted file counted as one line and a mechanical rewrite by a trusted tool that the checks cover counted as smaller than its raw line count. **MUST NOT** split one decision across parts ([BP-0008](/agent-engineering/workflow/decompose-tasks/) rule 6); decisions that change together stay together, whichever trigger fired.
+1. **MUST** stop and split the change before requesting another review round when it exceeds the repository's stated size limit, or when another round would exceed the round cap declared under [BP-0036](/software-engineering/version-control-review/review-agent-written-changes/) rule 10. When the change has no independently reviewable seams, escalate to the owner instead, whichever trigger fired. **MUST NOT** split one decision across parts ([BP-0008](/agent-engineering/workflow/decompose-tasks/) rule 6). Size is changed lines excluding tests; a whole deleted file counts as one line, and a mechanical rewrite by a trusted tool that the checks cover is excluded from the count and named in the pull request description.
 2. **SHOULD** cut each part fresh from the default branch rather than carving the rejected pull request. Give each part an explicit mapping of every open review finding to the part that answers it, and give each part its own tests. A part that cannot pass the repository's checks without an unmerged earlier part is stacked on that part: it says so in its description and passes the checks on top of it.
 3. **MAY** pre-define a fallback cut when the change starts: the seams at which the work would split, with the finding classes each seam would absorb. The split is then executed rather than invented under review pressure.
 
@@ -41,7 +41,7 @@ Reviewers hold the loop cap ([BP-0036](/software-engineering/version-control-rev
 1. **Detect the trigger.** Measure size as rule 1 defines it — after each rejected round and as fixes land — and compare the pull request's next round against the cap declared under [BP-0036](/software-engineering/version-control-review/review-agent-written-changes/) rule 10.
 2. **Stop fixing.** Do not request another round on the same diff; further fixes widen it.
 3. **Inventory the open findings.** List every finding from every round that is not yet resolved, labelled by class: defect, weakened verification, scope creep, security, naming and structure.
-4. **Choose seams** a reviewer can verify independently: separate refactorings from behaviour changes, group by file set or by vertical feature. Use the fallback cut if one was defined at the start. A seam that would split one decision across parts is not a seam ([BP-0008](/agent-engineering/workflow/decompose-tasks/) rule 6).
+4. **Choose seams** a reviewer can verify independently: separate refactorings from behaviour changes, group by file set or by vertical feature. Use the fallback cut if one was defined at the start. A seam that would split one decision across parts is not a seam ([BP-0008](/agent-engineering/workflow/decompose-tasks/) rule 6). When no independently reviewable seam exists, stop here and escalate to the owner — whichever trigger fired — with the trigger, the open findings, and the reason no part can stand alone.
 5. **Cut each part fresh from the default branch.** Fetch, branch from the default branch, then apply only that part's changes from the rejected work as a path-limited three-dot diff with a three-way apply — this keeps fixes merged to the default branch after the rejected branch was cut, and carries the branch's deletions. Resolve conflicts per part.
 6. **Map every open finding** to the part that answers it, in that part's description. A finding no part answers is either out of scope or needs its own part; say which.
 7. **Give each part its own tests** and run the repository's checks on the part alone. A part that cannot pass without an unmerged earlier part is stacked on that part and says so (rule 2).
@@ -89,14 +89,14 @@ A finding map in a part's description:
 - Requesting "one more round" on the oversized diff because the fixes are almost done.
 - Carving the rejected pull request by deleting hunks in place, so each part still shows the history of the rejected shape.
 - **Whole-file checkout from a stale branch** (`git checkout <rejected-branch> -- src/`): it copies the branch's old version of every file, silently reverting fixes merged to the default branch since the branch was cut, and it cannot carry the branch's deletions.
-- Layer splits that cannot be verified alone — all models, then all handlers, then all tests — when a self-contained part was possible. Horizontal splits are legitimate when each part stands alone (a schema change with its consumer); the failure is a split no part of which can be accepted on its own.
+- Layer splits that cannot be verified alone — all models, then all handlers, then all tests — when a self-contained part was possible. Horizontal splits are legitimate when each part stands alone (a shared interface or stub that lands, with its own tests, before its consumers); the failure is a split no part of which can be accepted on its own.
 - Splitting without a finding map, so findings drift between parts and close silently.
 - Splitting and leaving the rejected pull request open: two records of the same work, twice the review.
 - Declaring no size limit, then arguing about what "oversized" means at the cap.
 
 ## Checklist
 
-- [ ] The change was split before another review round was requested once it exceeded the stated size limit, or was split or escalated when the next round would exceed the declared cap (R1)
+- [ ] The change was split — or escalated to the owner when it had no independently reviewable seams — before another review round was requested, whichever trigger fired: the stated size limit exceeded, or the next round would exceed the declared cap (R1)
 - [ ] No part splits one decision across parts (R1)
 - [ ] Each part was cut fresh from the default branch, not carved from the rejected pull request (R2)
 - [ ] Every open review finding is mapped to the part that answers it, in that part's description (R2)
