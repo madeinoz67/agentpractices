@@ -49,7 +49,7 @@ sources:
 
 ### Open findings
 
-8. **SHOULD** refuse approval while any in-scope finding is open; carry a finding only when it is pre-existing on the default branch or needs the owner, and close a finding at the lowest severity of [BP-0006](/operations/evaluation/evaluate-agent-output/)'s scheme (minor) — or an ungraded nit — as recorded, deferred, with the disposition and a tracker id recorded on the finding; a finding carried or closed that way is not open. Findings in the top two severities (critical, important) always block approval, as [BP-0036](/software-engineering/version-control-review/review-agent-written-changes/) rule 11 requires.
+8. **SHOULD** refuse approval while any in-scope finding is open. A critical or important finding introduced or worsened by the change always blocks approval. A critical or important finding that is pre-existing on the default branch may be carried, with the disposition and a tracker id recorded on the finding, and is then not open. A critical or important finding that needs the owner blocks approval until the owner's decision is recorded on it with a tracker id; an agent must not record that decision itself. A finding at the lowest severity of [BP-0006](/operations/evaluation/evaluate-agent-output/)'s scheme (minor) — or an ungraded nit — may be closed as recorded, deferred, with the disposition and a tracker id recorded on the finding, and is then not open, as [BP-0036](/software-engineering/version-control-review/review-agent-written-changes/) rule 11 requires.
 
 ## When to apply
 
@@ -98,9 +98,11 @@ owns the gate separation.
    touch only the allowlist. A failed enumeration or any git error fails the gate.
 4. The record states its authentication: who or what signed the verdict, and whether that
    identity is independent of the change's author (R7).
-5. Open findings at the top two severities block the approval (R5); other in-scope
-   findings block too unless they are carried, or closed as recorded, deferred with a
-   disposition and tracker id (R8).
+5. A critical or important finding introduced or worsened by the change blocks the
+   approval (R5); a pre-existing one may be carried with a disposition and tracker id,
+   and one that needs the owner blocks until the owner records a decision with a tracker
+   id; other in-scope findings block too unless carried, or closed as recorded, deferred
+   with a disposition and tracker id (R8).
 
 ## Examples
 
@@ -113,9 +115,9 @@ A schema-checked verdict the reviewer returns:
   "scope": ["src/content/docs/**", "CHANGELOG.md"],
   "findings": [
     {
-      "severity": "minor",
+      "severity": "important",
       "status": "carried",
-      "disposition": "pre-existing on main at f453fe6e; owner decision tracked",
+      "disposition": "pre-existing on main at f453fe6e; carried, not introduced by this change",
       "tracker": "#359"
     }
   ],
@@ -266,4 +268,4 @@ merge, unrelated root commit, and simulated `rev-list` and `diff-tree` failures.
 - [ ] The validator fails closed on malformed input and refuses with top-severity findings open (R5)
 - [ ] Review request and raw reviewer result committed with the record (R6)
 - [ ] The record states authenticated or tamper-evident, with an identity independent of the author for the former (R7)
-- [ ] No in-scope finding is open at approval unless it is carried, or closed as recorded, deferred, with a disposition and tracker id; critical and important findings always block (R8)
+- [ ] No in-scope finding is open at approval; a critical or important finding introduced or worsened by the change blocks, a pre-existing one carries with a disposition and tracker id, an owner-needed one blocks until the owner records a decision with a tracker id, and a minor or nit finding closes recorded, deferred (R8)

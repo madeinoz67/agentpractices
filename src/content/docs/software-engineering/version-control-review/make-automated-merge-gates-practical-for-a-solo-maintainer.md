@@ -1,6 +1,6 @@
 ---
 title: Make automated merge gates practical for a solo maintainer
-description: "Keep a one-person repository merging: agent pull requests under an automation identity, an owner-only bypass on required review, attributed commits, a one-round review cap, and the live gate verified end to end."
+description: "Keep a one-person repository merging: agent pull requests under an automation identity, an owner-only bypass on required review, attributed commits, bounded review, and the live gate verified end to end."
 id: BP-0191
 domain: D.SWE.VCS
 type: guideline
@@ -23,13 +23,13 @@ sources:
     note: the required-review rule and bypass actors rules R3 and R7 work with, and the real scope of the unattributed-Copilot extra-approval setting rule R7 checks — Copilot-opened pull requests not attributed to a person, on by default, no effect when the ruleset requires zero approvals
   - title: GitHub Docs — Creating rulesets for a repository
     url: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository
-    note: repository role bypass actors and their modes — the escape hatch rule R3 requires, documented as owner-only
+    note: the bypass list and its pull-request-only mode — how the escape hatch rule R3 requires is granted in the repository settings, documented as owner-only
   - title: GitHub Docs — Automatically merging a pull request
     url: https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/incorporating-changes-from-a-pull-request/automatically-merging-a-pull-request
     note: auto-merge merges only when all required reviews are met and all required status checks have passed — so it skips the owner only on a gate that requires no approvals, the R4 anti-pattern
   - title: GitHub Docs — REST API endpoints for rules
     url: https://docs.github.com/en/rest/repos/rules
-    note: reading the active branch rules and the live ruleset's pull_request parameters and bypass_actors — how rule R7 verifies the effective gate; the page also documents that bypass_actors is returned only to a caller with write access, so a null read means unknown rather than absent
+    note: reading the active branch rules and the live ruleset's pull_request parameters and bypass_actors — how rule R7 verifies the effective gate; the page documents the bypass actor entry rule R3 prefers, the `User` actor type with the owner's numeric user id, alongside the other actor types; it also documents that bypass_actors is returned only to a caller with write access, so a null read means unknown rather than absent
   - title: agentpractices issue #374 — a one-person repository deadlocks its own merge path
     url: https://github.com/madeinoz67/agentpractices/issues/374
     note: an incident where a one-hour approval-automation change ran all day across ten review rounds while the pull request backlog grew to twelve and each control was individually justified; behind rules R5 and R6
@@ -49,7 +49,7 @@ sources:
 
 ### Keep review bounded
 
-5. **MUST** cap review rounds: fix the blocking findings and stop, and run one reviewer lane at the ready head unless the owner asks for more; a finding at the lowest severity of [BP-0006](/operations/evaluation/evaluate-agent-output/)'s scheme — minor, or an ungraded nit — must not force another round: close it as recorded, deferred, with the disposition and a tracker id on the finding, which leaves it not open ([BP-0036](/software-engineering/version-control-review/review-agent-written-changes/) rule 11). Findings in the top two severities — critical and important — block approval, and [BP-0036](/software-engineering/version-control-review/review-agent-written-changes/) rule 10 bounds the fix-and-re-review loop itself.
+5. **MUST** cap review rounds: fix the blocking findings and stop, and run one reviewer lane at the ready head unless the owner asks for more; a finding at the lowest severity of [BP-0006](/operations/evaluation/evaluate-agent-output/)'s scheme — minor, or an ungraded nit — must not force another round: close it as recorded, deferred, with the disposition and a tracker id on the finding, which leaves it not open. A critical or important finding follows [BP-0036](/software-engineering/version-control-review/review-agent-written-changes/) rule 11: one introduced or worsened by the change always blocks, a pre-existing one may be carried with the disposition and a tracker id recorded on it, and one that needs the owner blocks until the owner's decision is recorded with a tracker id, which an agent must not record itself; [BP-0036](/software-engineering/version-control-review/review-agent-written-changes/) rule 10 bounds the fix-and-re-review loop itself.
 6. **SHOULD** treat a growing backlog and blown-out per-task cycle time as an over-engineering signal — agent best practices exist to make agents more efficient, reliable and safe, balanced against usability and agility — so when adding a control makes time to merge worse or the backlog grows, simplify or remove a merge gate, such as a required-review count, an extra-approval rule or a review lane, before adding another review round; [BP-0190](/operations/evaluation/score-agent-and-factory-effectiveness-with-a-small-outcome/) rule 9 owns detecting the signal by gate and [BP-0188](/operations/observability/make-the-work-backlog-observable-count-it-age-it-alarm-on-it/) owns counting and ageing the backlog.
 
 ### Verify the gate live
@@ -108,8 +108,9 @@ owns the review itself.
    before concluding no bypass exists. Behave as each actor to confirm who the gate blocks and who it
    lets through.
 5. Run review bounded (R5): one reviewer lane at the ready head; fix blocking findings across as many
-   local commits as needed before asking again; record a low or nit finding on the pull request instead
-   of forcing another round; stop when no blocking finding is open and hand the merge to the owner.
+   local commits as needed before asking again; close a minor or nit finding as recorded, deferred, with
+   a disposition and tracker id on the pull request instead of forcing another round; stop when no
+   blocking finding is open and hand the merge to the owner.
 6. Watch the flow signals (R6): when the backlog grows or time to merge worsens after a gate was added,
    the owner simplifies or removes that gate first — lower the required-review count, drop an
    extra-approval rule, remove a review lane — and checks that escaped defects did not worsen, before
