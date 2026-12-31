@@ -1,18 +1,18 @@
 ---
 title: Use hooks for deterministic control, not as the only guardrail
-description: Use hooks where something must happen on an event every time (format, test, log, notify, block), keep hard allow/deny in the permission system, back path-protecting hooks with a check on the result, and review hooks from projects and plugins like code before trusting them.
+description: Use hooks where something must happen on an event every time (format, test, log, notify, block), keep hard allow/deny in the permission system, back hooks that block changes to a path with a result check that CI decides, and review hooks from projects and plugins like code before trusting them.
 id: BP-0021
 domain: D.AGT.TOOL
 type: guideline
 roles: [any, orchestrator]
-stage: [plan, build, operate]
+stage: [plan, build, verify, operate]
 status: draft
 version: 1.1.0
-rule_ids: [R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12]
+rule_ids: [R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, R13, R14, R15, R16]
 updated: 2026-12-31
 reviewed: 2026-12-31
 review_by: 2027-12-31
-related: [BP-0020, BP-0019, BP-0016, BP-0005, BP-0013]
+related: [BP-0020, BP-0019, BP-0016, BP-0005, BP-0013, BP-0075, BP-0163, BP-0193]
 sources:
   - title: "Claude Code docs — Hooks reference"
     url: https://code.claude.com/docs/en/hooks
@@ -20,9 +20,9 @@ sources:
   - title: "Claude Code docs — How Claude remembers your project"
     url: https://code.claude.com/docs/en/claude-md
     note: Why an instruction file is context the agent reads rather than enforcement, which is what pushes musts into hooks and deny rules
-  - title: "Soheib Kiani — agent harness engineering (video)"
+  - title: "Soheib Kiani — Harness Engineering Full Course: Build Better AI Systems (video)"
     url: https://www.youtube.com/watch?v=jrsFtdbfPbc
-    note: "The reported block and script workaround on a generated file, at 17:31 — a single report by one author, not a controlled study; a second video by the same author adds no independent evidence"
+    note: "The reported block and script workaround on a generated file at 17:31, and the diff check before the agent finishes at about 18:03; the CI comparison, the target-branch baseline, ignored files and the code-owner approval are this practice's extension, not the video's"
 ---
 ## Rules
 
@@ -46,9 +46,15 @@ sources:
 10. **SHOULD** tell the agent, in its instruction file, which hooks exist and what they enforce, so it does not fight them or retry blocked actions in a loop.
 11. **MAY** temporarily disable hooks for a single diagnostic run only with the owner's agreement, never as a way around a block.
 
-### Backing a protecting hook with a check on the result
+### Backing a change-blocking hook with a check on the result
 
-12. **MUST** back every hook that protects a path with a check on the result: before the agent may finish, and again in CI, compare the whole change set — committed, staged, unstaged and untracked — with a baseline the agent cannot edit, and fail when a protected path differs, whichever tool or script changed it. Keep the check and its path list outside the agent's write scope. For a generated file, rerun the generator and compare its output, so a legitimate regeneration passes. The check detects a change; it does not undo it — irreversible actions and reads of secrets still need a block before the action (rule 3, [BP-0020](/agent-engineering/tool-use/author-agent-hooks/)).
+12. **MUST** back every hook that blocks changes to a path with a check on the result, whichever tool or script made the change: before the agent finishes, compare the working tree — untracked files included — with the commit the branch started from; in CI, compare the pull request with its target branch.
+13. **MUST** let the CI check decide, and take its script, path list, generator and baseline from the target branch, not from the pull request — the protection [BP-0193](/agent-engineering/workflow/let-an-allowed-moves-table-decide-the-agent-s-next-state/) rule 4 gives a run's own checks. The local check is an early warning, not the decision: an agent with a shell can move a local ref (`git update-ref refs/remotes/origin/main HEAD` empties `git diff origin/main`). A pull request that changes the check's script, path list or generator is a change to a protected control, and needs the code owner's approval under rule 14.
+14. **MUST** fail the CI check when a protected path differs, unless its code owner approved that change ([BP-0075](/security-safety/supply-chain/keep-repositories-safe-for-agents/) rule 12). For a generated file, rerun the generator and compare its output instead.
+15. **MUST** protect a file that git ignores by denying writes to it in the sandbox, or by comparing its digest locally with a record the agent cannot edit: `git status` and `git diff` cannot see it, so CI cannot either.
+16. **MUST** stop and report a failed result check to a person when the agent cannot restore the path itself — a hook that blocks the edit tool blocks the restoring edit too — instead of blocking the finish repeatedly ([BP-0163](/agent-engineering/workflow/classify-check-failures-as-refinable-or-terminal/) rule 4).
+
+The check detects a change and does not undo it, so an irreversible action or a read of a secret still needs a block before the action (rule 3).
 
 ## When to apply
 
@@ -56,7 +62,7 @@ Any agent harness that supports hooks. Choosing between mechanisms:
 
 | Need | Mechanism |
 | --- | --- |
-| Must never happen (delete prod data, push to `main`, read `.env`) | Permission deny rule / managed setting, plus a `PreToolUse` hook for richer checks; for a protected path, back the hook with a result check (rule 12) |
+| Must never happen (delete prod data, push to `main`, read `.env`) | Permission deny rule / managed setting, plus a `PreToolUse` hook for richer checks; for a path blocked against changes, back the hook with a result check (rules 12 to 16) — a result check detects changes, not reads, so reading `.env` stays with the deny rule |
 | Must happen after an event (format, test, log) | Hook (`PostToolUse`, `Stop`, `SessionStart` …) |
 | A convention the agent should follow | Instruction file ([BP-0016](/agent-engineering/instructions-prompting/write-a-claude-md/)) |
 | A procedure used for some tasks | Skill ([BP-0019](/agent-engineering/skills-reusable-procedures/use-skills/)) |
@@ -70,21 +76,26 @@ Any agent harness that supports hooks. Choosing between mechanisms:
 | `Stop` | Run `bun test`; block finishing on failure | Agent cannot report "done" with failing tests |
 | `SessionStart` | Add current branch and open issue to context | Agent starts oriented |
 | `Notification` | Desktop or phone notification | Person knows the agent is waiting |
-| `Stop` and CI | Diff the whole change set against a baseline outside the agent's write scope; fail when a protected path differs | A script that changes a protected path is caught, not only the edit tool |
+| `Stop` | Compare the working tree, untracked files included, with the branch base; block finishing when a protected path differs | A change made by a script is caught, not only one from the edit tool; a check the agent cannot satisfy ends as a stop-and-report (rule 16) |
+| CI | Compare the pull request with its target branch, with the check's script, path list and generator from the target branch | The decision survives a moved local ref, and an approved or regenerated change passes (rules 13 to 15) |
 
 ## Anti-patterns
 
 - "Never run `rm -rf`" in `CLAUDE.md` with no deny rule or hook.
 - Committing a project hook nobody reviewed, or enabling a plugin's hooks unread.
-- A `Stop` hook that blocks forever because the check can never pass.
+- A `Stop` hook that blocks forever because the check can never pass — stop and report instead (rule 16).
 - A hook that blocks `Edit` and `Write` on a protected path with no check on the result — the agent writes a script to change the file, and the hook never sees it.
+- Trusting a clean local diff: the agent can move the ref it diffs against (rule 13); CI decides.
 - Disabling all hooks to get past a block.
 
 ## Checklist
 
 - [ ] Musts and must-nots enforced by permissions and hooks, not prose
 - [ ] Each hook at the right scope; project and plugin hooks reviewed
-- [ ] Every path-protecting hook backed by a result check (finish gate and CI) on a baseline outside the agent's write scope
+- [ ] Every change-blocking path hook backed by a result check: the finish gate compares the working tree with the branch base, and CI compares the pull request with its target branch and decides
+- [ ] Check script, path list, generator and baseline taken from the target branch; a protected-path change carries its code owner's approval
+- [ ] Git-ignored protected files write-denied in the sandbox or digest-checked against a record the agent cannot edit
+- [ ] A result check the agent cannot satisfy ends in a stop-and-report, not a blocked finish
 - [ ] Hooks listed in the instruction file
 - [ ] Hooks reviewed periodically; debug log checked before changes
 
