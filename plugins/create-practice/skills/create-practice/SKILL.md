@@ -155,7 +155,8 @@ composes:
 - **Rules** on a blueprint state only what holds *between* the members — ordering, hand-offs, who decides. Never restate a member's rule; link the member instead.
 - Members cite a bare `BP-NNNN` ID, never a version: a repository that adopts the blueprint pins the versions in its `agentpractices.lock.json` (use-practices).
 - `slot` names are local to the blueprint. `phase` (a positive integer) is the build order across slots; `why` records the reason each member is there, so a later review can retire it.
-- `bun run check` rejects: an unknown member ID, a member listed twice, a deprecated member, a blueprint as a member (no nesting), `composes` on a non-blueprint, and a blueprint with no `composes`. It also warns when a member changed after the blueprint's `reviewed` date, and rejects `status: adopted` while a required member is still `draft`.
+- `bun run check` rejects: an unknown member ID; a member listed twice; a deprecated member; a blueprint as a member (no nesting); `composes` on a non-blueprint (an empty list included); a blueprint with no `composes`; a slot with no name or no members; two slots with the same name in one blueprint; a `phase` that is not a positive integer; a `need` that is not `required` or `optional`; and an empty `why`. It also rejects `status: adopted` while a required member is still `draft` — a misspelt `need` is an error, so it cannot slip past that rule.
+- The stale warning: `bun run check` warns when a member was updated after the blueprint's `reviewed` date. It fires on any member update, not only a major version bump, and it misses a change made on the review date itself.
 
 ### 4. Verify
 

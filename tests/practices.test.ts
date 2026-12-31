@@ -103,6 +103,29 @@ describe('blueprints (#399)', () => {
   });
   test('a member updated on the reviewed date does not warn', () =>
     expect(issues([bp(), other]).map((i) => i.code)).not.toContain('W_COMPOSES_STALE'));
+  // Review fixes (#399): shape errors, red before the fix that introduced each code.
+  test('composes on a non-blueprint is an error even when the list is empty', () =>
+    expect(codes([p({ composes: [] })])).toContain('E_COMPOSES_TYPE'));
+  test('a slot with an empty name is an error', () =>
+    expect(codes([p({ type: 'blueprint', composes: [{ slot: '', members: [member()] }] }), other])).toContain('E_COMPOSES_SLOT'));
+  test('a slot with no members is an error', () =>
+    expect(codes([p({ type: 'blueprint', composes: [{ slot: 'check', members: [] }] })])).toContain('E_COMPOSES_SLOT'));
+  test('two slots with the same name in one blueprint are an error', () =>
+    expect(codes([p({ type: 'blueprint', composes: [
+      { slot: 'check', members: [member()] },
+      { slot: 'check', members: [member({ id: 'BP-0100' })] },
+    ] }), other])).toContain('E_COMPOSES_SLOT_DUP'));
+  test('a phase that is not a positive integer is an error', () => {
+    for (const phase of [Number.NaN, 0, -1, 1.5]) {
+      expect(codes([bp({}, [member({ phase })]), other])).toContain('E_COMPOSES_PHASE');
+    }
+  });
+  test('a need that is not required or optional is an error', () =>
+    expect(codes([bp({}, [member({ need: 'requried' })]), other])).toContain('E_COMPOSES_NEED'));
+  test('an empty why is an error', () =>
+    expect(codes([bp({}, [member({ why: '   ' })]), other])).toContain('E_COMPOSES_WHY'));
+  test('a misspelt need does not let an adopted blueprint skip the draft-member rule', () =>
+    expect(codes([bp({ status: 'adopted' }, [member({ need: 'requried' })]), other])).toContain('E_COMPOSES_NEED'));
 });
 
 describe('path follows taxonomy', () => {

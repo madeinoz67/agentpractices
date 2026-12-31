@@ -36,6 +36,10 @@ const composesMember = z.object({
   why: z.string().min(1),
 });
 const composesSlot = z.object({ slot: z.string().min(1), members: z.array(composesMember).min(1) });
+// Slot names are unique within one blueprint — the same rule `bun run check` enforces (E_COMPOSES_SLOT_DUP).
+const composesList = z.array(composesSlot).refine((slots) => new Set(slots.map((s) => s.slot)).size === slots.length, {
+  message: 'composes slot names must be unique within a blueprint',
+});
 
 export const collections = {
   docs: defineCollection({
@@ -55,7 +59,7 @@ export const collections = {
         related: z.array(z.string()).optional(),
         superseded_by: z.string().nullable().optional(),
         sources: z.array(source).optional(),
-        composes: z.array(composesSlot).optional(),
+        composes: composesList.optional(),
         rule_ids: z.array(ruleId).optional(),
         retired_rules: z.array(retiredRule).optional(),
       }),

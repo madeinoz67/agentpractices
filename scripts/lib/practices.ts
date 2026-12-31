@@ -131,13 +131,20 @@ export function validatePractices(ps: Practice[], t: Taxonomy, opts: { checkPath
     // checks guard the seams — every member is a real, non-deprecated practice that is not itself
     // a blueprint, cited once, and a required member is not still draft when the blueprint is adopted.
     const slots = p.composes ?? [];
-    if (slots.length && p.type !== 'blueprint') err('E_COMPOSES_TYPE', p, 'composes is only for type blueprint');
+    if (p.composes !== undefined && p.type !== 'blueprint') err('E_COMPOSES_TYPE', p, 'composes is only for type blueprint');
     if (p.type === 'blueprint' && !slots.length) err('E_COMPOSES_EMPTY', p, 'a blueprint needs composes with at least one slot and member');
+    const slotNames = new Set<string>();
     const cited = new Set<string>();
     for (const s of slots) {
-      for (const m of s.members) {
-        const member = byId.get(m.id);
-        if (!member) { err('E_COMPOSES_MEMBER', p, `composes member ${m.id || '(no id)'} is not a practice in this corpus`); continue; }
+      if (!String(s?.slot ?? '').trim() || !s?.members?.length) err('E_COMPOSES_SLOT', p, 'each composes slot needs a name and at least one member');
+      else if (slotNames.has(s.slot)) err('E_COMPOSES_SLOT_DUP', p, `duplicate composes slot ${s.slot} in one blueprint`);
+      if (s?.slot) slotNames.add(s.slot);
+      for (const m of s?.members ?? []) {
+        if (!Number.isInteger(m?.phase) || (m?.phase ?? 0) < 1) err('E_COMPOSES_PHASE', p, `member ${m?.id || '(no id)'} phase must be a positive integer`);
+        if (m?.need !== 'required' && m?.need !== 'optional') err('E_COMPOSES_NEED', p, `member ${m?.id || '(no id)'} need must be required or optional`);
+        if (!String(m?.why ?? '').trim()) err('E_COMPOSES_WHY', p, `member ${m?.id || '(no id)'} needs a why that records its reason`);
+        const member = byId.get(m?.id ?? '');
+        if (!member) { err('E_COMPOSES_MEMBER', p, `composes member ${m?.id || '(no id)'} is not a practice in this corpus`); continue; }
         if (cited.has(m.id)) err('E_COMPOSES_DUP', p, `composes member ${m.id} appears more than once`);
         cited.add(m.id);
         if (member.status === 'deprecated') err('E_COMPOSES_MEMBER_DEPRECATED', p, `composes member ${m.id} has status deprecated`);
@@ -145,7 +152,8 @@ export function validatePractices(ps: Practice[], t: Taxonomy, opts: { checkPath
         if (p.status === 'adopted' && m.need === 'required' && member.status === 'draft')
           err('E_COMPOSES_ADOPTED_DRAFT', p, `status adopted while required member ${m.id} has status draft`);
         // The closest signal to "a member had a major bump since the last review" (#399 decision 7):
-        // any member change after the blueprint's reviewed date asks for a fresh review.
+        // any member change after the blueprint's reviewed date asks for a fresh review. A change
+        // made on the review date itself is not reported (the comparison is strict).
         if (member.updated && p.reviewed && member.updated > p.reviewed)
           issues.push({ level: 'warn', code: 'W_COMPOSES_STALE', msg: `${p.id} (${p.file}): member ${m.id} updated ${member.updated} after this blueprint was reviewed ${p.reviewed}; re-review the blueprint against the member's changes` });
       }
