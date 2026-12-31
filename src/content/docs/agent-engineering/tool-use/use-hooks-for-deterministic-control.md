@@ -50,8 +50,8 @@ sources:
 
 12. **MUST** back every hook that blocks changes to a path with a check on the result, whichever tool or script made the change: before the agent finishes, compare the working tree — untracked files included — with the commit the branch started from; in CI, compare the pull request with its target branch.
 13. **MUST** let the CI check decide, and take its script, path list, generator and baseline from the target branch, not from the pull request — the protection [BP-0193](/agent-engineering/workflow/let-an-allowed-moves-table-decide-the-agent-s-next-state/) rule 4 gives a run's own checks. The local check is an early warning, not the decision: an agent with a shell can move a local ref (`git update-ref refs/remotes/origin/main HEAD` empties `git diff origin/main`). A pull request that changes the check's script, path list or generator is a change to a protected control, and needs the code owner's approval under rule 14.
-14. **MUST** fail the CI check when a protected path differs, unless its code owner approved that change ([BP-0075](/security-safety/supply-chain/keep-repositories-safe-for-agents/) rule 12). For a generated file, rerun the generator and compare its output instead.
-15. **MUST** protect a file that git ignores by denying writes to it in the sandbox, or by comparing its digest locally with a record the agent cannot edit: `git status` and `git diff` cannot see it, so CI cannot either.
+14. **MUST** fail the CI check when a protected path differs, unless its code owner approved that change ([BP-0075](/security-safety/supply-chain/keep-repositories-safe-for-agents/) rule 12). For a generated file, rerun the generator and compare its output: a match passes and needs no approval, and a mismatch, such as one caused by a change to the generator itself, needs the code owner's approval like any other protected change.
+15. **MUST** protect an untracked file that git ignores by denying writes to it in the sandbox, or by comparing its digest locally with a record the agent cannot edit: a plain `git status` or `git diff` does not show it, and CI never receives it because it is not committed.
 16. **MUST** stop and report a failed result check to a person when the agent cannot restore the path itself — a hook that blocks the edit tool blocks the restoring edit too — instead of blocking the finish repeatedly ([BP-0163](/agent-engineering/workflow/classify-check-failures-as-refinable-or-terminal/) rule 4).
 
 The check detects a change and does not undo it, so an irreversible action or a read of a secret still needs a block before the action (rule 3).
@@ -77,7 +77,7 @@ Any agent harness that supports hooks. Choosing between mechanisms:
 | `SessionStart` | Add current branch and open issue to context | Agent starts oriented |
 | `Notification` | Desktop or phone notification | Person knows the agent is waiting |
 | `Stop` | Compare the working tree, untracked files included, with the branch base; block finishing when a protected path differs | A change made by a script is caught, not only one from the edit tool; a check the agent cannot satisfy ends as a stop-and-report (rule 16) |
-| CI | Compare the pull request with its target branch, with the check's script, path list and generator from the target branch | The decision survives a moved local ref, and an approved or regenerated change passes (rules 13 to 15) |
+| CI | Compare the pull request with its target branch, with the check's script, path list and generator from the target branch | The decision survives a moved local ref, and an approved or regenerated change passes (rules 13 and 14) |
 
 ## Anti-patterns
 
@@ -93,8 +93,8 @@ Any agent harness that supports hooks. Choosing between mechanisms:
 - [ ] Musts and must-nots enforced by permissions and hooks, not prose
 - [ ] Each hook at the right scope; project and plugin hooks reviewed
 - [ ] Every change-blocking path hook backed by a result check: the finish gate compares the working tree with the branch base, and CI compares the pull request with its target branch and decides
-- [ ] Check script, path list, generator and baseline taken from the target branch; a protected-path change carries its code owner's approval
-- [ ] Git-ignored protected files write-denied in the sandbox or digest-checked against a record the agent cannot edit
+- [ ] Check script, path list, generator and baseline taken from the target branch; a protected-path change, including a generator mismatch, carries its code owner's approval
+- [ ] Untracked, git-ignored protected files write-denied in the sandbox or digest-checked against a record the agent cannot edit
 - [ ] A result check the agent cannot satisfy ends in a stop-and-report, not a blocked finish
 - [ ] Hooks listed in the instruction file
 - [ ] Hooks reviewed periodically; debug log checked before changes
