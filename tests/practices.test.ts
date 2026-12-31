@@ -1,7 +1,7 @@
 // author: Stephen Eaton
 import { describe, expect, test } from 'bun:test';
 import { loadTaxonomy, makeTaxonomy } from '../scripts/lib/taxonomy';
-import { loadPractices, validatePractices, type Practice } from '../scripts/lib/practices';
+import { loadPractices, validatePractices, type Composes, type Practice } from '../scripts/lib/practices';
 
 const t = loadTaxonomy('taxonomy');
 const base: Practice = {
@@ -58,6 +58,51 @@ describe('validatePractices', () => {
     expect(codes([p({ sources: [{ title: 'x', url: 'https://x.test', note: '   ' }] })])).toContain('E_SOURCE_NOTE'));
   test('https source with a note passes', () =>
     expect(codes([p({ sources: [{ title: 'x', url: 'https://x.test', note: 'why it matters' }] })])).toEqual([]));
+});
+
+describe('blueprints (#399)', () => {
+  const member = (o: Partial<Composes[0]['members'][number]> = {}) =>
+    ({ id: 'BP-0101', phase: 1, need: 'required', why: 'the controller decides done', ...o });
+  const other = p({ id: 'BP-0101', slug: 'y', file: 'y.md' }); // a plain draft practice to compose
+  const bp = (o: Partial<Practice> = {}, members: Composes[0]['members'][number][] = [member()]) =>
+    p({ type: 'blueprint', composes: [{ slot: 'check', members }], ...o });
+  const issues = (ps: Practice[]) => validatePractices(ps, t, { today: TODAY });
+
+  test('a valid blueprint passes', () => expect(issues([bp(), other]).map((i) => i.code)).toEqual([]));
+  test('composes on a non-blueprint is an error', () =>
+    expect(codes([p({ composes: [{ slot: 'check', members: [member()] }] }), other])).toContain('E_COMPOSES_TYPE'));
+  test('a blueprint with no composes is an error', () =>
+    expect(codes([bp({ composes: undefined })])).toContain('E_COMPOSES_EMPTY'));
+  test('an empty composes list is an error', () =>
+    expect(codes([bp({ composes: [] })])).toContain('E_COMPOSES_EMPTY'));
+  test('an unknown member id is an error', () =>
+    expect(codes([bp({}, [member({ id: 'BP-0999' })])])).toContain('E_COMPOSES_MEMBER'));
+  test('a member listed twice, across slots, is an error', () => {
+    const twice = p({ type: 'blueprint', composes: [
+      { slot: 'check', members: [member()] },
+      { slot: 'review', members: [member()] },
+    ] });
+    expect(codes([twice, other])).toContain('E_COMPOSES_DUP');
+  });
+  test('a deprecated member is an error', () =>
+    expect(codes([bp({}, [member()]), p({ id: 'BP-0101', slug: 'y', file: 'y.md', status: 'deprecated', superseded_by: 'BP-0100' })]))
+      .toContain('E_COMPOSES_MEMBER_DEPRECATED'));
+  test('a blueprint as a member is an error (no nesting)', () => {
+    const inner = bp({ id: 'BP-0101', slug: 'y', file: 'y.md' }, [member({ id: 'BP-0100' })]);
+    expect(codes([bp(), inner])).toContain('E_COMPOSES_MEMBER_BLUEPRINT');
+  });
+  test('an adopted blueprint with a required draft member is an error', () =>
+    expect(codes([bp({ status: 'adopted' }), other])).toContain('E_COMPOSES_ADOPTED_DRAFT'));
+  test('an adopted blueprint tolerates an optional draft member', () =>
+    expect(codes([bp({ status: 'adopted' }, [member({ need: 'optional' })]), other])).not.toContain('E_COMPOSES_ADOPTED_DRAFT'));
+  test('a member updated after the blueprint was reviewed warns', () => {
+    const moved = p({ id: 'BP-0101', slug: 'y', file: 'y.md', updated: '2026-11-25', reviewed: '2026-11-25', review_by: '2027-05-25' });
+    const found = issues([bp(), moved]);
+    expect(found.map((i) => [i.level, i.code])).toContainEqual(['warn', 'W_COMPOSES_STALE']);
+    expect(found[0].msg).toContain('BP-0101 updated 2026-11-25');
+  });
+  test('a member updated on the reviewed date does not warn', () =>
+    expect(issues([bp(), other]).map((i) => i.code)).not.toContain('W_COMPOSES_STALE'));
 });
 
 describe('path follows taxonomy', () => {

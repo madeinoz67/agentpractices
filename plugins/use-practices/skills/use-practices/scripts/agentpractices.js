@@ -7761,6 +7761,16 @@ function parseMarkdown(raw) {
   return { data, body: raw.slice(m[0].length) };
 }
 var asArray = (v) => Array.isArray(v) ? v.map(String) : [];
+var asComposes = (v) => Array.isArray(v) ? v.map((c) => {
+  const o = c ?? {};
+  return {
+    slot: String(o.slot ?? ""),
+    members: Array.isArray(o.members) ? o.members.map((m) => {
+      const x = m ?? {};
+      return { id: String(x.id ?? ""), phase: Number(x.phase), need: String(x.need ?? ""), why: String(x.why ?? "") };
+    }) : []
+  };
+}) : undefined;
 function practiceFromMarkdown(raw) {
   const { data, body } = parseMarkdown(raw);
   const id = String(data.id ?? "");
@@ -7777,6 +7787,7 @@ function practiceFromMarkdown(raw) {
       ...o.note === undefined ? {} : { note: String(o.note) }
     };
   }) : [];
+  const composes = asComposes(data.composes);
   return {
     id,
     version,
@@ -7791,6 +7802,7 @@ function practiceFromMarkdown(raw) {
     related: asArray(data.related),
     superseded_by: data.superseded_by == null ? null : String(data.superseded_by),
     sources,
+    ...composes === undefined ? {} : { composes },
     body
   };
 }
@@ -7815,6 +7827,12 @@ function contentHash(p) {
     related: p.related,
     superseded_by: p.superseded_by,
     sources: p.sources.map((s) => ({ title: s.title, url: s.url, note: s.note })),
+    ...p.composes ? {
+      composes: p.composes.map((c) => ({
+        slot: c.slot,
+        members: c.members.map((m) => ({ id: m.id, phase: m.phase, need: m.need, why: m.why }))
+      }))
+    } : {},
     body: normalize(p.body)
   };
   return "sha256:" + createHash("sha256").update(JSON.stringify(payload)).digest("hex");
@@ -15131,6 +15149,32 @@ function parseSource(v, path) {
   const note = v.note === undefined ? undefined : reqStr(v.note, `${path}.note`);
   return { title, url, ...note === undefined ? {} : { note } };
 }
+function parseComposesMember(v, path) {
+  if (!isObject(v))
+    throw new IntegrityError(`catalogue: ${path} must be an object`);
+  if (typeof v.phase !== "number" || !Number.isInteger(v.phase) || v.phase < 1) {
+    throw new IntegrityError(`catalogue: ${path}.phase must be a positive integer`);
+  }
+  return {
+    id: reqStr(v.id, `${path}.id`),
+    phase: v.phase,
+    need: reqStr(v.need, `${path}.need`),
+    why: reqStr(v.why, `${path}.why`)
+  };
+}
+function parseComposes(v, path) {
+  if (!Array.isArray(v))
+    throw new IntegrityError(`catalogue: ${path} must be an array`);
+  return v.map((c, i) => {
+    if (!isObject(c))
+      throw new IntegrityError(`catalogue: ${path}[${i}] must be an object`);
+    const slot = reqStr(c.slot, `${path}[${i}].slot`);
+    if (!Array.isArray(c.members) || c.members.length === 0) {
+      throw new IntegrityError(`catalogue: ${path}[${i}].members must be a non-empty array`);
+    }
+    return { slot, members: c.members.map((m, j) => parseComposesMember(m, `${path}[${i}].members[${j}]`)) };
+  });
+}
 function parseEntry(v, i) {
   const path = `practices[${i}]`;
   if (!isObject(v))
@@ -15163,6 +15207,7 @@ function parseEntry(v, i) {
     related: strArray(v.related, `${path}.related`),
     superseded_by: v.superseded_by == null ? null : reqStr(v.superseded_by, `${path}.superseded_by`),
     sources,
+    ...v.composes === undefined ? {} : { composes: parseComposes(v.composes, `${id}.composes`) },
     slug: reqStr(v.slug, `${path}.slug`),
     content_hash: contentHash,
     domain_path: strArray(v.domain_path, `${path}.domain_path`),
@@ -17386,7 +17431,7 @@ async function runSync(parsed) {
 }
 
 // packages/cli/src/version.ts
-var VERSION2 = "1.0.2";
+var VERSION2 = "1.1.0";
 
 // packages/cli/src/cli.ts
 var DOCS = "https://agentpractices.dev/";

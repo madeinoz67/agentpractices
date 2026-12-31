@@ -19,12 +19,14 @@ sidebar:
 10. **MUST** set `reviewed` (the date the page was last checked against its sources and current practice) and `review_by` (when it must be checked again, at most 12 months later; 3 months for fast-moving topics such as model choice, pricing and protocol specs). Any change to a page counts as a review, so `reviewed` must be on or after `updated`. `bun run check` warns when a review is overdue.
 11. **MAY** send typo, link and wording fixes that do not change a rule's meaning straight to a pull request, without an issue.
 12. **MUST NOT** restate another practice's rule verbatim. One practice owns an obligation; another that needs it states the local application in its own words and links to the owner. Before filing a proposal, compare each drafted rule with the Rules of the practices that [`catalog.json`](/catalog.json) ranks closest by title and description: `bun run duplicates` reports pairs already in the corpus, but it cannot see a draft that is not in it yet. The [create-practice skill](/contributing/create-practice-skill/) runs this comparison for you.
+13. **MUST** assemble practices as a blueprint only through `composes` frontmatter: each member cited by bare `BP-NNNN` ID (a repository pins the versions in its lock), carrying `phase`, `need` and a `why`, with the blueprint's own Rules limited to what holds between the members. A blueprint's Rules never restate a member's rule (rule 12). See the [template](../practice-template/) for the shape and the full list of what `bun run check` rejects.
 
 ## Which route
 
 | You want to | Do this |
 | --- | --- |
 | Add a new practice | [Propose a practice](https://github.com/madeinoz67/agentpractices/issues/new?template=propose-practice.yml) issue → owner accepts and assigns ID → pull request |
+| Assemble practices into one working system | Same route with `type: blueprint`, then `composes` frontmatter listing the members ([template](../practice-template/#blueprint-pages)) |
 | Add, rename or retire a domain | [Propose a taxonomy change](https://github.com/madeinoz67/agentpractices/issues/new?template=propose-taxonomy-change.yml) issue → [extend the taxonomy](../extend-the-taxonomy/) |
 | Report a rule that is wrong, unclear or out of date | [Report a problem](../report-a-problem/) |
 | Fix a typo or broken link | Pull request directly |

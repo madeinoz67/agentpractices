@@ -9,6 +9,21 @@ export interface HashableSource {
   note?: string;
 }
 
+/** One blueprint member (#399): a bare practice ID (the lock pins the version), its build phase,
+ *  whether the system needs it, and why it is there. */
+export interface HashableComposesMember {
+  id: string;
+  phase: number;
+  need: string;
+  why: string;
+}
+
+/** One named slot of a blueprint: local to the blueprint, not a facet. */
+export interface HashableComposes {
+  slot: string;
+  members: HashableComposesMember[];
+}
+
 export interface HashablePractice {
   title: string;
   description: string;
@@ -20,6 +35,8 @@ export interface HashablePractice {
   related: string[];
   superseded_by: string | null;
   sources: HashableSource[];
+  /** Present only on a blueprint; included in the hash only when present, so no existing hash changes. */
+  composes?: HashableComposes[];
   body: string;
 }
 
@@ -41,6 +58,16 @@ export function contentHash(p: HashablePractice): string {
     related: p.related,
     superseded_by: p.superseded_by,
     sources: p.sources.map((s) => ({ title: s.title, url: s.url, note: s.note })),
+    // Rebuilt with fixed key order (like sources) so the YAML key order of a page never changes
+    // its hash. Present only when the practice has one (#399): an absent composes changes nothing.
+    ...(p.composes
+      ? {
+          composes: p.composes.map((c) => ({
+            slot: c.slot,
+            members: c.members.map((m) => ({ id: m.id, phase: m.phase, need: m.need, why: m.why })),
+          })),
+        }
+      : {}),
     body: normalize(p.body),
   };
   return 'sha256:' + createHash('sha256').update(JSON.stringify(payload)).digest('hex');

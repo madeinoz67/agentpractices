@@ -88,6 +88,7 @@ body:
         - checklist
         - procedure
         - reference
+        - blueprint
     validations:
       required: true
   - type: dropdown

@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'bun:test';
 import jsonld from 'jsonld';
 import { loadTaxonomy, makeTaxonomy } from '../scripts/lib/taxonomy';
-import { loadPractices } from '../scripts/lib/practices';
+import { loadPractices, type Practice } from '../scripts/lib/practices';
 import { buildCatalog, buildSkos, buildTaxonomyJson, buildLlmsTxt } from '../scripts/lib/emit';
 import { contentHash } from '../scripts/lib/version-guard';
 
@@ -28,6 +28,21 @@ describe('buildCatalog', () => {
   test('no internal fields leak', () => {
     expect(cat.practices[0]).not.toHaveProperty('body');
     expect(cat.practices[0]).not.toHaveProperty('file');
+  });
+});
+
+describe('catalog composes (#399)', () => {
+  const members = [{ id: 'BP-9001', phase: 1, need: 'required', why: 'the controller decides done' }];
+  const blueprint: Practice = { ...ps[0], id: 'BP-9002', type: 'blueprint', composes: [{ slot: 'check', members }] };
+  const cat = buildCatalog([ps[0], blueprint], t, { baseUrl: BASE, generated: 'x' });
+  test('a blueprint entry carries composes', () =>
+    expect(cat.practices.find((x) => x.id === 'BP-9002')!.composes).toEqual([{ slot: 'check', members }]));
+  test('a non-blueprint entry has no composes key', () =>
+    expect(cat.practices.find((x) => x.id === 'BP-9001')!).not.toHaveProperty('composes'));
+  test('composes is part of the blueprint content hash', () => {
+    const entry = cat.practices.find((x) => x.id === 'BP-9002')!;
+    expect(entry.content_hash).toBe(contentHash(blueprint));
+    expect(entry.content_hash).not.toBe(contentHash({ ...blueprint, composes: [{ slot: 'check', members: [{ ...members[0], why: 'a different reason' }] }] }));
   });
 });
 

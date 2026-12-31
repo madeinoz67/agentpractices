@@ -20,7 +20,7 @@ describe('repo taxonomy', () => {
     expect(pathOf(t, 'D.SWE.CLI').map((x) => x.label)).toEqual(['Software Engineering', 'CLI Design']);
   });
   test('facets loaded with exact values', () => {
-    expect(t.facets.type.map((f) => f.id)).toEqual(['guideline', 'pattern', 'anti-pattern', 'checklist', 'procedure', 'reference']);
+    expect(t.facets.type.map((f) => f.id)).toEqual(['guideline', 'pattern', 'anti-pattern', 'checklist', 'procedure', 'reference', 'blueprint']);
     expect(t.facets.role.map((f) => f.id)).toEqual(['any', 'orchestrator', 'planner', 'implementer', 'reviewer', 'researcher']);
     expect(t.facets.stage.map((f) => f.id)).toEqual(['plan', 'build', 'verify', 'operate']);
   });
@@ -52,7 +52,7 @@ describe('dirOf', () => {
 test('D.DOC.HUM sits under Documentation & Writing', () => {
   const tx = loadTaxonomy('taxonomy');
   expect(pathOf(tx, 'D.DOC.HUM').map((x) => x.label)).toEqual(['Documentation & Writing', 'Human-Readable Docs']);
-  expect(tx.version).toBe('0.11.0');
+  expect(tx.version).toBe('0.12.0');
 });
 
 test('D.SWE.APP sits under Software Engineering', () => {

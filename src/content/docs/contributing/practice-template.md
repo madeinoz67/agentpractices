@@ -13,7 +13,7 @@ title: Imperative title of the practice
 description: One sentence; appears in llms.txt and catalog.json.
 id: BP-NNNN
 domain: D.XXX.YYY
-type: guideline        # guideline | pattern | anti-pattern | checklist | procedure | reference
+type: guideline        # guideline | pattern | anti-pattern | checklist | procedure | reference | blueprint
 roles: [any]           # any | orchestrator | planner | implementer | reviewer | researcher
 stage: [build]         # plan | build | verify | operate
 status: draft          # draft | adopted | deprecated
@@ -52,6 +52,27 @@ sources:
 Each source needs a `note`: one line that says what that source contributes to the rules above. `bun run check` rejects a source with an empty note or a `TODO` note.
 
 The page renders its **Sources** section from the frontmatter `sources` list, and its **See also** block from `related`. Do not write either one in the body.
+
+## Blueprint pages
+
+A blueprint (`type: blueprint`) assembles other practices into one working system and states only the rules that hold between them. It adds a `composes` list to the frontmatter:
+
+```yaml
+type: blueprint
+composes:
+  - slot: check
+    members:
+      - { id: BP-0161, phase: 1, need: required, why: "The controller decides done, not the agent" }
+  - slot: review
+    members:
+      - { id: BP-0194, phase: 4, need: optional, why: "Shows whether the reviewer can be trusted" }
+```
+
+- **Rules** on a blueprint cover only the seams — ordering, hand-offs, who decides what between members. Never restate a member's own rule (rule 12 above); link the member instead.
+- Members cite a bare `BP-NNNN` ID, never a version: a repository that adopts the blueprint pins the member versions in its `agentpractices.lock.json`.
+- `slot` names are local to the blueprint; they are not a facet. `phase` (a positive integer) gives the build order across slots, and `why` records the reason each member is there, so a later review can retire it.
+- A practice may belong to more than one blueprint. A blueprint cannot list another blueprint as a member.
+- `bun run check` rejects an unknown member ID, a member listed twice, a deprecated member, a blueprint as a member, `composes` on a practice that is not a blueprint, and a blueprint with no `composes`. It warns when a member was updated after the blueprint's `reviewed` date (re-review the blueprint against the member's changes), and rejects `status: adopted` while a required member is still `status: draft`.
 
 ## Rule IDs
 

@@ -9,6 +9,10 @@ import type { RetiredRule } from './rule-ids';
 
 /** One cited source. `note` says why the source matters to this practice's rules; it is required. */
 export interface Source { title: string; url: string; note: string }
+/** One blueprint member (#399): a bare practice ID (the use-practices lock pins the version). */
+export interface ComposesMember { id: string; phase: number; need: string; why: string }
+/** One named slot of a blueprint; slot names are local to the blueprint and are not a facet. */
+export interface Composes { slot: string; members: ComposesMember[] }
 export interface Practice {
   id: string;
   title: string;
@@ -27,6 +31,8 @@ export interface Practice {
   related: string[];
   superseded_by: string | null;
   sources: Source[];
+  /** Present only on a blueprint: the slots and members it assembles (#399). */
+  composes?: Composes[];
   /** One permanent ID per rule, in rule order (`R<n>`); see scripts/lib/rule-ids.ts. */
   rule_ids: string[];
   /** Every rule ID this practice has retired, with what replaced it. */
@@ -62,6 +68,18 @@ export function loadPractices(dir: string): Practice[] {
       status: data.status ?? '', version: data.version ? String(data.version) : '', updated: isoDate(data.updated),
       reviewed: isoDate(data.reviewed), review_by: isoDate(data.review_by),
       related: data.related ?? [], superseded_by: data.superseded_by ?? null, sources: data.sources ?? [],
+      ...(Array.isArray(data.composes)
+        ? {
+            composes: (data.composes as Record<string, unknown>[]).map((c) => ({
+              slot: String(c?.slot ?? ''),
+              members: Array.isArray(c?.members)
+                ? (c.members as Record<string, unknown>[]).map((m) => ({
+                    id: String(m?.id ?? ''), phase: Number(m?.phase), need: String(m?.need ?? ''), why: String(m?.why ?? ''),
+                  }))
+                : [],
+            })),
+          }
+        : {}),
       rule_ids: Array.isArray(data.rule_ids) ? data.rule_ids.map(String) : [],
       retired_rules: Array.isArray(data.retired_rules)
         ? data.retired_rules.map((r: Record<string, unknown>) => ({ ...r, id: String(r.id), retired_in: String(r.retired_in ?? ''), successors: Array.isArray(r.successors) ? r.successors.map(String) : r.successors }))
@@ -88,6 +106,7 @@ export function validatePractices(ps: Practice[], t: Taxonomy, opts: { checkPath
   const err = (code: string, p: Practice, msg: string) => issues.push({ level: 'error', code, msg: `${p.id} (${p.file}): ${msg}` });
   const ids = new Map<string, number>();
   for (const p of ps) ids.set(p.id, (ids.get(p.id) ?? 0) + 1);
+  const byId = new Map(ps.map((p) => [p.id, p]));
   const facet = (name: string) => new Set((t.facets[name] ?? []).map((f) => f.id));
   const [types, roles, stages, statuses] = ['type', 'role', 'stage', 'status'].map(facet);
 
@@ -108,6 +127,29 @@ export function validatePractices(ps: Practice[], t: Taxonomy, opts: { checkPath
     for (const r of p.related) if (!ids.has(r)) err('E_REL', p, `related ${r} not found`);
     if (p.status === 'deprecated' && !(p.superseded_by && ids.has(p.superseded_by)))
       err('E_SUPER', p, 'deprecated practice needs a valid superseded_by');
+    // Blueprints (#399): a blueprint owns only the rules that hold between its members, so these
+    // checks guard the seams — every member is a real, non-deprecated practice that is not itself
+    // a blueprint, cited once, and a required member is not still draft when the blueprint is adopted.
+    const slots = p.composes ?? [];
+    if (slots.length && p.type !== 'blueprint') err('E_COMPOSES_TYPE', p, 'composes is only for type blueprint');
+    if (p.type === 'blueprint' && !slots.length) err('E_COMPOSES_EMPTY', p, 'a blueprint needs composes with at least one slot and member');
+    const cited = new Set<string>();
+    for (const s of slots) {
+      for (const m of s.members) {
+        const member = byId.get(m.id);
+        if (!member) { err('E_COMPOSES_MEMBER', p, `composes member ${m.id || '(no id)'} is not a practice in this corpus`); continue; }
+        if (cited.has(m.id)) err('E_COMPOSES_DUP', p, `composes member ${m.id} appears more than once`);
+        cited.add(m.id);
+        if (member.status === 'deprecated') err('E_COMPOSES_MEMBER_DEPRECATED', p, `composes member ${m.id} has status deprecated`);
+        if (member.type === 'blueprint') err('E_COMPOSES_MEMBER_BLUEPRINT', p, `composes member ${m.id} is a blueprint; a blueprint cannot nest another blueprint`);
+        if (p.status === 'adopted' && m.need === 'required' && member.status === 'draft')
+          err('E_COMPOSES_ADOPTED_DRAFT', p, `status adopted while required member ${m.id} has status draft`);
+        // The closest signal to "a member had a major bump since the last review" (#399 decision 7):
+        // any member change after the blueprint's reviewed date asks for a fresh review.
+        if (member.updated && p.reviewed && member.updated > p.reviewed)
+          issues.push({ level: 'warn', code: 'W_COMPOSES_STALE', msg: `${p.id} (${p.file}): member ${m.id} updated ${member.updated} after this blueprint was reviewed ${p.reviewed}; re-review the blueprint against the member's changes` });
+      }
+    }
     if (opts.checkPath && c && !p.slug.startsWith(dirOf(t, p.domain) + '/'))
       err('E_PATH', p, `must live under ${dirOf(t, p.domain)}/ to match its domain`);
     if (!/^[a-z0-9-]+$/.test(p.slug.split('/').pop() ?? ''))

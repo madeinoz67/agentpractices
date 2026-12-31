@@ -26,6 +26,16 @@ const retiredRule = z.object({
   })).optional(),
 });
 const source = z.object({ title: z.string(), url: z.string().url(), note: z.string().min(1) });
+// A blueprint's members (#399): slots are local names, members cite a practice ID without a version
+// (the use-practices lock pins versions), and each member carries its build phase, whether it is
+// required, and a recorded reason a later review can retire.
+const composesMember = z.object({
+  id: z.string().regex(/^BP-\d{4}$/),
+  phase: z.number().int().positive(),
+  need: z.enum(['required', 'optional']),
+  why: z.string().min(1),
+});
+const composesSlot = z.object({ slot: z.string().min(1), members: z.array(composesMember).min(1) });
 
 export const collections = {
   docs: defineCollection({
@@ -34,7 +44,7 @@ export const collections = {
       extend: z.object({
         id: z.string().regex(/^BP-\d{4}$/).optional(),
         domain: z.string().regex(/^D(\.[A-Z]{2,4}){1,3}$/).optional(),
-        type: z.enum(['guideline', 'pattern', 'anti-pattern', 'checklist', 'procedure', 'reference']).optional(),
+        type: z.enum(['guideline', 'pattern', 'anti-pattern', 'checklist', 'procedure', 'reference', 'blueprint']).optional(),
         roles: z.array(z.enum(['any', 'orchestrator', 'planner', 'implementer', 'reviewer', 'researcher'])).optional(),
         stage: z.array(z.enum(['plan', 'build', 'verify', 'operate'])).optional(),
         status: z.enum(['draft', 'adopted', 'deprecated']).optional(),
@@ -45,6 +55,7 @@ export const collections = {
         related: z.array(z.string()).optional(),
         superseded_by: z.string().nullable().optional(),
         sources: z.array(source).optional(),
+        composes: z.array(composesSlot).optional(),
         rule_ids: z.array(ruleId).optional(),
         retired_rules: z.array(retiredRule).optional(),
       }),
