@@ -3,13 +3,16 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import matter from 'gray-matter';
+import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { dirOf, slugify, type Issue, type Taxonomy } from './taxonomy';
 import { parseRuleTexts } from '../../packages/cli/src/lib/rules';
 import type { RetiredRule } from './rule-ids';
 
 /** One cited source. `note` says why the source matters to this practice's rules; it is required. */
 export interface Source { title: string; url: string; note: string }
-/** One blueprint member (#399): a bare practice ID (the use-practices lock pins the version). */
+/** One blueprint member (#399): a bare practice ID. Selecting a blueprint locks the blueprint page
+ * only; the adopting repository lists each member in its own manifest, and its lock pins what that
+ * manifest selects. Installing the members automatically is the `select.blueprints` follow-up. */
 export interface ComposesMember { id: string; phase: number; need: string; why: string }
 /** One named slot of a blueprint; slot names are local to the blueprint and are not a facet. */
 export interface Composes { slot: string; members: ComposesMember[] }
@@ -57,10 +60,21 @@ function walk(dir: string): string[] {
 
 const isoDate = (v: unknown): string => (v instanceof Date ? v.toISOString().slice(0, 10) : v == null ? '' : String(v));
 
+/**
+ * One YAML parser for the site and the CLI (#399 review): gray-matter's default engine is
+ * js-yaml (YAML 1.1), while packages/cli/src/lib/frontmatter.ts uses the `yaml` package
+ * (YAML 1.2 core). The two disagree on scalars such as `12:30`, `010` and bare dates, and
+ * contentHash must not depend on which parser read the page — so every frontmatter read on
+ * the site goes through the same engine the CLI uses. Dates arrive as strings under it;
+ * isoDate() above accepts either shape.
+ */
+const yamlEngine = { yaml: { parse: (s: string) => parseYaml(s), stringify: (o: unknown) => stringifyYaml(o) } };
+const readFrontmatter = (raw: string) => matter(raw, { engines: yamlEngine });
+
 export function loadPractices(dir: string): Practice[] {
   const out: Practice[] = [];
   for (const file of walk(dir).sort()) {
-    const { data, content } = matter(readFileSync(file, 'utf8'));
+    const { data, content } = readFrontmatter(readFileSync(file, 'utf8'));
     if (!data.id) continue;
     out.push({
       id: String(data.id), title: data.title ?? '', description: data.description ?? '',
@@ -68,18 +82,20 @@ export function loadPractices(dir: string): Practice[] {
       status: data.status ?? '', version: data.version ? String(data.version) : '', updated: isoDate(data.updated),
       reviewed: isoDate(data.reviewed), review_by: isoDate(data.review_by),
       related: data.related ?? [], superseded_by: data.superseded_by ?? null, sources: data.sources ?? [],
-      ...(Array.isArray(data.composes)
-        ? {
-            composes: (data.composes as Record<string, unknown>[]).map((c) => ({
-              slot: String(c?.slot ?? ''),
-              members: Array.isArray(c?.members)
-                ? (c.members as Record<string, unknown>[]).map((m) => ({
-                    id: String(m?.id ?? ''), phase: Number(m?.phase), need: String(m?.need ?? ''), why: String(m?.why ?? ''),
-                  }))
-                : [],
-            })),
-          }
-        : {}),
+      ...(data.composes === undefined
+        ? {}
+        : {
+            composes: Array.isArray(data.composes)
+              ? (data.composes as Record<string, unknown>[]).map((c) => ({
+                  slot: String(c?.slot ?? ''),
+                  members: Array.isArray(c?.members)
+                    ? (c.members as Record<string, unknown>[]).map((m) => ({
+                        id: String(m?.id ?? ''), phase: Number(m?.phase), need: String(m?.need ?? ''), why: String(m?.why ?? ''),
+                      }))
+                    : [],
+                }))
+              : (data.composes as unknown as Composes[]), // not a list: kept raw so check reports it (E_COMPOSES_LIST)
+          }),
       rule_ids: Array.isArray(data.rule_ids) ? data.rule_ids.map(String) : [],
       retired_rules: Array.isArray(data.retired_rules)
         ? data.retired_rules.map((r: Record<string, unknown>) => ({ ...r, id: String(r.id), retired_in: String(r.retired_in ?? ''), successors: Array.isArray(r.successors) ? r.successors.map(String) : r.successors }))
@@ -95,7 +111,7 @@ export function findUnidentified(dir: string, t: Taxonomy): Issue[] {
   const domainDirs = t.concepts.filter((c) => !c.broader).map((c) => slugify(c.label) + '/');
   return walk(dir).sort().flatMap((file) => {
     const rel = relative(dir, file).replace(/\\/g, '/');
-    if (!domainDirs.some((d) => rel.startsWith(d)) || matter(readFileSync(file, 'utf8')).data.id) return [];
+    if (!domainDirs.some((d) => rel.startsWith(d)) || readFrontmatter(readFileSync(file, 'utf8')).data.id) return [];
     return [{ level: 'error' as const, code: 'E_NOID', msg: `${file}: page inside a domain folder has no practice id` }];
   });
 }
@@ -130,7 +146,8 @@ export function validatePractices(ps: Practice[], t: Taxonomy, opts: { checkPath
     // Blueprints (#399): a blueprint owns only the rules that hold between its members, so these
     // checks guard the seams — every member is a real, non-deprecated practice that is not itself
     // a blueprint, cited once, and a required member is not still draft when the blueprint is adopted.
-    const slots = p.composes ?? [];
+    if (p.composes !== undefined && !Array.isArray(p.composes)) err('E_COMPOSES_LIST', p, 'composes must be a list of slots');
+    const slots = Array.isArray(p.composes) ? p.composes : [];
     if (p.composes !== undefined && p.type !== 'blueprint') err('E_COMPOSES_TYPE', p, 'composes is only for type blueprint');
     if (p.type === 'blueprint' && !slots.length) err('E_COMPOSES_EMPTY', p, 'a blueprint needs composes with at least one slot and member');
     const slotNames = new Set<string>();
@@ -148,7 +165,9 @@ export function validatePractices(ps: Practice[], t: Taxonomy, opts: { checkPath
         if (cited.has(m.id)) err('E_COMPOSES_DUP', p, `composes member ${m.id} appears more than once`);
         cited.add(m.id);
         if (member.status === 'deprecated') err('E_COMPOSES_MEMBER_DEPRECATED', p, `composes member ${m.id} has status deprecated`);
-        if (member.type === 'blueprint') err('E_COMPOSES_MEMBER_BLUEPRINT', p, `composes member ${m.id} is a blueprint; a blueprint cannot nest another blueprint`);
+        if (member.type === 'blueprint') err('E_COMPOSES_MEMBER_BLUEPRINT', p, m.id === p.id
+          ? `composes member ${m.id} is this blueprint itself; a blueprint cannot list itself`
+          : `composes member ${m.id} is a blueprint; a blueprint cannot nest another blueprint`);
         if (p.status === 'adopted' && m.need === 'required' && member.status === 'draft')
           err('E_COMPOSES_ADOPTED_DRAFT', p, `status adopted while required member ${m.id} has status draft`);
         // The closest signal to "a member had a major bump since the last review" (#399 decision 7):

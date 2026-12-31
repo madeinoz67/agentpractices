@@ -69,7 +69,7 @@ composes:
 ```
 
 - **Rules** on a blueprint cover only the seams — ordering, hand-offs, who decides what between members. Never restate a member's own rule (rule 12 above); link the member instead.
-- Members cite a bare `BP-NNNN` ID, never a version: a repository that adopts the blueprint pins the member versions in its `agentpractices.lock.json`.
+- Members cite a bare `BP-NNNN` ID, never a version. Selecting a blueprint locks the blueprint page only: a repository that adopts the blueprint adds each member to its manifest itself, and the lock pins the members the manifest selects. Installing the members automatically is the `select.blueprints` follow-up.
 - `slot` names are local to the blueprint; they are not a facet. `phase` (a positive integer) gives the build order across slots, and `why` records the reason each member is there, so a later review can retire it.
 - A practice may belong to more than one blueprint. A blueprint cannot list another blueprint as a member.
 - `bun run check` rejects: an unknown member ID; a member listed twice; a deprecated member; a blueprint as a member; `composes` on a practice that is not a blueprint (an empty list included); a blueprint with no `composes`; a slot with no name or no members; two slots with the same name in one blueprint; a `phase` that is not a positive integer; a `need` that is not `required` or `optional`; and an empty `why`. It also rejects `status: adopted` while a required member is still `status: draft` — a misspelt `need` is an error, so it cannot slip past that rule.

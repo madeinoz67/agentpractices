@@ -91,6 +91,11 @@ describe('blueprints (#399)', () => {
     const inner = bp({ id: 'BP-0101', slug: 'y', file: 'y.md' }, [member({ id: 'BP-0100' })]);
     expect(codes([bp(), inner])).toContain('E_COMPOSES_MEMBER_BLUEPRINT');
   });
+  test('a blueprint that lists itself says so', () => {
+    const self = p({ type: 'blueprint', composes: [{ slot: 'check', members: [member({ id: 'BP-0100' })] }] });
+    const [found] = validatePractices([self], t, { today: TODAY }).filter((i) => i.code === 'E_COMPOSES_MEMBER_BLUEPRINT');
+    expect(found?.msg).toContain('itself');
+  });
   test('an adopted blueprint with a required draft member is an error', () =>
     expect(codes([bp({ status: 'adopted' }), other])).toContain('E_COMPOSES_ADOPTED_DRAFT'));
   test('an adopted blueprint tolerates an optional draft member', () =>

@@ -63,7 +63,7 @@ The plugins are optional. The `curl` route below stays valid, and it is cheaper 
 
 Domains are hierarchical (`D.SWE` → `D.SWE.CLI`); match the ID or the ID plus `.` to get a whole area. Practices with role `any` apply to every role — include them when filtering by role. Facets are flat:
 
-- **type** — guideline, pattern, anti-pattern, checklist, procedure, reference
+- **type** — guideline, pattern, anti-pattern, checklist, procedure, reference, blueprint
 - **roles** — any, orchestrator, planner, implementer, reviewer, researcher
 - **stage** — plan, build, verify, operate
 - **status** — draft, adopted, deprecated

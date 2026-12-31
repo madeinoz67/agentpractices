@@ -26,9 +26,11 @@ const retiredRule = z.object({
   })).optional(),
 });
 const source = z.object({ title: z.string(), url: z.string().url(), note: z.string().min(1) });
-// A blueprint's members (#399): slots are local names, members cite a practice ID without a version
-// (the use-practices lock pins versions), and each member carries its build phase, whether it is
-// required, and a recorded reason a later review can retire.
+// A blueprint's members (#399): slots are local names, members cite a practice ID without a
+// version (selecting a blueprint locks the blueprint page only; the adopting repository lists
+// each member in its own manifest, and its lock pins what that manifest selects — automatic
+// member install is the select.blueprints follow-up), and each member carries its build phase,
+// whether it is required, and a recorded reason a later review can retire.
 const composesMember = z.object({
   id: z.string().regex(/^BP-\d{4}$/),
   phase: z.number().int().positive(),

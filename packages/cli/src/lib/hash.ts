@@ -9,8 +9,9 @@ export interface HashableSource {
   note?: string;
 }
 
-/** One blueprint member (#399): a bare practice ID (the lock pins the version), its build phase,
- *  whether the system needs it, and why it is there. */
+/** One blueprint member (#399): a bare practice ID (selecting a blueprint locks the blueprint page
+ *  only — the adopting repository lists each member in its own manifest, and its lock pins what
+ *  that manifest selects), its build phase, whether the system needs it, and why it is there. */
 export interface HashableComposesMember {
   id: string;
   phase: number;
