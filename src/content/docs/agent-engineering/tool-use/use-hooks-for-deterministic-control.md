@@ -1,17 +1,17 @@
 ---
 title: Use hooks for deterministic control, not as the only guardrail
-description: Use hooks where something must happen on an event every time (format, test, log, notify, block), keep hard allow/deny in the permission system, and review hooks from projects and plugins like code before trusting them.
+description: Use hooks where something must happen on an event every time (format, test, log, notify, block), keep hard allow/deny in the permission system, back path-protecting hooks with a check on the result, and review hooks from projects and plugins like code before trusting them.
 id: BP-0021
 domain: D.AGT.TOOL
 type: guideline
 roles: [any, orchestrator]
 stage: [plan, build, operate]
 status: draft
-version: 1.0.1
-rule_ids: [R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11]
-updated: 2026-11-27
-reviewed: 2026-11-27
-review_by: 2027-11-27
+version: 1.1.0
+rule_ids: [R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12]
+updated: 2026-12-31
+reviewed: 2026-12-31
+review_by: 2027-12-31
 related: [BP-0020, BP-0019, BP-0016, BP-0005, BP-0013]
 sources:
   - title: "Claude Code docs — Hooks reference"
@@ -20,6 +20,9 @@ sources:
   - title: "Claude Code docs — How Claude remembers your project"
     url: https://code.claude.com/docs/en/claude-md
     note: Why an instruction file is context the agent reads rather than enforcement, which is what pushes musts into hooks and deny rules
+  - title: "Soheib Kiani — agent harness engineering (video)"
+    url: https://www.youtube.com/watch?v=jrsFtdbfPbc
+    note: "The reported block and script workaround on a generated file, at 17:31 — a single report by one author, not a controlled study; a second video by the same author adds no independent evidence"
 ---
 ## Rules
 
@@ -43,13 +46,17 @@ sources:
 10. **SHOULD** tell the agent, in its instruction file, which hooks exist and what they enforce, so it does not fight them or retry blocked actions in a loop.
 11. **MAY** temporarily disable hooks for a single diagnostic run only with the owner's agreement, never as a way around a block.
 
+### Backing a protecting hook with a check on the result
+
+12. **MUST** back every hook that protects a path with a check on the result: before the agent may finish, and again in CI, compare the whole change set — committed, staged, unstaged and untracked — with a baseline the agent cannot edit, and fail when a protected path differs, whichever tool or script changed it. Keep the check and its path list outside the agent's write scope. For a generated file, rerun the generator and compare its output, so a legitimate regeneration passes. The check detects a change; it does not undo it — irreversible actions and reads of secrets still need a block before the action (rule 3, [BP-0020](/agent-engineering/tool-use/author-agent-hooks/)).
+
 ## When to apply
 
 Any agent harness that supports hooks. Choosing between mechanisms:
 
 | Need | Mechanism |
 | --- | --- |
-| Must never happen (delete prod data, push to `main`, read `.env`) | Permission deny rule / managed setting, plus a `PreToolUse` hook for richer checks |
+| Must never happen (delete prod data, push to `main`, read `.env`) | Permission deny rule / managed setting, plus a `PreToolUse` hook for richer checks; for a protected path, back the hook with a result check (rule 12) |
 | Must happen after an event (format, test, log) | Hook (`PostToolUse`, `Stop`, `SessionStart` …) |
 | A convention the agent should follow | Instruction file ([BP-0016](/agent-engineering/instructions-prompting/write-a-claude-md/)) |
 | A procedure used for some tasks | Skill ([BP-0019](/agent-engineering/skills-reusable-procedures/use-skills/)) |
@@ -63,18 +70,21 @@ Any agent harness that supports hooks. Choosing between mechanisms:
 | `Stop` | Run `bun test`; block finishing on failure | Agent cannot report "done" with failing tests |
 | `SessionStart` | Add current branch and open issue to context | Agent starts oriented |
 | `Notification` | Desktop or phone notification | Person knows the agent is waiting |
+| `Stop` and CI | Diff the whole change set against a baseline outside the agent's write scope; fail when a protected path differs | A script that changes a protected path is caught, not only the edit tool |
 
 ## Anti-patterns
 
 - "Never run `rm -rf`" in `CLAUDE.md` with no deny rule or hook.
 - Committing a project hook nobody reviewed, or enabling a plugin's hooks unread.
 - A `Stop` hook that blocks forever because the check can never pass.
+- A hook that blocks `Edit` and `Write` on a protected path with no check on the result — the agent writes a script to change the file, and the hook never sees it.
 - Disabling all hooks to get past a block.
 
 ## Checklist
 
 - [ ] Musts and must-nots enforced by permissions and hooks, not prose
 - [ ] Each hook at the right scope; project and plugin hooks reviewed
+- [ ] Every path-protecting hook backed by a result check (finish gate and CI) on a baseline outside the agent's write scope
 - [ ] Hooks listed in the instruction file
 - [ ] Hooks reviewed periodically; debug log checked before changes
 
