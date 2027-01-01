@@ -135,11 +135,15 @@ If the repository is new, run the *Bootstrap* member's checklist first; it stand
     exit 1
   fi
 
-  # Generator check: the target branch's generator must reproduce the committed USAGE.md.
+  # Generator check: USAGE.md must be what the target branch's generator produces. Once the code
+  # owner has approved this commit, use the commit's own generator: that is what was approved.
+  gen_ref=origin/main
+  [ "$GATE_APPROVED_SHA" != "$(git rev-parse HEAD)" ] || gen_ref=HEAD
   tmp="$(mktemp -d)"
-  git show origin/main:scripts/gen-usage.sh > "$tmp/gen.sh"
-  cp USAGE.md "$tmp/committed.md"
-  sh "$tmp/gen.sh" && cmp -s USAGE.md "$tmp/committed.md" || { echo "USAGE.md is not what the generator produces. Change the flag help in main.go, then run scripts/gen-usage.sh"; exit 1; }
+  git show "$gen_ref:scripts/gen-usage.sh" > "$tmp/gen.sh"
+  cp USAGE.md "$tmp/before.md"
+  trap 'cp "$tmp/before.md" USAGE.md' EXIT # a check must not repair what it checks
+  sh "$tmp/gen.sh" && cmp -s USAGE.md "$tmp/before.md" || { echo "USAGE.md is not what the generator produces. Change the flag help in main.go, then run scripts/gen-usage.sh"; exit 1; }
   ```
 
 - **Commands that fail when they should.** Before trusting the gate, the team planted each bad case and recorded the exit codes (all verified on a scratch copy of the project):
@@ -154,8 +158,8 @@ If the repository is new, run the *Bootstrap* member's checklist first; it stand
   Two near-misses were rejected by the same test, not by judgement. Bare `gofmt -l .` exits 0 even while it prints the files that need formatting, so a gate built on it cannot fail — the list has to feed a test. And `go vet main.go` — one file of a two-file package — fails on perfectly good code (`undefined: readRows`), because `go vet` compiles only the named files, so a symbol defined in a sibling file looks missing; the gate vets packages (`./...`), never single files.
 
 - **The path check.** The protected paths are `scripts/`, `.github/workflows/` and the existing `streak_test.go`, compared with the branch's base commit and the working tree, untracked files included. `USAGE.md` is not on the list: it is write-blocked for the edit tool, and the generator check is its result check. The test file is named, not globbed: a new test file (`csv_test.go`) passes (rule 3); changing, renaming or deleting `streak_test.go` follows [BP-0038](/software-engineering/testing/keep-tests-honest/) rule 6, and a changed check script or check configuration — `gate.sh`, `gen-usage.sh`, the workflow — needs the code owner ([BP-0021](/agent-engineering/tool-use/use-hooks-for-deterministic-control/) rule 14). An approved change passes: the check fails unless the code owner has approved the current commit, and CI runs the gate again when a review is submitted, so an approval re-runs exactly what it approves.
-- **The generator check.** It runs the target branch's copy of the generator, never the pull request's, so a changed generator cannot bless its own output — the same target-branch baseline [BP-0021](/agent-engineering/tool-use/use-hooks-for-deterministic-control/) rule 13 gives the check itself. A `USAGE.md` the generator does not reproduce fails; a change made the right way — flag help edited in `main.go`, script run, both committed — passes.
-- **What protects CI.** On GitHub a `pull_request` run takes the workflow file from the pull request, so the workflow runs the gate from the target branch too, and the branch rules make changes to `.github/workflows/` and `scripts/` need code-owner approval before they can merge ([BP-0186](/software-engineering/version-control-review/set-up-a-new-repository-so-agents-can-work-in-it/) rule 2's ruleset). The CI step is three lines:
+- **The generator check.** It uses the target branch's generator until the code owner approves the current commit, and the approved commit's own generator from then on — the approval covers that generator, so that is what is checked, and an unapproved change to the generator still cannot bless its own output. Either way, a `USAGE.md` the generator does not reproduce fails, and a change made the right way — flag help edited in `main.go`, script run, both committed — passes. The check leaves `USAGE.md` as it found it: it restores the file on exit, because a check must not repair what it checks.
+- **What protects CI.** On GitHub a `pull_request` run takes the workflow file from the pull request, so the workflow runs the gate from the target branch too, and the branch rules make changes to `.github/workflows/` and `scripts/` need code-owner approval before they can merge ([BP-0186](/software-engineering/version-control-review/set-up-a-new-repository-so-agents-can-work-in-it/) rule 2's ruleset). The approval the gate reads is concrete: the job checks out the pull request's head commit — not GitHub's temporary merge commit — and sets `GATE_APPROVED_SHA` to the commit named in the code owner's approving review. A new push makes that approval stale, and the gate fails again until the owner approves the new commit. The CI step is three lines:
 
   ```sh
   tmp="$(mktemp -d)"
