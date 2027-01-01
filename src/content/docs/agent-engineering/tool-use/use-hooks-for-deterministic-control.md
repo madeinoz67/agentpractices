@@ -7,10 +7,10 @@ type: guideline
 roles: [any, orchestrator]
 stage: [plan, build, verify, operate]
 status: draft
-version: 1.1.0
+version: 1.2.0
 rule_ids: [R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, R13, R14, R15, R16]
-updated: 2026-12-31
-reviewed: 2026-12-31
+updated: 2027-01-01
+reviewed: 2027-01-01
 review_by: 2027-12-31
 related: [BP-0020, BP-0019, BP-0016, BP-0005, BP-0013, BP-0075, BP-0163, BP-0193]
 sources:
@@ -35,7 +35,7 @@ sources:
 
 ### Scope and ownership
 
-5. **MUST** put each hook at the right scope: personal (`~/.claude/settings.json`), project shared (`.claude/settings.json`, committed and reviewed), project personal (`.claude/settings.local.json`), organisation (managed settings), or plugin.
+5. **MUST** put each hook at the right scope: personal (`~/.claude/settings.json`), project shared (`.claude/settings.json`, committed and reviewed), project personal (`.claude/settings.local.json`), organisation (managed settings), plugin, or the frontmatter of a skill or a subagent.
 6. **MUST** review hooks that come with a project, plugin, skill or sub-agent before enabling them. Hooks run arbitrary commands with your permissions.
 7. **SHOULD**, in managed environments, enforce organisation hooks centrally and restrict others (in Claude Code, managed settings such as `allowManagedHooksOnly`, and allow-lists for HTTP hook URLs and variables).
 
