@@ -69,7 +69,11 @@ const isoDate = (v: unknown): string => (v instanceof Date ? v.toISOString().sli
  * isoDate() above accepts either shape.
  */
 const yamlEngine = { yaml: { parse: (s: string) => parseYaml(s), stringify: (o: unknown) => stringifyYaml(o) } };
-const readFrontmatter = (raw: string) => matter(raw, { engines: yamlEngine });
+// CRLF is normalised before parsing: gray-matter hands the engine the frontmatter with the last
+// value's trailing \r still on it, the `yaml` package keeps that \r in the value, and the CLI's
+// own extraction drops it — so the same CRLF page would hash differently on each side. The body
+// is normalised here too; contentHash normalises it again, so LF pages are unaffected.
+const readFrontmatter = (raw: string) => matter(raw.replace(/\r\n?/g, '\n'), { engines: yamlEngine });
 
 export function loadPractices(dir: string): Practice[] {
   const out: Practice[] = [];

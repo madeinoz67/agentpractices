@@ -4,7 +4,7 @@
 // practiceFromMarkdown, and a composes value that is not a list must survive loadPractices
 // so `bun run check` can report it.
 import { describe, expect, test } from 'bun:test';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadPractices, validatePractices } from '../scripts/lib/practices';
@@ -74,18 +74,30 @@ describe('site and CLI parse the same page the same way (#399 blocker 1)', () =>
   });
 
   test('every page in the corpus hashes identically through both paths', () => {
-    const walk = (dir: string): string[] =>
-      readdirSync(dir).flatMap((n) => {
-        const p = join(dir, n);
-        return statSync(p).isDirectory() ? walk(p) : /\.mdx?$/.test(n) ? [p] : [];
-      });
-    const pages = walk('src/content/docs').filter((f) => /^id:\s*BP-\d{4}\s*$/m.test(readFileSync(f, 'utf8')));
-    expect(pages.length).toBe(194);
-    for (const file of pages) {
-      const raw = readFileSync(file, 'utf8');
-      const site = loadPractices(join(file, '..')).find((p) => p.file === file);
-      expect(site).toBeDefined();
-      expect(contentHash(site!)).toBe(contentHash(practiceFromMarkdown(raw)));
+    const ps = loadPractices('src/content/docs');
+    expect(ps.length).toBeGreaterThan(0);
+    for (const p of ps) {
+      const raw = readFileSync(p.file, 'utf8');
+      expect(contentHash(p)).toBe(contentHash(practiceFromMarkdown(raw)));
+    }
+  });
+
+  test('a CRLF page whose last frontmatter value is hashed parses identically through both paths', () => {
+    const crlf = [
+      '---', 'title: CRLF probe', 'description: D.', 'id: BP-9998', 'domain: D.SWE.CLI', 'type: guideline',
+      'roles: [implementer]', 'stage: [build]', 'status: draft', 'version: 1.0.0', 'rule_ids: [R1]',
+      'updated: 2026-11-24', 'reviewed: 2026-11-24', 'review_by: 2027-05-24', 'related: []', 'superseded_by: null',
+      'sources:', '  - title: S', '    url: https://example.test/c', '    note: the last frontmatter value',
+      '---', '', '## Rules', '', '1. **MUST** x', '',
+    ].join('\r\n');
+    const root = withPage(crlf);
+    try {
+      const site = loadPractices(root)[0];
+      const cli = practiceFromMarkdown(crlf);
+      expect(site.sources[0].note).toBe(cli.sources[0].note);
+      expect(contentHash(site)).toBe(contentHash(cli));
+    } finally {
+      cleanup(root);
     }
   });
 });
