@@ -166,6 +166,36 @@ describe('seeAlso', () => {
     expect(seeAlso(p({ id: 'BP-0104', related: ['BP-0104'] }), [p({ id: 'BP-0104' })])).toEqual([]));
 });
 
+import { blueprintMembers } from '../scripts/lib/practices';
+describe('blueprintMembers (#405)', () => {
+  const memberA = p({ id: 'BP-9101', slug: 'x/a', title: 'A', status: 'adopted' });
+  const memberB = p({ id: 'BP-9102', slug: 'x/b', title: 'B', status: 'draft' });
+  const composes: Composes[] = [
+    { slot: 'check', members: [{ id: 'BP-9101', phase: 1, need: 'required', why: 'the controller decides done' }] },
+    { slot: 'review', members: [{ id: 'BP-9102', phase: 4, need: 'optional', why: 'shows whether the reviewer can be trusted' }] },
+  ];
+  const bp = p({ id: 'BP-9100', type: 'blueprint', composes });
+
+  test('one entry per slot in frontmatter order, each member resolved to its own page, title and status', () =>
+    expect(blueprintMembers(bp, [bp, memberA, memberB])).toEqual([
+      { slot: 'check', members: [{ phase: 1, id: 'BP-9101', title: 'A', slug: 'x/a', need: 'required', status: 'adopted', why: 'the controller decides done' }] },
+      { slot: 'review', members: [{ phase: 4, id: 'BP-9102', title: 'B', slug: 'x/b', need: 'optional', status: 'draft', why: 'shows whether the reviewer can be trusted' }] },
+    ]));
+  test('members within a slot keep their frontmatter order', () => {
+    const two = p({ id: 'BP-9100', type: 'blueprint', composes: [{ slot: 'check', members: [
+      { id: 'BP-9102', phase: 2, need: 'optional', why: 'second' },
+      { id: 'BP-9101', phase: 1, need: 'required', why: 'first' },
+    ] }] });
+    expect(blueprintMembers(two, [memberA, memberB])[0].members.map((m) => m.id)).toEqual(['BP-9102', 'BP-9101']);
+  });
+  test('an unknown member ID is skipped, and a slot left empty is dropped', () =>
+    expect(blueprintMembers(p({ id: 'BP-9100', type: 'blueprint', composes: [
+      { slot: 'check', members: [{ id: 'BP-9999', phase: 1, need: 'required', why: 'gone' }] },
+      { slot: 'review', members: [{ id: 'BP-9101', phase: 2, need: 'optional', why: 'here' }] },
+    ] }), [memberA])).toEqual([{ slot: 'review', members: [{ phase: 2, id: 'BP-9101', title: 'A', slug: 'x/a', need: 'optional', status: 'adopted', why: 'here' }] }]));
+  test('a practice with no composes has no members', () => expect(blueprintMembers(p({ id: 'BP-9001' }), [memberA])).toEqual([]));
+});
+
 describe('review dates', () => {
   test('missing reviewed', () => expect(codes([p({ reviewed: '' })])).toContain('E_REQ'));
   test('missing review_by', () => expect(codes([p({ review_by: '' })])).toContain('E_REQ'));

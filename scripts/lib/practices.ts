@@ -281,6 +281,43 @@ export function seeAlso(p: Pick<Practice, 'id' | 'related'>, all: Pick<Practice,
   return out;
 }
 
+export interface BlueprintMemberRow {
+  phase: number;
+  id: string;
+  title: string;
+  slug: string;
+  need: string;
+  status: string;
+  why: string;
+}
+export interface BlueprintSlotRows { slot: string; members: BlueprintMemberRow[] }
+/**
+ * The members a blueprint assembles, resolved against the corpus the page is rendered from (#405):
+ * one entry per slot, in frontmatter order, and each member resolved to its own page, title and
+ * status from the same loaded practices `catalog.json` is built from (scripts/lib/emit.ts), so a
+ * page and the catalogue cannot disagree. A member ID that is not in the corpus is skipped, as
+ * `seeAlso` skips an unknown related ID: `bun run check` already reports it as E_COMPOSES_MEMBER,
+ * so the skip is a safety net, not the place the error surfaces. A slot whose every member is
+ * unknown is dropped rather than rendered as an empty table.
+ */
+export function blueprintMembers(
+  p: Pick<Practice, 'id' | 'composes'>,
+  all: Pick<Practice, 'id' | 'title' | 'slug' | 'status'>[],
+): BlueprintSlotRows[] {
+  const byId = new Map(all.map((x) => [x.id, x]));
+  const out: BlueprintSlotRows[] = [];
+  for (const slot of p.composes ?? []) {
+    const members: BlueprintMemberRow[] = [];
+    for (const m of slot.members ?? []) {
+      const member = byId.get(m.id);
+      if (!member) continue;
+      members.push({ phase: m.phase, id: member.id, title: member.title, slug: member.slug, need: m.need, status: member.status, why: m.why });
+    }
+    if (members.length) out.push({ slot: slot.slot, members });
+  }
+  return out;
+}
+
 export interface SourceLink { title: string; url: string; host: string; note: string }
 /** Sources to show on a practice page: http(s) only, in the order the page lists them. */
 export function sourceLinks(sources: Source[] | undefined): SourceLink[] {
