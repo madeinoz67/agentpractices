@@ -13,6 +13,8 @@ import {
   type Transport,
 } from '../src/lib/catalog';
 import { ConfigError, IntegrityError, NetworkError } from '../src/lib/errors';
+import { contentHash } from '../src/lib/hash';
+import { practiceFromMarkdown } from '../src/lib/frontmatter';
 import { createTransport, resolvePracticeUrl } from '../src/lib/transport';
 
 const SNAP = join(import.meta.dir, 'fixtures/snapshot');
@@ -201,5 +203,42 @@ describe('verifyPractice', () => {
   test('rejects a path-traversal version before any path is built', () => {
     const raw = rawOf(entry);
     expect(() => verifyPractice(raw, { ...entry, version: '../../etc/passwd' })).toThrow(IntegrityError);
+  });
+});
+
+describe('blueprint composes (#399)', () => {
+  const BLUEPRINT_MD =
+    '---\nid: BP-0012\nversion: 1.0.0\ntitle: T\ndescription: D.\ndomain: D.SWE.CLI\ntype: blueprint\n' +
+    'roles: [implementer]\nstage: [build]\nstatus: draft\nrelated: []\nsuperseded_by: null\nsources: []\n' +
+    'composes:\n  - slot: check\n    members:\n      - { id: BP-0002, phase: 1, need: required, why: "the controller decides done" }\n' +
+    '---\n\n## Rules\n\n1. **MUST** hold the seams between the members.\n';
+  const composes = [{ slot: 'check', members: [{ id: 'BP-0002', phase: 1, need: 'required', why: 'the controller decides done' }] }];
+
+  test('parseCatalog round-trips composes on a blueprint entry', () => {
+    const cat = parseCatalog(JSON.stringify({ ...snapshot, practices: [{ ...entry, type: 'blueprint', composes }], count: 1 }));
+    expect(cat.practices[0].composes).toEqual(composes);
+  });
+
+  test('an entry without composes keeps no composes key', () => {
+    const cat = parseCatalog(JSON.stringify({ ...snapshot, practices: [entry], count: 1 }));
+    expect(cat.practices[0]).not.toHaveProperty('composes');
+  });
+
+  test('a malformed composes member is an integrity error', () => {
+    const bad = [{ slot: 'check', members: [{ id: 'BP-0002', phase: 'one', need: 'required', why: 'w' }] }];
+    expect(() => parseCatalog(JSON.stringify({ ...snapshot, practices: [{ ...entry, type: 'blueprint', composes: bad }], count: 1 }))).toThrow(IntegrityError);
+    const emptyMembers = [{ slot: 'check', members: [] }];
+    expect(() => parseCatalog(JSON.stringify({ ...snapshot, practices: [{ ...entry, type: 'blueprint', composes: emptyMembers }], count: 1 }))).toThrow(IntegrityError);
+  });
+
+  test('verifyPractice accepts a blueprint page whose hash covers composes', () => {
+    const e: CatalogEntry = { ...entry, id: 'BP-0012', version: '1.0.0', type: 'blueprint', composes, content_hash: contentHash(practiceFromMarkdown(BLUEPRINT_MD)) };
+    expect(() => verifyPractice(BLUEPRINT_MD, e)).not.toThrow();
+  });
+
+  test('verifyPractice rejects a hash computed without composes (why a 1.0.x CLI fails closed on a blueprint)', () => {
+    const { composes: _dropped, ...without } = practiceFromMarkdown(BLUEPRINT_MD);
+    const e: CatalogEntry = { ...entry, id: 'BP-0012', version: '1.0.0', type: 'blueprint', content_hash: contentHash(without) };
+    expect(() => verifyPractice(BLUEPRINT_MD, e)).toThrow(/content hash/);
   });
 });

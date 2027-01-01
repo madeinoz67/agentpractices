@@ -54,6 +54,21 @@ describe('contentHash', () => {
     expect(contentHash(withMetadata)).toBe(h);
   });
 
+  test('composes is hashed when present and changes the hash (#399)', () => {
+    const composes = [{ slot: 'check', members: [{ id: 'BP-0002', phase: 1, need: 'required', why: 'the controller decides done' }] }];
+    const withComposes = { ...base, composes } as HashablePractice;
+    expect(contentHash(withComposes)).not.toBe(contentHash(base));
+    // A membership change changes the hash, so a blueprint cannot drift silently.
+    const changed = { ...base, composes: [{ slot: 'check', members: [{ ...composes[0].members[0], why: 'a different reason' }] }] } as HashablePractice;
+    expect(contentHash(changed)).not.toBe(contentHash(withComposes));
+  });
+
+  test('the composes key order of the page does not change the hash', () => {
+    const withComposes = { ...base, composes: [{ slot: 'check', members: [{ id: 'BP-0002', phase: 1, need: 'required', why: 'w' }] }] } as HashablePractice;
+    const reordered = { ...base, composes: [{ members: [{ why: 'w', need: 'required', phase: 1, id: 'BP-0002' }], slot: 'check' }] } as unknown as HashablePractice;
+    expect(contentHash(reordered)).toBe(contentHash(withComposes));
+  });
+
   test('sha256Hex is the standard digest', () => {
     expect(sha256Hex('abc')).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
   });

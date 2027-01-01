@@ -33,3 +33,19 @@ test('a body containing --- after the frontmatter is preserved', () => {
   const p = practiceFromMarkdown('---\nid: BP-0012\nversion: 1.0.0\n---\nbody\n---\nmore\n');
   expect(p.body).toContain('---');
 });
+
+test('parses composes on a blueprint page (#399)', () => {
+  const p = practiceFromMarkdown(
+    '---\nid: BP-0012\nversion: 1.0.0\ntype: blueprint\ncomposes:\n' +
+    '  - slot: check\n    members:\n      - { id: BP-0002, phase: 1, need: required, why: "the controller decides done" }\n' +
+    '---\n## Rules\n\n1. **MUST** hold the seams.\n',
+  );
+  expect(p.composes).toEqual([
+    { slot: 'check', members: [{ id: 'BP-0002', phase: 1, need: 'required', why: 'the controller decides done' }] },
+  ]);
+});
+
+test('composes is undefined when the page has none', () => {
+  const p = practiceFromMarkdown('---\nid: BP-0012\nversion: 1.0.0\n---\nbody\n');
+  expect(p.composes).toBeUndefined();
+});

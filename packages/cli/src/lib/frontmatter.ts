@@ -1,7 +1,7 @@
 // author: Stephen Eaton
 import { parse as parseYaml } from 'yaml';
 import { IntegrityError } from './errors';
-import type { HashablePractice } from './hash';
+import type { HashableComposes, HashablePractice } from './hash';
 
 export interface ParsedPractice extends HashablePractice {
   id: string;
@@ -30,6 +30,23 @@ export function parseMarkdown(raw: string): { data: Record<string, unknown>; bod
 
 const asArray = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
 
+/** Blueprint slots and members (#399); `undefined` when the page has no `composes`. */
+const asComposes = (v: unknown): HashableComposes[] | undefined =>
+  Array.isArray(v)
+    ? v.map((c) => {
+        const o = (c ?? {}) as Record<string, unknown>;
+        return {
+          slot: String(o.slot ?? ''),
+          members: Array.isArray(o.members)
+            ? o.members.map((m) => {
+                const x = (m ?? {}) as Record<string, unknown>;
+                return { id: String(x.id ?? ''), phase: Number(x.phase), need: String(x.need ?? ''), why: String(x.why ?? '') };
+              })
+            : [],
+        };
+      })
+    : undefined;
+
 export function practiceFromMarkdown(raw: string): ParsedPractice {
   const { data, body } = parseMarkdown(raw);
   const id = String(data.id ?? '');
@@ -47,6 +64,7 @@ export function practiceFromMarkdown(raw: string): ParsedPractice {
         };
       })
     : [];
+  const composes = asComposes(data.composes);
 
   return {
     id,
@@ -62,6 +80,7 @@ export function practiceFromMarkdown(raw: string): ParsedPractice {
     related: asArray(data.related),
     superseded_by: data.superseded_by == null ? null : String(data.superseded_by),
     sources,
+    ...(composes === undefined ? {} : { composes }),
     body,
   };
 }

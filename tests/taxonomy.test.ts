@@ -1,5 +1,6 @@
 // author: Stephen Eaton
 import { describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import { loadTaxonomy, makeTaxonomy, validateTaxonomy, pathOf, type Concept } from '../scripts/lib/taxonomy';
 
 const c = (id: string, broader?: string, extra: Partial<Concept> = {}): Concept => ({
@@ -20,7 +21,7 @@ describe('repo taxonomy', () => {
     expect(pathOf(t, 'D.SWE.CLI').map((x) => x.label)).toEqual(['Software Engineering', 'CLI Design']);
   });
   test('facets loaded with exact values', () => {
-    expect(t.facets.type.map((f) => f.id)).toEqual(['guideline', 'pattern', 'anti-pattern', 'checklist', 'procedure', 'reference']);
+    expect(t.facets.type.map((f) => f.id)).toEqual(['guideline', 'pattern', 'anti-pattern', 'checklist', 'procedure', 'reference', 'blueprint']);
     expect(t.facets.role.map((f) => f.id)).toEqual(['any', 'orchestrator', 'planner', 'implementer', 'reviewer', 'researcher']);
     expect(t.facets.stage.map((f) => f.id)).toEqual(['plan', 'build', 'verify', 'operate']);
   });
@@ -52,13 +53,23 @@ describe('dirOf', () => {
 test('D.DOC.HUM sits under Documentation & Writing', () => {
   const tx = loadTaxonomy('taxonomy');
   expect(pathOf(tx, 'D.DOC.HUM').map((x) => x.label)).toEqual(['Documentation & Writing', 'Human-Readable Docs']);
-  expect(tx.version).toBe('0.11.0');
+  expect(tx.version).toBe('0.12.0');
 });
 
 test('D.SWE.APP sits under Software Engineering', () => {
   const tx = loadTaxonomy('taxonomy');
   expect(pathOf(tx, 'D.SWE.APP').map((x) => x.label)).toEqual(['Software Engineering', 'Application Design']);
   expect(dirOf(tx, 'D.SWE.APP')).toBe('software-engineering/application-design');
+});
+
+test('the facet lists the agent contract page prints match facets.yaml (#399 blocker 3)', () => {
+  const tx = loadTaxonomy('taxonomy');
+  const md = readFileSync('src/content/docs/how-agents-use-this-site.md', 'utf8');
+  for (const [doc, facet] of [['type', 'type'], ['roles', 'role'], ['stage', 'stage']] as const) {
+    const line = md.split('\n').find((l) => l.startsWith(`- **${doc}** —`));
+    expect(line, `a "- **${doc}** —" list line`).toBeDefined();
+    expect(line!.split('—')[1].split(',').map((s) => s.trim())).toEqual(tx.facets[facet].map((f) => f.id));
+  }
 });
 
 test('D.KNO.KG sits under Knowledge Modelling', () => {

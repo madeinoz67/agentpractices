@@ -1,7 +1,7 @@
 // author: Stephen Eaton
 import { ConfigError, IntegrityError, NetworkError } from './errors';
 import { practiceFromMarkdown, type ParsedPractice } from './frontmatter';
-import { contentHash as computeContentHash, sha256Hex } from './hash';
+import { contentHash as computeContentHash, sha256Hex, type HashableComposes, type HashableComposesMember } from './hash';
 import { parseRules, type Rule } from './rules';
 import { parseSemver } from './semver';
 import type { Transport } from './transport';
@@ -28,6 +28,8 @@ export interface CatalogEntry {
   related: string[];
   superseded_by: string | null;
   sources: CatalogSource[];
+  /** Blueprint members (#399); absent on every other type. */
+  composes?: HashableComposes[];
   slug: string;
   content_hash: string;
   domain_path: string[];
@@ -101,6 +103,31 @@ function parseSource(v: unknown, path: string): CatalogSource {
   return { title, url, ...(note === undefined ? {} : { note }) };
 }
 
+function parseComposesMember(v: unknown, path: string): HashableComposesMember {
+  if (!isObject(v)) throw new IntegrityError(`catalogue: ${path} must be an object`);
+  if (typeof v.phase !== 'number' || !Number.isInteger(v.phase) || v.phase < 1) {
+    throw new IntegrityError(`catalogue: ${path}.phase must be a positive integer`);
+  }
+  return {
+    id: reqStr(v.id, `${path}.id`),
+    phase: v.phase,
+    need: reqStr(v.need, `${path}.need`),
+    why: reqStr(v.why, `${path}.why`),
+  };
+}
+
+function parseComposes(v: unknown, path: string): HashableComposes[] {
+  if (!Array.isArray(v)) throw new IntegrityError(`catalogue: ${path} must be an array`);
+  return v.map((c, i): HashableComposes => {
+    if (!isObject(c)) throw new IntegrityError(`catalogue: ${path}[${i}] must be an object`);
+    const slot = reqStr(c.slot, `${path}[${i}].slot`);
+    if (!Array.isArray(c.members) || c.members.length === 0) {
+      throw new IntegrityError(`catalogue: ${path}[${i}].members must be a non-empty array`);
+    }
+    return { slot, members: c.members.map((m, j) => parseComposesMember(m, `${path}[${i}].members[${j}]`)) };
+  });
+}
+
 function parseEntry(v: unknown, i: number): CatalogEntry {
   const path = `practices[${i}]`;
   if (!isObject(v)) throw new IntegrityError(`catalogue: ${path} must be an object`);
@@ -130,6 +157,7 @@ function parseEntry(v: unknown, i: number): CatalogEntry {
     related: strArray(v.related, `${path}.related`),
     superseded_by: v.superseded_by == null ? null : reqStr(v.superseded_by, `${path}.superseded_by`),
     sources,
+    ...(v.composes === undefined ? {} : { composes: parseComposes(v.composes, `${id}.composes`) }),
     slug: reqStr(v.slug, `${path}.slug`),
     content_hash: contentHash,
     domain_path: strArray(v.domain_path, `${path}.domain_path`),
