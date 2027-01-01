@@ -3,7 +3,7 @@ name: create-practice
 description: Propose and write a new best practice for the agentpractices.dev corpus (madeinoz67/agentpractices) — duplicate search, domain choice from the taxonomy, MUST/SHOULD/MAY rules, the Propose a practice issue, then, once the owner assigns a BP-NNNN ID, the practice page, CHANGELOG line, bun run verify and a pull request. USE WHEN someone wants to add, propose, contribute, draft or write up a practice, turn a lesson learned or a postmortem into a practice, or implement an accepted practice issue, even if they only say "this should be a best practice". NOT FOR applying existing practices to a task (use agentpractices), changing a published practice's rules, or reporting a bad rule.
 compatibility: Requires Bun 1.0 or later to run scripts/practice.ts. Filing issues and pull requests uses the GitHub CLI (gh) when it is available.
 metadata:
-  version: 0.5.0
+  version: 0.6.0
 ---
 
 # Create a practice
@@ -150,13 +150,17 @@ composes:
   - slot: review
     members:
       - { id: BP-0194, phase: 4, need: optional, why: "Shows whether the reviewer can be trusted" }
+reviewed_members:
+  BP-0161: 1.1.1
+  BP-0194: 1.0.0
 ```
 
 - **Rules** on a blueprint state only what holds *between* the members — ordering, hand-offs, who decides. Never restate a member's rule; link the member instead.
 - Members cite a bare `BP-NNNN` ID, never a version. Selecting a blueprint locks the blueprint page only: a repository that adopts the blueprint adds each member to its manifest itself, and the lock pins the members the manifest selects. Installing the members automatically is the `select.blueprints` follow-up.
 - `slot` names are local to the blueprint. `phase` (a positive integer) is the build order across slots; `why` records the reason each member is there, so a later review can retire it.
 - `bun run check` rejects: an unknown member ID; a member listed twice; a deprecated member; a blueprint as a member (no nesting); `composes` on a non-blueprint (an empty list included); a blueprint with no `composes`; a slot with no name or no members; two slots with the same name in one blueprint; a `phase` that is not a positive integer; a `need` that is not `required` or `optional`; and an empty `why`. It also rejects `status: adopted` while a required member is still `draft` — a misspelt `need` is an error, so it cannot slip past that rule.
-- The stale warning: `bun run check` warns when a member was updated after the blueprint's `reviewed` date. It fires on any member update, not only a major version bump, and it misses a change made on the review date itself.
+- `reviewed_members` records the member version each review covered (#403): review metadata like `reviewed` and `review_by`, not a version pin (the lock pins versions), and excluded from `content_hash` — recording it never changes a published hash. Write one entry per member at the version you checked the rules against. A draft blueprint may leave it out; `status: adopted` requires it.
+- The stale warning: with `reviewed_members` present, `bun run check` warns only when a member's current major version is higher than the recorded one, naming the member and both versions. Without the map, it warns when a member was updated after the blueprint's `reviewed` date — which fires on any member update and misses a change made on the review date itself. `bun run check` also rejects: the map on a non-blueprint; a value that is not a map; a key that is not a member of this blueprint; a member missing from the map; a version not written `x.y.z`; and a recorded version newer than the member's current one.
 
 ### 4. Verify
 

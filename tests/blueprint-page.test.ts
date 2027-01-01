@@ -73,6 +73,9 @@ version: 1.0.0
 rule_ids: [R1]
 updated: 2027-01-01
 reviewed: 2027-01-01
+reviewed_members:
+  BP-9101: 1.2.0
+  BP-9102: 1.0.0
 review_by: 2027-07-01
 composes:
   - slot: check

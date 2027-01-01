@@ -66,6 +66,9 @@ composes:
   - slot: review
     members:
       - { id: BP-0194, phase: 4, need: optional, why: "Shows whether the reviewer can be trusted" }
+reviewed_members:
+  BP-0161: 1.1.1
+  BP-0194: 1.0.0
 ```
 
 - **Rules** on a blueprint cover only the seams — ordering, hand-offs, who decides what between members. Never restate a member's own rule (rule 12 above); link the member instead.
@@ -74,7 +77,8 @@ composes:
 - `slot` names are local to the blueprint; they are not a facet. `phase` (a positive integer) gives the build order across slots, and `why` records the reason each member is there, so a later review can retire it.
 - A practice may belong to more than one blueprint. A blueprint cannot list another blueprint as a member.
 - `bun run check` rejects: an unknown member ID; a member listed twice; a deprecated member; a blueprint as a member; `composes` on a practice that is not a blueprint (an empty list included); a blueprint with no `composes`; a slot with no name or no members; two slots with the same name in one blueprint; a `phase` that is not a positive integer; a `need` that is not `required` or `optional`; and an empty `why`. It also rejects `status: adopted` while a required member is still `status: draft` — a misspelt `need` is an error, so it cannot slip past that rule.
-- The stale warning: `bun run check` warns when a member was updated after the blueprint's `reviewed` date (re-review the blueprint against the member's changes). It fires on any member update, not only a major version bump, and it misses a change made on the review date itself.
+- `reviewed_members` records the member version each review covered (#403). It is review metadata like `reviewed` and `review_by` — not a version pin (the lock in `agentpractices.lock.json` stays the one place that pins versions) and excluded from `content_hash`, so recording it never changes a published hash. A draft blueprint may leave it out; `status: adopted` requires it, because adoption is the claim the assembly was checked, and it must name what it checked.
+- The stale warning: with `reviewed_members` present, `bun run check` warns only when a member's current major version is higher than the recorded one, naming the member and both versions (`W_REVIEWED_MEMBERS_MAJOR`). Without the map, it falls back to the date approximation from #399: a warning when a member was updated after the blueprint's `reviewed` date, which fires on any member update and misses a change made on the review date itself. `bun run check` also rejects: `reviewed_members` on a practice that is not a blueprint; a value that is not a map; a key that is not a member of this blueprint; a member missing from the map; a version not written `x.y.z`; and a recorded version newer than the member's current one.
 
 ## Rule IDs
 

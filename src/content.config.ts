@@ -42,6 +42,12 @@ const composesSlot = z.object({ slot: z.string().min(1), members: z.array(compos
 const composesList = z.array(composesSlot).refine((slots) => new Set(slots.map((s) => s.slot)).size === slots.length, {
   message: 'composes slot names must be unique within a blueprint',
 });
+// The member versions a blueprint's review covered (#403): review metadata like `reviewed` and
+// `review_by`, so it is excluded from content_hash and required only once a blueprint is adopted.
+// A key that is not a member of this blueprint, a missing member, a version newer than the
+// member's current one, and adoption without the map are `bun run check` rules (they need the
+// whole corpus); the schema agrees on the shape: a map of practice ID to x.y.z.
+const reviewedMembers = z.record(z.string().regex(/^BP-\d{4}$/), z.string().regex(/^\d+\.\d+\.\d+$/));
 
 export const collections = {
   docs: defineCollection({
@@ -62,6 +68,7 @@ export const collections = {
         superseded_by: z.string().nullable().optional(),
         sources: z.array(source).optional(),
         composes: composesList.optional(),
+        reviewed_members: reviewedMembers.optional(),
         rule_ids: z.array(ruleId).optional(),
         retired_rules: z.array(retiredRule).optional(),
       }),
