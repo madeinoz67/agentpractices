@@ -50,6 +50,30 @@ const REQUIRED = ['title', 'description', 'domain', 'type', 'roles', 'stage', 's
 const MAX_REVIEW_DAYS = 366;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const days = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 86_400_000;
+/**
+ * True when `s` is a real calendar day written YYYY-MM-DD. The regex alone lets `2026-13-45`
+ * through, and `Date.parse` alone rolls `2026-02-31` into March, so both are needed: the
+ * round-trip back to ISO is what proves the day exists.
+ */
+const isIsoDay = (s: string): boolean => {
+  if (!ISO_DAY.test(s)) return false;
+  const t = Date.parse(`${s}T00:00:00Z`);
+  return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === s;
+};
+/** Epoch milliseconds for a real day, else null. */
+const dayValue = (s: string): number | null => (isIsoDay(s) ? Date.parse(`${s}T00:00:00Z`) : null);
+/**
+ * Chronological order of two day strings, and never NaN. Both sides are compared as timestamps
+ * when both are real days; anything else — a caller's odd `today`, a malformed page value — falls
+ * back to code-unit order rather than silently turning the rule off, which is what a NaN
+ * comparison would do.
+ */
+const cmpDays = (a: string, b: string): number => {
+  const x = dayValue(a), y = dayValue(b);
+  return x !== null && y !== null ? x - y : a < b ? -1 : a > b ? 1 : 0;
+};
+/** True when both values are real days and `a` falls strictly after `b`. */
+const isAfter = (a: string, b: string): boolean => isIsoDay(a) && isIsoDay(b) && cmpDays(a, b) > 0;
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
@@ -176,8 +200,10 @@ export function validatePractices(ps: Practice[], t: Taxonomy, opts: { checkPath
           err('E_COMPOSES_ADOPTED_DRAFT', p, `status adopted while required member ${m.id} has status draft`);
         // The closest signal to "a member had a major bump since the last review" (#399 decision 7):
         // any member change after the blueprint's reviewed date asks for a fresh review. A change
-        // made on the review date itself is not reported (the comparison is strict).
-        if (member.updated && p.reviewed && member.updated > p.reviewed)
+        // made on the review date itself is not reported (the comparison is strict). Both sides are
+        // compared as dates, and only when both are real ones — a malformed `updated` is reported
+        // by E_UPDATED on the member itself, and must not produce a stale warning here (#404).
+        if (isAfter(member.updated, p.reviewed))
           issues.push({ level: 'warn', code: 'W_COMPOSES_STALE', msg: `${p.id} (${p.file}): member ${m.id} updated ${member.updated} after this blueprint was reviewed ${p.reviewed}; re-review the blueprint against the member's changes` });
       }
     }
@@ -189,15 +215,19 @@ export function validatePractices(ps: Practice[], t: Taxonomy, opts: { checkPath
     // The same parser feeds rules.json and the CLI lock, so a rule it cannot read fails here first.
     else try { parseRuleTexts(p.body); } catch (e) { err('E_RULES', p, `rules cannot be indexed: ${(e as Error).message}`); }
     if (!/\*\*MUST\b/.test(p.body)) err('E_NORMATIVE', p, 'body must state at least one **MUST** rule');
+    // `updated` is the page's own change date, and the review rule and the blueprint staleness
+    // warning both read it, so it is held to the same ISO-day contract as `reviewed` and
+    // `review_by` (#404). A blank value is already reported by E_REQ, so it is skipped here.
+    if (String(p.updated ?? '').trim() && !isIsoDay(p.updated)) err('E_UPDATED', p, `updated ${p.updated} must be a real date written YYYY-MM-DD`);
     if (p.reviewed && p.review_by) {
       const rev = (msg: string) => err('E_REVIEW', p, msg);
-      if (!ISO_DAY.test(p.reviewed) || !ISO_DAY.test(p.review_by)) rev('reviewed and review_by must be YYYY-MM-DD');
+      if (!isIsoDay(p.reviewed) || !isIsoDay(p.review_by)) rev('reviewed and review_by must be real dates written YYYY-MM-DD');
       else {
-        if (p.review_by <= p.reviewed) rev(`review_by ${p.review_by} must be after reviewed ${p.reviewed}`);
-        if (p.reviewed > today) rev(`reviewed ${p.reviewed} is in the future`);
+        if (cmpDays(p.review_by, p.reviewed) <= 0) rev(`review_by ${p.review_by} must be after reviewed ${p.reviewed}`);
+        if (cmpDays(p.reviewed, today) > 0) rev(`reviewed ${p.reviewed} is in the future`);
         if (days(p.reviewed, p.review_by) > MAX_REVIEW_DAYS) rev(`review_by is more than 12 months after reviewed`);
-        if (p.updated && p.reviewed < p.updated) rev(`updated ${p.updated} after reviewed ${p.reviewed}; changing a page counts as reviewing it`);
-        if (p.review_by < today) issues.push({ level: 'warn', code: 'W_REVIEW_DUE', msg: `${p.id} (${p.file}): review was due ${p.review_by}` });
+        if (isAfter(p.updated, p.reviewed)) rev(`updated ${p.updated} after reviewed ${p.reviewed}; changing a page counts as reviewing it`);
+        if (cmpDays(p.review_by, today) < 0) issues.push({ level: 'warn', code: 'W_REVIEW_DUE', msg: `${p.id} (${p.file}): review was due ${p.review_by}` });
       }
     }
     for (const s of p.sources) {
