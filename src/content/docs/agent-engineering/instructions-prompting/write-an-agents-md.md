@@ -1,6 +1,6 @@
 ---
 title: Write an AGENTS.md for every repository agents work in
-description: Give coding agents a short, specific, tool-neutral AGENTS.md at the repo root (and per subproject in monorepos) with build, test, conventions and boundaries — the README for agents.
+description: Give coding agents a short, specific, tool-neutral AGENTS.md at the repo root (and per subproject in monorepos) with build, test, conventions and boundaries — holding what an agent cannot find by reading the repository.
 id: BP-0015
 domain: D.AGT.INS
 type: guideline
@@ -18,11 +18,11 @@ sources:
     url: https://agents.md/
     note: The tool-neutral format, stewardship and lack of required fields that make one file portable
   - title: "Claude Code docs — How Claude remembers your project (AGENTS.md)"
-    url: https://code.claude.com/docs/en/claude-md
-    note: The import bridge for Claude Code (a CLAUDE.md that starts with @AGENTS.md) and /init reading AGENTS.md
+    url: https://code.claude.com/docs/en/memory#agents-md
+    note: "Documents when Claude Code reads AGENTS.md (by default only when the working directory and the directories above it hold no CLAUDE.md or CLAUDE.local.md; direct reading needs v2.1.277 or later), the import bridge (a CLAUDE.md that starts with @AGENTS.md), and the /doctor checkup, which proposes cutting directory layouts, dependency lists and architecture overviews from a checked-in instruction file — the vendor-side support for rule 14"
   - title: "Evaluating AGENTS.md: Are Repository-Level Context Files Helpful for Coding Agents?"
     url: https://arxiv.org/abs/2602.11988
-    note: "Measured context files on SWE-bench and on a new benchmark of issues from repositories with developer-committed files: no general gain in task success and over 20% more inference cost on average; a small average gain from developer-written files (2.4%, not significant against no file, though they beat model-generated ones at p = 0.038); no benefit from repository overviews, which were redundant with the documentation already in the repository, and files helped only where that documentation had been removed. Instructions in the files were followed well. This limits rule 1: the file earns its place by what it contains, and that is instructions the repository does not already give (rule 14)."
+    note: "Measured context files on SWE-bench and on a new benchmark of issues from repositories with developer-committed files: no general gain in task success and over 20% more inference cost on average; a small average gain from developer-written files (2.4%, not significant against no file, though they beat model-generated ones at p = 0.038); no benefit from repository overviews, which were redundant with the documentation already in the repository, and model-generated files helped only where that documentation had been removed (there they gained 2.7% and also beat developer-written ones). Instructions in the files were followed well. This limits rule 1: the file earns its place by what it contains, and that is instructions the repository does not already give (rule 14)."
   - title: "Claude Code changelog — v2.1.277"
     url: https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md
     note: "AGENTS.md support: in a project with no CLAUDE.md, Claude Code reads AGENTS.md instead (v2.1.277); v2.1.281 extended it to Bedrock, Vertex, Foundry, gateways and telemetry-off sessions; the When to apply section states the reading rule"
