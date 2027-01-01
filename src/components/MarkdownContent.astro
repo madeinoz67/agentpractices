@@ -1,15 +1,50 @@
 ---
 // author: Stephen Eaton
-// MarkdownContent override: append "Sources" (from `sources`) and "See also" (from `related` and reverse links) to practice pages.
+// MarkdownContent override: append "Members" (from `composes`, blueprint pages only), "Sources"
+// (from `sources`) and "See also" (from `related` and reverse links) to practice pages.
 import Default from '@astrojs/starlight/components/MarkdownContent.astro';
-import { loadPractices, seeAlso, sourceLinks } from '../../scripts/lib/practices';
+import { blueprintMembers, loadPractices, seeAlso, sourceLinks } from '../../scripts/lib/practices';
 
 const d = Astro.locals.starlightRoute.entry.data as Record<string, any>;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+// One load of the corpus for every block below, and the same loader catalog.json is built from, so
+// the page and the catalogue cannot disagree (#405).
+const practices = d.id ? loadPractices('src/content/docs') : [];
 const sources = d.id ? sourceLinks(d.sources) : [];
-const items = d.id ? seeAlso({ id: d.id, related: d.related ?? [] }, loadPractices('src/content/docs')) : [];
+const items = d.id ? seeAlso({ id: d.id, related: d.related ?? [] }, practices) : [];
+// Only a blueprint carries `composes`; every other page type is rendered exactly as before (#405).
+const slots = d.id && d.type === 'blueprint' ? blueprintMembers({ id: d.id, composes: d.composes }, practices) : [];
 ---
 <Default><slot /></Default>
+{slots.length > 0 && (
+  <section class="bp-members" aria-labelledby="bp-members-h">
+    <h2 id="bp-members-h">Members</h2>
+    <p class="bp-members-lead">This blueprint assembles the practices below. One table per slot. Build the members in phase order, across all slots.</p>
+    {slots.map((s) => (
+      <div class="bp-members-slot">
+        <h3 id={`bp-members-slot-${s.slot.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`}>{s.slot}</h3>
+        <div class="bp-members-scroll">
+          <table>
+            <thead>
+            <tr><th scope="col">Phase</th><th scope="col">Member</th><th scope="col">Need</th><th scope="col">Status</th><th scope="col">Why</th></tr>
+            </thead>
+            <tbody>
+            {s.members.map((m) => (
+              <tr>
+                <td class="bp-members-phase">{m.phase}</td>
+                <td><a href={`${base}/${m.slug}/`}><span class="bp-see-id">{m.id}</span> {m.title}</a></td>
+                <td>{m.need}</td>
+                <td>{m.status}</td>
+                <td>{m.why}</td>
+              </tr>
+            ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    ))}
+  </section>
+)}
 {sources.length > 0 && (
   <section class="bp-sources" aria-labelledby="bp-sources-h">
     <h2 id="bp-sources-h">Sources</h2>

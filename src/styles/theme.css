@@ -61,6 +61,18 @@ header.header { border-bottom: 2px solid var(--sl-color-white); }
 .bp-star-count { padding-left: 0.45rem; border-left: 1px solid var(--sl-color-gray-5); }
 @media (max-width: 50rem) { .bp-star-long { display: none; } }
 
+/* Members of a blueprint (src/components/MarkdownContent.astro, #405) */
+.bp-members { margin-top: 2.5rem; padding-top: 1rem; border-top: 2px solid var(--sl-color-white); }
+.bp-members h2 { font-size: var(--sl-text-h4); margin: 0 0 0.4rem; }
+.bp-members-lead { color: var(--sl-color-gray-3); font-size: var(--sl-text-sm); margin: 0 0 1rem; }
+.bp-members-slot { margin-top: 1.25rem; }
+.bp-members-slot h3 { font-size: var(--sl-text-h5, var(--sl-text-h4)); font-family: var(--sl-font-mono); margin: 0 0 0.5rem; }
+.bp-members table { width: 100%; border-collapse: collapse; font-size: var(--sl-text-sm); }
+.bp-members th, .bp-members td { text-align: left; vertical-align: top; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--sl-color-gray-5); }
+.bp-members th { font-family: var(--sl-font-mono); font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
+.bp-members-phase { font-family: var(--sl-font-mono); }
+.bp-members-scroll { overflow-x: auto; }
+
 /* See also (src/components/MarkdownContent.astro) */
 .bp-see-also { margin-top: 2.5rem; padding-top: 1rem; border-top: 2px solid var(--sl-color-white); }
 .bp-see-also h2 { font-size: var(--sl-text-h4); margin: 0 0 0.6rem; }
