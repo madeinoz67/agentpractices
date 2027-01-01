@@ -74,6 +74,32 @@ composes:
     members:
       - { id: BP-0103, phase: 4, need: optional, why: "Amends the environment when the same failure repeats." }
       - { id: BP-0173, phase: 4, need: optional, why: "Keeps a pitfalls log of mistakes and the rules that prevent them." }
+reviewed_members:
+  BP-0011: 1.1.0
+  BP-0015: 3.0.0
+  BP-0017: 1.0.1
+  BP-0018: 2.0.0
+  BP-0020: 1.0.1
+  BP-0021: 1.1.0
+  BP-0032: 2.0.0
+  BP-0036: 2.2.0
+  BP-0038: 1.1.0
+  BP-0055: 1.0.1
+  BP-0059: 1.1.0
+  BP-0097: 1.0.1
+  BP-0103: 1.1.0
+  BP-0105: 2.0.0
+  BP-0108: 1.0.0
+  BP-0161: 1.1.1
+  BP-0162: 3.0.0
+  BP-0164: 1.0.1
+  BP-0168: 1.0.1
+  BP-0171: 1.0.1
+  BP-0173: 1.0.1
+  BP-0176: 1.1.0
+  BP-0178: 1.1.0
+  BP-0186: 1.0.0
+  BP-0194: 1.0.0
 ---
 
 This blueprint assembles the practices a repository needs before an agent works in it, in the order they earn their place. The catalogue holds the parts — instructions, hooks, gates, blocks, review — but not which to use first, which are load-bearing and which are decoration.

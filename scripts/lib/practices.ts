@@ -36,6 +36,9 @@ export interface Practice {
   sources: Source[];
   /** Present only on a blueprint: the slots and members it assembles (#399). */
   composes?: Composes[];
+  /** #403: member ID → the member version this blueprint's review covered. Blueprint only;
+   *  review metadata like `reviewed` and `review_by`, so excluded from content_hash. */
+  reviewed_members?: Record<string, unknown>;
   /** One permanent ID per rule, in rule order (`R<n>`); see scripts/lib/rule-ids.ts. */
   rule_ids: string[];
   /** Every rule ID this practice has retired, with what replaced it. */
@@ -74,6 +77,14 @@ const cmpDays = (a: string, b: string): number => {
 };
 /** True when both values are real days and `a` falls strictly after `b`. */
 const isAfter = (a: string, b: string): boolean => isIsoDay(a) && isIsoDay(b) && cmpDays(a, b) > 0;
+
+const SEMVER = /^\d+\.\d+\.\d+$/;
+/** Order of two x.y.z versions; 0 when either side is not one (the carrier is reported elsewhere). */
+const cmpSemver = (a: string, b: string): number => {
+  if (!SEMVER.test(a) || !SEMVER.test(b)) return 0;
+  const [x1, y1, z1] = a.split('.').map(Number), [x2, y2, z2] = b.split('.').map(Number);
+  return x1 !== x2 ? x1 - x2 : y1 !== y2 ? y1 - y2 : z1 - z2;
+};
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
@@ -123,6 +134,13 @@ export function loadPractices(dir: string): Practice[] {
                     : [],
                 }))
               : (data.composes as unknown as Composes[]), // not a list: kept raw so check reports it (E_COMPOSES_LIST)
+          }),
+      ...(data.reviewed_members === undefined
+        ? {}
+        : {
+            reviewed_members: data.reviewed_members && typeof data.reviewed_members === 'object' && !Array.isArray(data.reviewed_members)
+              ? (data.reviewed_members as Record<string, unknown>)
+              : (data.reviewed_members as unknown as Record<string, unknown>), // not a map: kept raw so check reports it (E_REVIEWED_MEMBERS_MAP)
           }),
       rule_ids: Array.isArray(data.rule_ids) ? data.rule_ids.map(String) : [],
       retired_rules: Array.isArray(data.retired_rules)
@@ -203,10 +221,35 @@ export function validatePractices(ps: Practice[], t: Taxonomy, opts: { checkPath
         // made on the review date itself is not reported (the comparison is strict). Both sides are
         // compared as dates, and only when both are real ones — a malformed `updated` is reported
         // by E_UPDATED on the member itself, and must not produce a stale warning here (#404).
-        if (isAfter(member.updated, p.reviewed))
+        // #403: when reviewed_members is present, the major-bump comparison below replaces this
+        // approximation; the date warning stands only for a blueprint that records no versions.
+        if (p.reviewed_members === undefined && isAfter(member.updated, p.reviewed))
           issues.push({ level: 'warn', code: 'W_COMPOSES_STALE', msg: `${p.id} (${p.file}): member ${m.id} updated ${member.updated} after this blueprint was reviewed ${p.reviewed}; re-review the blueprint against the member's changes` });
       }
     }
+    // #403: the member versions a blueprint's review covered. Review metadata, like `reviewed`
+    // and `review_by`: kept out of content_hash, and required only once a blueprint is adopted —
+    // adoption is the claim that the assembly was checked, which must name what it checked.
+    const rm = p.reviewed_members;
+    if (rm !== undefined && p.type !== 'blueprint') err('E_REVIEWED_MEMBERS_TYPE', p, 'reviewed_members is only for type blueprint');
+    if (rm !== undefined && (rm === null || typeof rm !== 'object' || Array.isArray(rm)))
+      err('E_REVIEWED_MEMBERS_MAP', p, 'reviewed_members must be a map of member ID to version');
+    else if (rm !== undefined) {
+      for (const [id, v] of Object.entries(rm)) {
+        if (!cited.has(id)) { err('E_REVIEWED_MEMBERS_MEMBER', p, `reviewed_members key ${id} is not a member of this blueprint`); continue; }
+        const recorded = String(v ?? '');
+        if (!SEMVER.test(recorded)) { err('E_REVIEWED_MEMBERS_VERSION', p, `reviewed_members ${id} version ${recorded} must be written x.y.z`); continue; }
+        const current = byId.get(id)?.version ?? '';
+        // A recorded version newer than the member's current one is a record of a review that
+        // cannot have happened; an older major is the re-review ask.
+        if (cmpSemver(recorded, current) > 0) err('E_REVIEWED_MEMBERS_FUTURE', p, `reviewed_members ${id} version ${recorded} is newer than the member's current ${current}`);
+        else if (SEMVER.test(current) && Number(recorded.split('.')[0]) < Number(current.split('.')[0]))
+          issues.push({ level: 'warn', code: 'W_REVIEWED_MEMBERS_MAJOR', msg: `${p.id} (${p.file}): member ${id} had a major bump since the review (reviewed against ${recorded}, now ${current}); re-review the blueprint against ${id}'s changes` });
+      }
+      for (const id of cited) if (!(id in rm)) err('E_REVIEWED_MEMBERS_MISSING', p, `reviewed_members is missing member ${id}`);
+    }
+    if (p.type === 'blueprint' && p.status === 'adopted' && rm === undefined)
+      err('E_REVIEWED_MEMBERS_REQUIRED', p, 'status adopted needs reviewed_members recording the member versions the review covered');
     if (opts.checkPath && c && !p.slug.startsWith(dirOf(t, p.domain) + '/'))
       err('E_PATH', p, `must live under ${dirOf(t, p.domain)}/ to match its domain`);
     if (!/^[a-z0-9-]+$/.test(p.slug.split('/').pop() ?? ''))

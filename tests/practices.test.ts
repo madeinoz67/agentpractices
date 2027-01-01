@@ -347,3 +347,114 @@ describe('sourceLinks', () => {
     expect(sourceLinks([{ title: 'ok', url: 'https://example.org', note: '  spaced  ' }])[0].note).toBe('spaced'));
   test('handles missing sources', () => expect(sourceLinks(undefined)).toEqual([]));
 });
+
+// #403: reviewed_members. Every error path runs through loadPractices on a temporary corpus —
+// the loader's YAML shapes, not objects built in the test — and no test pins a count of live pages.
+describe('reviewed_members (#403)', () => {
+  const { mkdtempSync, writeFileSync, rmSync } = require('node:fs');
+  const { tmpdir } = require('node:os');
+  const { join } = require('node:path');
+  const { contentHash } = require('../scripts/lib/version-guard');
+  const tax403 = makeTaxonomy('0.0.1', [
+    { id: 'D.AA', label: 'A', definition: 'A a.', status: 'active' },
+    { id: 'D.AA.BB', broader: 'D.AA', label: 'B', definition: 'A b.', status: 'active' },
+  ], t.facets);
+  const rm = (v: string): Record<string, string> => ({ reviewed_members: `\n  ${v}` });
+  const page = (fm: string) => `---\n${fm.trim()}\n---\n## Rules\n\n1. **MUST** x.\n`;
+  // Frontmatter builders take overrides by key, so a test never emits duplicate YAML keys.
+  const memberFm = (id: string, over: Record<string, string> = {}) =>
+    Object.entries(Object.assign({
+      title: `Member ${id}`, description: 'A member.', id, domain: 'D.AA.BB', type: 'guideline',
+      roles: '[implementer]', stage: '[build]', status: 'draft', version: '1.0.0',
+      rule_ids: '[R1]', updated: '2026-11-01', reviewed: '2026-11-01', review_by: '2027-05-01',
+    }, over)).map(([k, v]) => `${k}: ${v}`).join('\n');
+  const blueprintFm = (over: Record<string, string> = {}, members = '      - { id: BP-9101, phase: 1, need: required, why: "w" }') =>
+    Object.entries(Object.assign({
+      title: 'Fixture blueprint', description: 'A blueprint.', id: 'BP-9000', domain: 'D.AA.BB',
+      type: 'blueprint', roles: '[orchestrator]', stage: '[build]', status: 'draft',
+      version: '1.0.0', rule_ids: '[R1]', updated: '2026-11-02', reviewed: '2026-11-02',
+      review_by: '2027-05-02', composes: `\n  - slot: check\n    members:\n${members}`,
+    }, over)).map(([k, v]) => `${k}: ${v}`).join('\n');
+  const run = (files: Record<string, string>) => {
+    const d = mkdtempSync(join(tmpdir(), 'rm403-'));
+    try {
+      for (const [name, content] of Object.entries(files)) writeFileSync(join(d, name), content);
+      const ps = loadPractices(d);
+      const issues = validatePractices(ps, tax403, { today: '2026-11-25' });
+      return { ps, codes: issues.map((i) => i.code), warns: issues.filter((i) => i.level === 'warn').map((i) => `${i.code}: ${i.msg}`) };
+    } finally { rmSync(d, { recursive: true, force: true }); }
+  };
+
+  test('a complete map at current versions raises nothing', () => {
+    const r = run({ 'bp.md': page(blueprintFm(rm('BP-9101: 1.0.0'))), 'm.md': page(memberFm('BP-9101')) });
+    expect(r.codes).toEqual([]);
+    expect(r.warns).toEqual([]);
+  });
+  test('the field on a non-blueprint is an error', () => {
+    const r = run({ 'g.md': page(memberFm('BP-9101', rm('BP-9101: 1.0.0'))) });
+    expect(r.codes).toContain('E_REVIEWED_MEMBERS_TYPE');
+  });
+  test('a value that is not a map is an error', () => {
+    const r = run({ 'bp.md': page(blueprintFm({ reviewed_members: ' [BP-9101]' })), 'm.md': page(memberFm('BP-9101')) });
+    expect(r.codes).toContain('E_REVIEWED_MEMBERS_MAP');
+  });
+  test('a key that is not a member of this blueprint is an error', () => {
+    const files = {
+      'bp.md': page(blueprintFm(rm('BP-9101: 1.0.0\n  BP-9424: 1.0.0\n  BP-9102: 1.0.0'))),
+      'm.md': page(memberFm('BP-9101')),
+      'm2.md': page(memberFm('BP-9102')), // a practice, but not in composes
+    };
+    const r = run(files);
+    expect(r.codes.filter((c) => c === 'E_REVIEWED_MEMBERS_MEMBER').length).toBe(2);
+  });
+  test('a member missing from the map is an error', () => {
+    const two = '      - { id: BP-9101, phase: 1, need: optional, why: "w" }\n      - { id: BP-9102, phase: 1, need: optional, why: "w" }';
+    const r = run({
+      'bp.md': page(blueprintFm(rm('BP-9101: 1.0.0'), two)),
+      'm.md': page(memberFm('BP-9101')), 'm2.md': page(memberFm('BP-9102')),
+    });
+    expect(r.codes).toContain('E_REVIEWED_MEMBERS_MISSING');
+  });
+  test('a version not written x.y.z is an error', () => {
+    const r = run({ 'bp.md': page(blueprintFm(rm('BP-9101: 1.2'))), 'm.md': page(memberFm('BP-9101')) });
+    expect(r.codes).toContain('E_REVIEWED_MEMBERS_VERSION');
+  });
+  test('a recorded version newer than the member current one is an error', () => {
+    const r = run({ 'bp.md': page(blueprintFm(rm('BP-9101: 1.0.1'))), 'm.md': page(memberFm('BP-9101')) });
+    expect(r.codes).toContain('E_REVIEWED_MEMBERS_FUTURE');
+  });
+  test('an adopted blueprint without the map is an error; a draft may leave it out', () => {
+    const one = '      - { id: BP-9101, phase: 1, need: optional, why: "w" }';
+    const adopted = { 'bp.md': page(blueprintFm({ status: 'adopted' }, one)), 'm.md': page(memberFm('BP-9101', { status: 'adopted' })) };
+    expect(run(adopted).codes).toContain('E_REVIEWED_MEMBERS_REQUIRED');
+    const draft = { 'bp.md': page(blueprintFm({}, one)), 'm.md': page(memberFm('BP-9101')) };
+    expect(run(draft).codes).toEqual([]);
+  });
+  test('with the map, only a higher major warns, naming the member and both versions', () => {
+    const r = run({
+      'bp.md': page(blueprintFm(rm('BP-9101: 1.3.0'))),
+      'm.md': page(memberFm('BP-9101', { version: '2.0.0', updated: '2026-12-01' })), // updated after reviewed: the date warning must stay silent
+    });
+    expect(r.warns.length).toBe(1);
+    expect(r.warns[0]).toContain('W_REVIEWED_MEMBERS_MAJOR');
+    for (const part of ['BP-9101', '1.3.0', '2.0.0']) expect(r.warns[0]).toContain(part);
+  });
+  test('with the map, a patch bump warns nothing', () => {
+    const r = run({
+      'bp.md': page(blueprintFm(rm('BP-9101: 1.0.0'))),
+      'm.md': page(memberFm('BP-9101', { version: '1.1.0', updated: '2026-12-01' })),
+    });
+    expect(r.warns).toEqual([]);
+  });
+  test('without the map, the date warning from #399 still fires', () => {
+    const r = run({ 'bp.md': page(blueprintFm()), 'm.md': page(memberFm('BP-9101', { updated: '2026-12-01' })) });
+    expect(r.warns.map((w) => w.split(':')[0])).toEqual(['W_COMPOSES_STALE']);
+  });
+  test('reviewed_members is out of content_hash: adding it changes no hash', () => {
+    const withMap = run({ 'bp.md': page(blueprintFm(rm('BP-9101: 1.0.0'))), 'm.md': page(memberFm('BP-9101')) });
+    const withoutMap = run({ 'bp.md': page(blueprintFm()), 'm.md': page(memberFm('BP-9101')) });
+    const a = withMap.ps.find((x) => x.id === 'BP-9000')!;
+    const b = withoutMap.ps.find((x) => x.id === 'BP-9000')!;
+    expect(contentHash(a)).toBe(contentHash(b));
+  });
+});
