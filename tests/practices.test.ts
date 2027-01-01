@@ -211,6 +211,79 @@ describe('review dates', () => {
   });
 });
 
+// #404: `updated` was never format-checked, and both date rules compared it as a raw string, so a
+// non-padded day (`2026-11-5`) passed outright, or made a correct page report the wrong thing.
+describe('updated is a real ISO date (#404)', () => {
+  test('a non-padded updated is an error', () => expect(codes([p({ updated: '2026-11-5' })])).toContain('E_UPDATED'));
+  test('the error names the value and the expected format', () => {
+    const [found] = validatePractices([p({ updated: '2026-11-5' })], t, { today: TODAY }).filter((i) => i.code === 'E_UPDATED');
+    expect(found?.level).toBe('error');
+    expect(found?.msg).toContain('2026-11-5');
+    expect(found?.msg).toContain('YYYY-MM-DD');
+  });
+  test('every non-padded or non-day spelling of updated is an error', () => {
+    for (const updated of ['2026-1-5', '2026-11-5', '2026-1-05', '26-11-24', 'yesterday', '2026-11-24T00:00:00Z', ' 2026-11-24 ']) {
+      expect(codes([p({ updated })])).toContain('E_UPDATED');
+    }
+  });
+  // The regex alone would pass 2026-13-45, and Date.parse alone rolls 2026-02-31 into March.
+  test('a day that does not exist is an error', () => {
+    for (const updated of ['2026-13-45', '2026-02-31', '2026-00-10', '2026-11-32']) {
+      expect(codes([p({ updated })])).toContain('E_UPDATED');
+    }
+  });
+  test('a blank updated is only the required-field error', () => {
+    expect(codes([p({ updated: '' })])).toEqual(['E_REQ']);
+    expect(codes([p({ updated: '   ' })])).toEqual(['E_REQ']);
+  });
+  test('a well-formed updated raises nothing', () =>
+    expect(codes([p({ updated: '2026-11-04' })])).toEqual([]));
+});
+
+describe('date rules compare dates, not strings (#404)', () => {
+  test('an updated earlier than reviewed is not an error when both are padded', () =>
+    expect(codes([p({ updated: '2026-11-04', reviewed: '2026-11-24', review_by: '2027-05-24' })])).toEqual([]));
+  test('an updated equal to reviewed is not an error', () =>
+    expect(codes([p({ updated: '2026-11-24', reviewed: '2026-11-24', review_by: '2027-05-24' })])).toEqual([]));
+  test('an updated later than reviewed is still an error', () =>
+    expect(codes([p({ updated: '2026-11-25', reviewed: '2026-11-24', review_by: '2027-05-24' })])).toContain('E_REVIEW'));
+  // Red before the fix: '2026-11-24' < '2026-11-5' is true as a string, so a page updated on
+  // 5 November was told it had been updated after it was reviewed on 24 November.
+  test('a non-padded updated earlier than reviewed raises no review error', () =>
+    expect(codes([p({ updated: '2026-11-5', reviewed: '2026-11-24' })])).not.toContain('E_REVIEW'));
+  test('a non-padded updated on the reviewed day raises no review error', () =>
+    expect(codes([p({ updated: '2026-11-24', reviewed: '2026-11-24', review_by: '2027-05-24' })])).not.toContain('E_REVIEW'));
+  test('review_by must be after reviewed as dates, at the boundary too', () => {
+    expect(codes([p({ updated: '2026-11-24', reviewed: '2026-11-24', review_by: '2026-11-24' })])).toContain('E_REVIEW');
+    expect(codes([p({ updated: '2026-11-24', reviewed: '2026-11-24', review_by: '2026-11-25' })])).not.toContain('E_REVIEW');
+  });
+  test('a reviewed day in the future is still an error', () =>
+    expect(codes([p({ updated: '2026-11-24', reviewed: '2026-11-26', review_by: '2027-05-26' })])).toContain('E_REVIEW'));
+  test('review_by more than 12 months after reviewed is still an error', () => {
+    expect(codes([p({ updated: '2026-11-24', reviewed: '2026-11-24', review_by: '2027-11-26' })])).toContain('E_REVIEW');
+    expect(codes([p({ updated: '2026-11-24', reviewed: '2026-11-24', review_by: '2027-11-25' })])).not.toContain('E_REVIEW'); // exactly 366 days
+  });
+
+  const stale = (member: Partial<Practice>, blueprint: Partial<Practice> = {}) => {
+    const bp = p({ type: 'blueprint', composes: [{ slot: 'check', members: [{ id: 'BP-0101', phase: 1, need: 'required', why: 'w' }] }], ...blueprint });
+    return codes([bp, p({ id: 'BP-0101', slug: 'y', file: 'y.md', ...member })]);
+  };
+  test('a member updated after the blueprint was reviewed still warns', () =>
+    expect(stale({ updated: '2026-11-25', reviewed: '2026-11-25', review_by: '2027-05-25' })).toContain('W_COMPOSES_STALE'));
+  test('a member updated on the reviewed day does not warn', () =>
+    expect(stale({ updated: '2026-11-24', reviewed: '2026-11-24', review_by: '2027-05-24' })).not.toContain('W_COMPOSES_STALE'));
+  // Red before the fix: '2026-11-5' > '2026-11-24' is true as a string, so a member changed on
+  // 5 November made its blueprint, reviewed on 24 November, look stale.
+  test('a member with a non-padded updated earlier than the review raises no stale warning', () => {
+    const found = stale({ updated: '2026-11-5', reviewed: '2026-11-5', review_by: '2027-05-05' });
+    expect(found).not.toContain('W_COMPOSES_STALE');
+    expect(found).toContain('E_UPDATED'); // the member's own malformed date is what gets reported
+  });
+  test('a blueprint with a malformed reviewed raises no stale warning', () =>
+    expect(stale({ updated: '2026-11-24', reviewed: '2026-11-24', review_by: '2027-05-24' }, { updated: '2026-11-5', reviewed: '2026-11-5' }))
+      .not.toContain('W_COMPOSES_STALE'));
+});
+
 import { sectionIssues, coverageIssues } from '../scripts/lib/practices';
 describe('coverage', () => {
   const tax = makeTaxonomy('0.0.1', [
