@@ -110,43 +110,68 @@ If the repository is new, run the *Bootstrap* member's checklist first; it stand
 
 ### Phase 1 on a small repository
 
-`streaks` is a two-person side project: a Go command that reads a CSV of daily reading minutes and prints the current reading streak — `main.go`, `streak.go`, `streak_test.go`, and a `USAGE.md` written by `scripts/gen-usage.sh`. The team lets an agent work on it. Day one:
+`streaks` is a two-person side project: a Go command that reads a CSV of daily reading minutes and prints the current reading streak — `main.go`, `streak.go`, `streak_test.go`, and a `USAGE.md` that `scripts/gen-usage.sh` builds from the flag help in `main.go` (`go run . -h`). To change `USAGE.md`, change the flag help in `main.go` and run the script. The team lets an agent work on it. Day one:
 
-- **The gate, built from commands that fail when they should.** One script, `scripts/gate.sh`, runs four commands; CI calls it on every pull request. Before trusting it, the team planted each bad case and recorded the exit codes (all verified on a scratch copy of the project):
+- **One gate.** `scripts/gate.sh` runs every check — build, vet, format, test, the path check and the generator check — and the agent's finish hook and CI run the same script, so the agent is never given a subset or a copy ([BP-0164](/agent-engineering/tool-use/give-the-agent-the-same-check-the-gate-runs/) rule 2). The acceptance decision is the CI job's run of it, not the agent's ([BP-0161](/agent-engineering/workflow/decide-done-with-a-controller-run-acceptance-predicate/) rule 1):
+
+  ```sh
+  #!/bin/sh
+  # The one check the agent's finish hook and CI both run. Run from the repository root.
+  set -e
+
+  # Build, vet, format, test. -o /dev/null leaves no binary behind.
+  go build -o /dev/null ./...
+  go vet ./...
+  [ -z "$(gofmt -l .)" ] || { echo "needs gofmt: $(gofmt -l .)"; exit 1; }
+  go test ./...
+
+  # Path check: protected paths must not change unless the code owner approved this commit.
+  protected="scripts .github/workflows streak_test.go"
+  base="${GATE_BASE:-$(git merge-base origin/main HEAD)}"
+  changes="$(git diff --name-only "$base" -- $protected)$(git status --porcelain -- $protected)"
+  if [ -n "$changes" ] && [ "$GATE_APPROVED_SHA" != "$(git rev-parse HEAD)" ]; then
+    echo "protected path changed without code-owner approval:"
+    echo "$changes"
+    exit 1
+  fi
+
+  # Generator check: the target branch's generator must reproduce the committed USAGE.md.
+  tmp="$(mktemp -d)"
+  git show origin/main:scripts/gen-usage.sh > "$tmp/gen.sh"
+  cp USAGE.md "$tmp/committed.md"
+  sh "$tmp/gen.sh" && cmp -s USAGE.md "$tmp/committed.md" || { echo "USAGE.md is not what the generator produces. Change the flag help in main.go, then run scripts/gen-usage.sh"; exit 1; }
+  ```
+
+- **Commands that fail when they should.** Before trusting the gate, the team planted each bad case and recorded the exit codes (all verified on a scratch copy of the project):
 
   | Gate command | Clean tree | Planted bad case |
   | --- | --- | --- |
-  | `go build ./...` | exits 0 | exits 1 on a syntax error |
+  | `go build -o /dev/null ./...` | exits 0 | exits 1 on a syntax error |
   | `go vet ./...` | exits 0 | exits 1 on a `printf` verb mismatch |
   | `[ -z "$(gofmt -l .)" ]` | exits 0 | exits 1 when a file needs formatting |
   | `go test ./...` | exits 0 | exits 1 on a failing assertion |
 
   Two near-misses were rejected by the same test, not by judgement. Bare `gofmt -l .` exits 0 even while it prints the files that need formatting, so a gate built on it cannot fail — the list has to feed a test. And `go vet main.go` — one file of a two-file package — fails on perfectly good code (`undefined: readRows`), because `go vet` compiles only the named files, so a symbol defined in a sibling file looks missing; the gate vets packages (`./...`), never single files.
 
-- **The agent runs the same gate.** The Stop hook calls the same `scripts/gate.sh`, so the agent can ask the gate before it claims done ([BP-0164](/agent-engineering/tool-use/give-the-agent-the-same-check-the-gate-runs/) rule 1) and is refused a finish while it fails. The acceptance decision is the CI job's predicate, not the agent's run of it ([BP-0161](/agent-engineering/workflow/decide-done-with-a-controller-run-acceptance-predicate/) rule 1).
+- **The path check.** The protected paths are `scripts/`, `.github/workflows/` and the existing `streak_test.go`, compared with the branch's base commit and the working tree, untracked files included. `USAGE.md` is not on the list: it is write-blocked for the edit tool, and the generator check is its result check. The test file is named, not globbed: a new test file (`csv_test.go`) passes (rule 3); changing, renaming or deleting `streak_test.go` follows [BP-0038](/software-engineering/testing/keep-tests-honest/) rule 6, and a changed check script or check configuration — `gate.sh`, `gen-usage.sh`, the workflow — needs the code owner ([BP-0021](/agent-engineering/tool-use/use-hooks-for-deterministic-control/) rule 14). An approved change passes: the check fails unless the code owner has approved the current commit, and CI runs the gate again when a review is submitted, so an approval re-runs exactly what it approves.
+- **The generator check.** It runs the target branch's copy of the generator, never the pull request's, so a changed generator cannot bless its own output — the same target-branch baseline [BP-0021](/agent-engineering/tool-use/use-hooks-for-deterministic-control/) rule 13 gives the check itself. A `USAGE.md` the generator does not reproduce fails; a change made the right way — flag help edited in `main.go`, script run, both committed — passes.
+- **What protects CI.** On GitHub a `pull_request` run takes the workflow file from the pull request, so the workflow runs the gate from the target branch too, and the branch rules make changes to `.github/workflows/` and `scripts/` need code-owner approval before they can merge ([BP-0186](/software-engineering/version-control-review/set-up-a-new-repository-so-agents-can-work-in-it/) rule 2's ruleset). The CI step is three lines:
+
+  ```sh
+  tmp="$(mktemp -d)"
+  git show origin/main:scripts/gate.sh > "$tmp/gate.sh"
+  sh "$tmp/gate.sh"
+  ```
+
 - **Fast checks between edits.** After each edit the agent runs the two quick commands on the package it touched — `gofmt -l` and `go vet` — as feedback only (rule 4): a green fast check is not done, and it is not the self-check either; the controller's predicate over the final commit decides.
-- **The path check, on both surfaces.** Before the agent finishes, the hook looks for any change to a protected path — `USAGE.md`, `scripts/`, `.github/workflows/`, and the existing `streak_test.go` — committed or not, untracked included:
-
-  ```sh
-  git diff --name-only "$(git merge-base origin/main HEAD)" -- USAGE.md scripts .github/workflows streak_test.go
-  git status --porcelain -- USAGE.md scripts .github/workflows streak_test.go
-  ```
-
-  Either command printing a line fails the check (verified: editing `USAGE.md` and committing a change to the generator both exit non-zero through the `[ -z "$(...)" ]` wrapper). The test file is named, not globbed: a new test file (`csv_test.go`) is not on the list, so it passes (rule 3); changing, renaming or deleting `streak_test.go` is on it, and follows [BP-0038](/software-engineering/testing/keep-tests-honest/) rule 6. In CI the same comparison runs against the target branch:
-
-  ```sh
-  [ -z "$(git diff --name-only origin/main...HEAD -- USAGE.md scripts .github/workflows streak_test.go)" ]
-  ```
-
-  The CI check decides, and it takes its script, path list and baseline from the target branch, never from the pull request ([BP-0021](/agent-engineering/tool-use/use-hooks-for-deterministic-control/) rules 12 and 13), so a pull request cannot weaken the gate that judges it. For the generated file, CI reruns the generator and compares (`scripts/gen-usage.sh && git diff --quiet -- USAGE.md`): a hand edit the generator reproduces is a match, which passes and needs no approval, and a `USAGE.md` the generator would not write — an edit of generated text, or a change to the generator itself — fails and needs the code owner ([BP-0021](/agent-engineering/tool-use/use-hooks-for-deterministic-control/) rule 14).
-- **The instruction file: what no script can decide, plus the commands.** A short file. Three decisions a script cannot check: a day counts towards the streak in the reader's local timezone, never shifted to UTC; the CSV's date column is authoritative, row order is not; `USAGE.md` is generated, so the generator script is the thing to edit. One boundary, explained: the webhook token lives in the environment file, the agent never reads it, and the deny rule — not this sentence — enforces that. Plus the exact commands (gate, build, run). Formatting, vet findings, tests and the generated file are all script-decidable, so they live in the gate and not in this file (rule 2).
-- **The block.** Deny rules refuse force-push and branch deletion on the default branch, and refuse reads of the environment file that holds the webhook token. The write-block on `USAGE.md` is the path block above, with its result check.
+- **The instruction file: what no script can decide, plus the commands.** A short file. One thing only judgement can decide: an error message must tell the reader what to change, not only what went wrong — no test can hold that, so it lives here. One pointer: `USAGE.md` is generated — change the flag help in `main.go`, then run `scripts/gen-usage.sh`. One boundary, explained: the webhook token lives in the environment file, the agent never reads it, and the deny rule — not this sentence — enforces that. Plus the exact commands (gate, build, run). The row-order rule and the dates-as-written rule first lived in this file as sentences; both are script-decidable, so both moved into `streak_test.go` as tests (rule 2).
+- **The block.** Deny rules refuse force-push and branch deletion on the default branch, and refuse reads of the environment file that holds the webhook token. `USAGE.md` is write-blocked for the edit tool, with the message: "USAGE.md is generated. Change the flag help in main.go, then run scripts/gen-usage.sh."
 - **Nothing else on day one** (rule 1): no skills, no context files, no permission kinds, no reviewer calibration. Review is a person reading the diff once CI is green, with little left to find that the gate has not already decided (rule 5).
 
 Two months on:
 
-- **A repeat failure earns one member.** Three times the agent hand-edits `USAGE.md`; three times the path check refuses the finish and stops with a report to the team ([BP-0021](/agent-engineering/tool-use/use-hooks-for-deterministic-control/) rule 16), because the agent cannot restore the path itself. Three recorded reports of the same path is a repeat failure ([BP-0103](/agent-engineering/workflow/amend-the-agent-environment-when-the-same-failure-repeats/) rule 1). The cheapest fix that holds is not another check — the check already decides — but naming the right way at the moment of refusal: the block's message now says "USAGE.md is generated; edit scripts/gen-usage.sh and run it." That is the [BP-0108](/agent-engineering/tool-use/nudge-the-agent-at-the-moment-a-rule-applies/) member, phase 2, in the Tell-and-show slot: the nudge arrives when the rule applies instead of sitting in the instruction file (rule 2).
-- **A model change retires a member.** Earlier, after two long refactors ended with the agent re-reading files it had already read, the team had added the working-memory member ([BP-0011](/agent-engineering/context-memory/manage-short-term-memory/), phase 3) for that recorded repeat failure. When they move to the next model, they switch the working file off for two weeks and re-run the three recorded refactor failures and ten earlier tasks ([BP-0103](/agent-engineering/workflow/amend-the-agent-environment-when-the-same-failure-repeats/) rule 4). The new model holds the thread without it, so the member is retired, and the pitfalls log records the decision ([BP-0173](/agent-engineering/workflow/keep-a-pitfalls-log-of-mistakes-and-the-rules-that-prevent/)).
+- **A repeat failure earns one member.** The agent wants different help text, and the edit tool is blocked on `USAGE.md`, so three times it writes a small script that rewrites the file and runs it — around the edit block. Each time, the gate's generator check refuses the finish: the file is not what the generator produces. The agent can restore the path itself — running the generator puts the file back — and the refusal message says exactly that, so no finish is stranded. Three recorded refusals of the same check is a repeat failure ([BP-0103](/agent-engineering/workflow/amend-the-agent-environment-when-the-same-failure-repeats/) rule 1). The fix, chosen by rule 2: the check already decides and the refusal already names the right way, but only after the attempt — so the team adds the [BP-0108](/agent-engineering/tool-use/nudge-the-agent-at-the-moment-a-rule-applies/) member (phase 2, the Tell-and-show slot): a hook that surfaces the same sentence the moment the agent opens `USAGE.md`, before the attempt happens.
+- **A model change retires a member.** Earlier, after three long refactors ended with the agent re-reading files it had already read, the team had added the working-memory member ([BP-0011](/agent-engineering/context-memory/manage-short-term-memory/), phase 3) for that recorded repeat failure. When they move to the next model, they switch the working file off for two weeks and re-run the three recorded refactor failures and ten earlier tasks ([BP-0103](/agent-engineering/workflow/amend-the-agent-environment-when-the-same-failure-repeats/) rule 4). The new model holds the thread without it, so the member is retired, and the pitfalls log records the decision ([BP-0173](/agent-engineering/workflow/keep-a-pitfalls-log-of-mistakes-and-the-rules-that-prevent/)).
 
 Every part added since day one has a refusal, a failure or a re-run behind it.
 
