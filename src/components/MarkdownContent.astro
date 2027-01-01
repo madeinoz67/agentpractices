@@ -19,7 +19,7 @@ const slots = d.id && d.type === 'blueprint' ? blueprintMembers({ id: d.id, comp
 {slots.length > 0 && (
   <section class="bp-members" aria-labelledby="bp-members-h">
     <h2 id="bp-members-h">Members</h2>
-    <p class="bp-members-lead">This blueprint assembles the practices below. One table per slot, in build order.</p>
+    <p class="bp-members-lead">This blueprint assembles the practices below. One table per slot. Build the members in phase order, across all slots.</p>
     {slots.map((s) => (
       <div class="bp-members-slot">
         <h3 id={`bp-members-slot-${s.slot.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`}>{s.slot}</h3>

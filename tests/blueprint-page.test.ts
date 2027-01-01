@@ -132,7 +132,12 @@ describe('a built blueprint page shows its members (#405)', () => {
     const h = html('agent-engineering/workflow/blueprint');
     expect(h).toContain('bp-members');
     expect(h).toContain('>Members</h2>');
-    expect(h).toContain('This blueprint assembles the practices below');
+    // Slots follow frontmatter order; phase is the build order across them. The lead must say
+    // that, not tie build order to the slot order (#407 review).
+    expect(h).toContain(
+      'This blueprint assembles the practices below. One table per slot. Build the members in phase order, across all slots.',
+    );
+    expect(h).not.toContain('One table per slot, in build order');
   });
 
   test('one table per slot, in frontmatter order', () => {
