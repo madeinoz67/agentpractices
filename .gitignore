@@ -7,3 +7,5 @@ dist/
 .astro/
 .cache/
 paad/security/
+# Fixture site built by tests/blueprint-page.test.ts; removed again in its afterAll.
+.tmp-blueprint-fixture-*/
