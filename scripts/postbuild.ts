@@ -1,10 +1,11 @@
 // author: Stephen Eaton
 // Post-build: emit agent-facing outputs into dist/. Run after `astro build`.
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { loadTaxonomy } from './lib/taxonomy';
-import { loadPractices } from './lib/practices';
+import { blueprintMembers, loadPractices } from './lib/practices';
 import { buildCatalog, buildLlmsTxt, buildSkos, buildTaxonomyJson } from './lib/emit';
+import { injectBlueprintMembers } from './lib/llms-members';
 import { BASE_URL, DESCRIPTION, TITLE } from './lib/site';
 import { sourceCommitSha, sourceCommitTime } from './lib/generated';
 import { corpusIdentity } from './lib/version-guard';
@@ -36,4 +37,24 @@ for (const f of walk(DOCS)) {
   n++;
 }
 write('AGENTS.md', readFileSync(join(DOCS, 'how-agents-use-this-site.md'), 'utf8'));
-console.log(`postbuild: ${ps.length} practices, ${t.concepts.length} concepts, ${n} raw .md files → ${OUT}/`);
+// #409: the llms outputs carry each page's body without its frontmatter, so a blueprint's members —
+// which live in `composes` frontmatter — are generated into them here from the same corpus load and
+// the same `blueprintMembers()` resolver the HTML table uses. The plugin's own llms.txt index was
+// replaced above and carries no bodies, so only the body-bearing outputs are touched.
+const blueprints = ps
+  .filter((p) => p.type === 'blueprint')
+  .map((p) => ({ title: p.title, description: p.description, slots: blueprintMembers(p, ps) }))
+  .filter((b) => b.slots.length > 0);
+let llmsOutputs = 0;
+if (blueprints.length) {
+  const setDir = join(OUT, '_llms-txt');
+  const sets = existsSync(setDir) ? readdirSync(setDir).filter((f) => f.endsWith('.txt')).map((f) => `_llms-txt/${f}`) : [];
+  for (const rel of ['llms-full.txt', 'llms-small.txt', ...sets]) {
+    const file = join(OUT, rel);
+    if (!existsSync(file)) continue;
+    const res = injectBlueprintMembers(readFileSync(file, 'utf8'), blueprints, BASE_URL);
+    if (res.injected) { writeFileSync(file, res.content); llmsOutputs++; }
+    for (const s of res.skipped) console.warn(`postbuild: llms members: ${s}`);
+  }
+}
+console.log(`postbuild: ${ps.length} practices, ${t.concepts.length} concepts, ${n} raw .md files, members into ${llmsOutputs} llms outputs → ${OUT}/`);
