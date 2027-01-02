@@ -416,6 +416,31 @@ export async function planLock(opts: PlanLockOptions): Promise<LockPlan> {
       if (!p.rules.some((r) => r.n === b.rule)) throw new ConfigError(`${id}: binding names missing rule ${b.rule}`);
     }
   }
+  // #406, interim (owner decision 2027-01-01): until selecting a blueprint installs its members
+  // (`select.blueprints`), lock warns when a selected blueprint has members missing from the lock.
+  // A warning only — the lock, the vendored files and the exit code do not change. A member the
+  // manifest excludes with a reason is left out: excluding it is the recorded decision not to
+  // install it. A member that is missing because it is draft while the channel is adopted says so.
+  const excludedIds = new Set(resolution.excluded.map((e) => e.id));
+  for (const res of resolution.practices) {
+    const composes = res.entry.composes;
+    if (!composes?.length) continue;
+    const missing: string[] = [];
+    for (const slot of composes) {
+      for (const m of slot.members) {
+        if (m.id in entries || excludedIds.has(m.id)) continue;
+        const entry = catalog.byId.get(m.id);
+        missing.push(
+          entry?.status === 'draft' && manifest.channel !== 'include-draft'
+            ? `${m.id} (draft; the manifest channel is "adopted")`
+            : m.id,
+        );
+      }
+    }
+    if (missing.length) {
+      warnings.push(`blueprint ${res.entry.id} has members missing from the lock: ${missing.join(', ')}`);
+    }
+  }
   for (const w of manifest.waiver) {
     const p = entries[w.practice];
     if (!p) throw new ConfigError(`waiver names ${w.practice}, which is not selected`);
