@@ -16271,6 +16271,34 @@ async function planLock(opts) {
         throw new ConfigError(`${id}: binding names missing rule ${b.rule}`);
     }
   }
+  const excludedIds = new Set(resolution.excluded.map((e) => e.id));
+  for (const job of jobs) {
+    const res = job.res;
+    const id = res.entry.id;
+    let composes = res.entry.composes;
+    if (job.mode === "keep" && job.level !== undefined && job.level !== "none" && job.existing) {
+      try {
+        composes = practiceFromMarkdown(await readVendored(root, existing, id)).composes;
+      } catch {
+        warnings.push(`blueprint ${id}: the member list could not be checked; the lock holds ${job.existing.version} and its vendored page could not be read`);
+        continue;
+      }
+    }
+    if (!composes?.length)
+      continue;
+    const missing = [];
+    for (const slot of composes) {
+      for (const m of slot.members) {
+        if (m.id in entries || excludedIds.has(m.id))
+          continue;
+        const entry = catalog.byId.get(m.id);
+        missing.push(entry?.status === "draft" && manifest.channel !== "include-draft" ? `${m.id} (draft; the manifest channel is "adopted")` : m.id);
+      }
+    }
+    if (missing.length) {
+      warnings.push(`blueprint ${id} has members missing from the lock: ${missing.join(", ")}`);
+    }
+  }
   for (const w of manifest.waiver) {
     const p = entries[w.practice];
     if (!p)

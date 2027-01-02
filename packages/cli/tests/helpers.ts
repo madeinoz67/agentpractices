@@ -21,6 +21,10 @@ export interface PracticeSpec {
   stage?: string[];
   body?: string;
   superseded_by?: string | null;
+  /** `type` frontmatter; the helpers default every practice to a guideline. */
+  type?: string;
+  /** Blueprint slots and members (#399); emitted as `composes` frontmatter and kept on the entry. */
+  composes?: { slot: string; members: { id: string; phase: number; need: string; why: string }[] }[];
 }
 
 const DEFAULT_BODY = '## Rules\n\n1. **MUST** do the thing.\n2. **SHOULD** do the other thing.\n';
@@ -30,13 +34,18 @@ export const practiceMd = (s: PracticeSpec): string => {
   const roles = (s.roles ?? ['implementer']).join(', ');
   const stage = (s.stage ?? ['build']).join(', ');
   const superseded = s.superseded_by == null ? 'null' : JSON.stringify(s.superseded_by);
+  const composes = (s.composes ?? []).map((c) => [
+    `  - slot: ${c.slot}`,
+    '    members:',
+    ...c.members.map((m) => `      - { id: ${m.id}, phase: ${m.phase}, need: ${m.need}, why: ${JSON.stringify(m.why)} }`),
+  ]).flat();
   return [
     '---',
     `id: ${s.id}`,
     `title: ${s.id} title`,
     `description: ${s.id} description.`,
     `domain: ${s.domain ?? 'D.SWE.CLI'}`,
-    'type: guideline',
+    `type: ${s.type ?? 'guideline'}`,
     `roles: [${roles}]`,
     `stage: [${stage}]`,
     `status: ${status}`,
@@ -47,6 +56,7 @@ export const practiceMd = (s: PracticeSpec): string => {
     'related: []',
     `superseded_by: ${superseded}`,
     'sources: []',
+    ...(composes.length ? ['composes:', ...composes] : []),
     '---',
     '',
     s.body ?? DEFAULT_BODY,
@@ -71,6 +81,7 @@ export const entryFromSpec = (s: PracticeSpec): CatalogEntry => {
     related: [],
     superseded_by: s.superseded_by ?? null,
     sources: [],
+    ...(s.composes === undefined ? {} : { composes: s.composes }),
     slug: `${s.id.toLowerCase()}-${s.version}`,
     content_hash: contentHash(p),
     domain_path: [],
