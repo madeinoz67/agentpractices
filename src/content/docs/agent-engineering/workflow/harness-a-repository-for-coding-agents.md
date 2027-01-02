@@ -76,7 +76,7 @@ composes:
       - { id: BP-0173, phase: 4, need: optional, why: "Keeps a pitfalls log of mistakes and the rules that prevent them." }
 reviewed_members:
   BP-0011: 1.1.0
-  BP-0015: 3.0.0
+  BP-0015: 3.1.0
   BP-0017: 1.0.1
   BP-0018: 2.0.0
   BP-0020: 1.0.1
