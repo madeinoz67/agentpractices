@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { verifyPractice, type LoadedCatalog } from './catalog';
 import { ConfigError, IntegrityError, StaleError } from './errors';
 import { writeAtomic } from './fs';
+import { practiceFromMarkdown } from './frontmatter';
 import { canonicalJson } from './hash';
 import {
   manifestSha256,
@@ -421,9 +422,26 @@ export async function planLock(opts: PlanLockOptions): Promise<LockPlan> {
   // A warning only — the lock, the vendored files and the exit code do not change. A member the
   // manifest excludes with a reason is left out: excluding it is the recorded decision not to
   // install it. A member that is missing because it is draft while the channel is adopted says so.
+  // The members come from the version the lock will hold: when the plan keeps an older blueprint
+  // version than the catalogue (no --upgrade, or the update policy blocks it), they are read from
+  // that version's verified vendored page, because the lock file records no members of its own. If
+  // that page cannot be read, the warning says the member list could not be checked — a newer
+  // member list is never used without saying so (#406 review).
   const excludedIds = new Set(resolution.excluded.map((e) => e.id));
-  for (const res of resolution.practices) {
-    const composes = res.entry.composes;
+  for (const job of jobs) {
+    const res = job.res;
+    const id = res.entry.id;
+    let composes = res.entry.composes;
+    if (job.mode === 'keep' && job.level !== undefined && job.level !== 'none' && job.existing) {
+      try {
+        composes = practiceFromMarkdown(await readVendored(root, existing!, id)).composes;
+      } catch {
+        warnings.push(
+          `blueprint ${id}: the member list could not be checked; the lock holds ${job.existing.version} and its vendored page could not be read`,
+        );
+        continue;
+      }
+    }
     if (!composes?.length) continue;
     const missing: string[] = [];
     for (const slot of composes) {
@@ -438,7 +456,7 @@ export async function planLock(opts: PlanLockOptions): Promise<LockPlan> {
       }
     }
     if (missing.length) {
-      warnings.push(`blueprint ${res.entry.id} has members missing from the lock: ${missing.join(', ')}`);
+      warnings.push(`blueprint ${id} has members missing from the lock: ${missing.join(', ')}`);
     }
   }
   for (const w of manifest.waiver) {

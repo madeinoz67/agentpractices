@@ -16272,8 +16272,18 @@ async function planLock(opts) {
     }
   }
   const excludedIds = new Set(resolution.excluded.map((e) => e.id));
-  for (const res of resolution.practices) {
-    const composes = res.entry.composes;
+  for (const job of jobs) {
+    const res = job.res;
+    const id = res.entry.id;
+    let composes = res.entry.composes;
+    if (job.mode === "keep" && job.level !== undefined && job.level !== "none" && job.existing) {
+      try {
+        composes = practiceFromMarkdown(await readVendored(root, existing, id)).composes;
+      } catch {
+        warnings.push(`blueprint ${id}: the member list could not be checked; the lock holds ${job.existing.version} and its vendored page could not be read`);
+        continue;
+      }
+    }
     if (!composes?.length)
       continue;
     const missing = [];
@@ -16286,7 +16296,7 @@ async function planLock(opts) {
       }
     }
     if (missing.length) {
-      warnings.push(`blueprint ${res.entry.id} has members missing from the lock: ${missing.join(", ")}`);
+      warnings.push(`blueprint ${id} has members missing from the lock: ${missing.join(", ")}`);
     }
   }
   for (const w of manifest.waiver) {
