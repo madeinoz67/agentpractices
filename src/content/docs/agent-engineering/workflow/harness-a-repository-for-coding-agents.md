@@ -7,10 +7,10 @@ type: blueprint
 roles: [orchestrator, implementer, reviewer]
 stage: [plan, build, verify, operate]
 status: draft
-version: 1.0.0
+version: 1.0.1
 rule_ids: [R1, R2, R3, R4, R5, R6]
-updated: 2027-01-01
-reviewed: 2027-01-01
+updated: 2027-01-02
+reviewed: 2027-01-02
 review_by: 2027-07-01
 related: [BP-0193]
 sources:
@@ -136,40 +136,62 @@ If the repository is new, run the *Bootstrap* member's checklist first; it stand
 
 ### Phase 1 on a small repository
 
-`streaks` is a two-person side project: a Go command that reads a CSV of daily reading minutes and prints the current reading streak — `main.go`, `streak.go`, `streak_test.go`, and a `USAGE.md` that `scripts/gen-usage.sh` builds from the flag help in `main.go` (`go run . -h`). To change `USAGE.md`, change the flag help in `main.go` and run the script. The team lets an agent work on it. Day one:
+`streaks` is a two-person side project: a Go command that reads a CSV of daily reading minutes and prints the current reading streak — `main.go`, `streak.go`, `streak_test.go`, and a `USAGE.md` that `scripts/gen-usage.sh` assembles from the data files in `docs/usage.d/`. The generator reads data only; the match between the document and the program's flag help is a Go test in `streak_test.go`. To change `USAGE.md`, change the data files and run the script. The team lets an agent work on it. Day one:
 
-- **One gate.** `scripts/gate.sh` runs every check — build, vet, format, test, the path check and the generator check — and the agent's finish hook and CI run the same script, so the agent is never given a subset or a copy ([BP-0164](/agent-engineering/tool-use/give-the-agent-the-same-check-the-gate-runs/) rule 2). The acceptance decision is the CI job's run of it, not the agent's ([BP-0161](/agent-engineering/workflow/decide-done-with-a-controller-run-acceptance-predicate/) rule 1):
+- **Two legs, one on each side of the trust line.** `scripts/gate.sh` is the fast leg — build, vet, format, test — which the agent's finish hook also runs, so the agent is never given a subset or a copy ([BP-0164](/agent-engineering/tool-use/give-the-agent-the-same-check-the-gate-runs/) rule 2). It executes the pull request's code, so it is feedback, never the decision on protected paths ([BP-0161](/agent-engineering/workflow/decide-done-with-a-controller-run-acceptance-predicate/) rule 1):
 
   ```sh
   #!/bin/sh
-  # The one check the agent's finish hook and CI both run. Run from the repository root.
+  # The fast gate: the agent's finish hook and CI both run it, from the repository root.
   set -e
-
-  # Build, vet, format, test. -o /dev/null leaves no binary behind.
   go build -o /dev/null ./...
   go vet ./...
   [ -z "$(gofmt -l .)" ] || { echo "needs gofmt: $(gofmt -l .)"; exit 1; }
   go test ./...
+  ```
 
-  # Path check: protected paths must not change unless the code owner approved this commit.
-  protected="scripts .github/workflows streak_test.go"
-  base="${GATE_BASE:-$(git merge-base origin/main HEAD)}"
-  changes="$(git diff --name-only "$base" -- $protected)$(git status --porcelain -- $protected)"
-  if [ -n "$changes" ] && [ "$GATE_APPROVED_SHA" != "$(git rev-parse HEAD)" ]; then
+  The decision leg is `scripts/check-protected.sh` — the path check and the generator check — which CI runs from the **trusted checkout of the default branch**, against the pull request's checkout as data. No pull request code runs inside that job, so a planted test can neither rewrite the check while it runs nor plant a `git` shim ahead of the real one. The job checks out the pull request's **head commit** — not GitHub's test merge commit — with full history, and the default branch beside it:
+
+  ```yaml
+  - uses: actions/checkout@…   # the head commit, explicitly; full history for the merge base
+    with: { ref: '${{ github.event.pull_request.head.sha }}', path: candidate, fetch-depth: 0 }
+  - uses: actions/checkout@…   # the default branch
+    with: { ref: '${{ github.event.repository.default_branch }}', path: trusted }
+  ```
+
+  One limit, stated plainly: on `pull_request` the workflow **file** comes from the pull request's merge commit, not from the default branch — only `check-protected.sh` is protected by the trusted checkout. Workflow edits are defended by the branch rules instead: changes to `.github/workflows/` and `scripts/` need code-owner approval to merge ([BP-0186](/software-engineering/version-control-review/set-up-a-new-repository-so-agents-can-work-in-it/) rule 2's ruleset).
+
+  ```sh
+  #!/bin/sh
+  # scripts/check-protected.sh — CI runs this from the trusted checkout; CANDIDATE is data.
+  set -e
+  TRUSTED_REF="${TRUSTED_REF:-origin/main}"
+  CANDIDATE="${CANDIDATE:?path to the candidate checkout}"
+  APPROVED="${GATE_APPROVED_SHA:-}"
+  HEAD_SHA="$(git -C "$CANDIDATE" rev-parse HEAD)"
+
+  # Path check: candidate head vs the merge base, full history, renames never folded.
+  mb="$(git -C "$CANDIDATE" merge-base "$TRUSTED_REF" HEAD)"
+  [ -n "$mb" ] || { echo "no merge base; failing rather than compare the wrong commits"; exit 1; }
+  changes="$(git -C "$CANDIDATE" diff --name-status --no-renames "$mb" HEAD -- scripts .github/workflows streak_test.go)"
+  if [ -n "$changes" ] && [ "$APPROVED" != "$HEAD_SHA" ]; then
     echo "protected path changed without code-owner approval:"
     echo "$changes"
     exit 1
   fi
 
-  # Generator check: USAGE.md must be what the target branch's generator produces. Once the code
-  # owner has approved this commit, use the commit's own generator: that is what was approved.
-  gen_ref=origin/main
-  [ "$GATE_APPROVED_SHA" != "$(git rev-parse HEAD)" ] || gen_ref=HEAD
+  # Generator check: the trusted branch's generator over the candidate's data, in a temporary
+  # directory. The generator reads data only — it never runs the project's code — and the
+  # working tree is never touched, so nothing repairs what is checked.
   tmp="$(mktemp -d)"
-  git show "$gen_ref:scripts/gen-usage.sh" > "$tmp/gen.sh"
-  cp USAGE.md "$tmp/before.md"
-  trap 'cp "$tmp/before.md" USAGE.md' EXIT # a check must not repair what it checks
-  sh "$tmp/gen.sh" && cmp -s USAGE.md "$tmp/before.md" || { echo "USAGE.md is not what the generator produces. Change the flag help in main.go, then run scripts/gen-usage.sh"; exit 1; }
+  git show "$TRUSTED_REF:scripts/gen-usage.sh" > "$tmp/gen.sh"
+  mkdir -p "$tmp/docs/usage.d"
+  find "$CANDIDATE/docs/usage.d" -type f ! -type l -exec cp {} "$tmp/docs/usage.d/" \;
+  ( cd "$tmp" && sh gen.sh )
+  cmp -s "$tmp/USAGE.md" "$CANDIDATE/USAGE.md" || [ "$APPROVED" = "$HEAD_SHA" ] || {
+    echo "USAGE.md is not what the generator produces from docs/usage.d/. Change the data files, then run scripts/gen-usage.sh"
+    exit 1
+  }
   ```
 
 - **Commands that fail when they should.** Before trusting the gate, the team planted each bad case and recorded the exit codes (all verified on a scratch copy of the project):
@@ -183,19 +205,13 @@ If the repository is new, run the *Bootstrap* member's checklist first; it stand
 
   Two near-misses were rejected by the same test, not by judgement. Bare `gofmt -l .` exits 0 even while it prints the files that need formatting, so a gate built on it cannot fail — the list has to feed a test. And `go vet main.go` — one file of a two-file package — fails on perfectly good code (`undefined: readRows`), because `go vet` compiles only the named files, so a symbol defined in a sibling file looks missing; the gate vets packages (`./...`), never single files.
 
-- **The path check.** The protected paths are `scripts/`, `.github/workflows/` and the existing `streak_test.go`, compared with the branch's base commit and the working tree, untracked files included. `USAGE.md` is not on the list: it is write-blocked for the edit tool, and the generator check is its result check. The test file is named, not globbed: a new test file (`csv_test.go`) passes (rule 3); changing, renaming or deleting `streak_test.go` follows [BP-0038](/software-engineering/testing/keep-tests-honest/) rule 6, and a changed check script or check configuration — `gate.sh`, `gen-usage.sh`, the workflow — needs the code owner ([BP-0021](/agent-engineering/tool-use/use-hooks-for-deterministic-control/) rule 14). An approved change passes: the check fails unless the code owner has approved the current commit, and CI runs the gate again when a review is submitted, so an approval re-runs exactly what it approves.
-- **The generator check.** It uses the target branch's generator until the code owner approves the current commit, and the approved commit's own generator from then on — the approval covers that generator, so that is what is checked, and an unapproved change to the generator still cannot bless its own output. Either way, a `USAGE.md` the generator does not reproduce fails, and a change made the right way — flag help edited in `main.go`, script run, both committed — passes. The check leaves `USAGE.md` as it found it: it restores the file on exit, because a check must not repair what it checks.
-- **What protects CI.** On GitHub a `pull_request` run takes the workflow file from the pull request, so the workflow runs the gate from the target branch too, and the branch rules make changes to `.github/workflows/` and `scripts/` need code-owner approval before they can merge ([BP-0186](/software-engineering/version-control-review/set-up-a-new-repository-so-agents-can-work-in-it/) rule 2's ruleset). The approval the gate reads is concrete: the job checks out the pull request's head commit — not GitHub's temporary merge commit — and sets `GATE_APPROVED_SHA` to the commit named in the code owner's approving review. A new push makes that approval stale, and the gate fails again until the owner approves the new commit. The CI step is three lines:
-
-  ```sh
-  tmp="$(mktemp -d)"
-  git show origin/main:scripts/gate.sh > "$tmp/gate.sh"
-  sh "$tmp/gate.sh"
-  ```
+- **The path check.** The protected paths are `scripts/`, `.github/workflows/` and the existing `streak_test.go`, named — a new test file (`csv_test.go`) passes (rule 3); changing, renaming or deleting `streak_test.go` follows [BP-0038](/software-engineering/testing/keep-tests-honest/) rule 6, and a changed check script or check configuration — `gate.sh`, `check-protected.sh`, `gen-usage.sh`, the workflow — needs the code owner ([BP-0021](/agent-engineering/tool-use/use-hooks-for-deterministic-control/) rule 14). `USAGE.md` is not on the list: it is write-blocked for the edit tool, and the generator check is its result check. The diff runs with `--no-renames`, so a rename arrives as a delete and an add and both paths are checked: renaming `streak_test.go` away fires on the delete side, and renaming a file into `scripts/` fires on the add side. A missing merge base fails the check rather than comparing the wrong commits. `GATE_APPROVED_SHA` is the head commit named by the code owner's latest decisive approving review, set by the job from the review list; a new push changes the head, so the approval goes stale and the check fails again until the owner approves the new commit. CI runs the check again when a review is submitted, so an approval re-runs exactly what it approves.
+- **The generator check.** `gen-usage.sh` assembles `USAGE.md` from the data files in `docs/usage.d/`; it reads data only and never runs the project's code, so the code under verification cannot supply the bytes the check compares. The check copies the candidate's data into a temporary directory, runs the **trusted branch's** generator there, and compares the result with the candidate's committed `USAGE.md` as data: the working tree is never touched, so a check cannot repair what it checks, and a data file the candidate deleted cannot survive as a stale copy. A `USAGE.md` the generator does not reproduce fails; a change made the right way — data edited, script run, both committed — passes with no approval. The other half of the old single check, that the document still matches the program's flag help, is now a Go test (`TestUsageMatchesFlagHelp` in `streak_test.go` runs `go run . -h`), which belongs in the fast leg where pull request code is allowed to run.
+- **What protects CI.** The deciding job executes only the default branch's `check-protected.sh`, over the candidate as data, with the runner's own `git` — no pull request code runs before or during it. The workflow file itself comes from the pull request's merge commit, which is why workflow edits are their own defended case: the branch rules make changes to `.github/workflows/` and `scripts/` need code-owner approval to merge ([BP-0186](/software-engineering/version-control-review/set-up-a-new-repository-so-agents-can-work-in-it/) rule 2's ruleset), whatever colour the checks show. A neutered workflow or a duplicate check name can show green; it cannot merge. The approval the gate reads is concrete: the job queries the review list, keeps the code owner's latest decisive review, and passes only when that review is an approval whose commit is the exact head commit.
 
 - **Fast checks between edits.** After each edit the agent runs the two quick commands on the package it touched — `gofmt -l` and `go vet` — as feedback only (rule 4): a green fast check is not done, and it is not the self-check either; the controller's predicate over the final commit decides.
-- **The instruction file: what no script can decide, plus the commands.** A short file. One thing only judgement can decide: an error message must tell the reader what to change, not only what went wrong — no test can hold that, so it lives here. One pointer: `USAGE.md` is generated — change the flag help in `main.go`, then run `scripts/gen-usage.sh`. One boundary, explained: the webhook token lives in the environment file, the agent never reads it, and the deny rule — not this sentence — enforces that. Plus the exact commands (gate, build, run). The row-order rule and the dates-as-written rule first lived in this file as sentences; both are script-decidable, so both moved into `streak_test.go` as tests (rule 2).
-- **The block.** Deny rules refuse force-push and branch deletion on the default branch, and refuse reads of the environment file that holds the webhook token. `USAGE.md` is write-blocked for the edit tool, with the message: "USAGE.md is generated. Change the flag help in main.go, then run scripts/gen-usage.sh."
+- **The instruction file: what no script can decide, plus the commands.** A short file. One thing only judgement can decide: an error message must tell the reader what to change, not only what went wrong — no test can hold that, so it lives here. One pointer: `USAGE.md` is generated — change the data files in `docs/usage.d/`, then run `scripts/gen-usage.sh`. One boundary, explained: the webhook token lives in the environment file, the agent never reads it, and the deny rule — not this sentence — enforces that. Plus the exact commands (gate, build, run). The row-order rule and the dates-as-written rule first lived in this file as sentences; both are script-decidable, so both moved into `streak_test.go` as tests (rule 2).
+- **The block.** Deny rules refuse force-push and branch deletion on the default branch, and refuse reads of the environment file that holds the webhook token. `USAGE.md` is write-blocked for the edit tool, with the message: "USAGE.md is generated. Change the data files in docs/usage.d/, then run scripts/gen-usage.sh."
 - **Nothing else on day one** (rule 1): no skills, no context files, no permission kinds, no reviewer calibration. Review is a person reading the diff once CI is green, with little left to find that the gate has not already decided (rule 5).
 
 Two months on:
