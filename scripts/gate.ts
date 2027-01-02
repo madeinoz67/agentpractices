@@ -4,7 +4,7 @@
 // .github/workflows/harness-gate.yml); it never executes pull request code. The local
 // finish hook runs it with --local as an early warning only; CI decides.
 import { execFileSync } from "node:child_process";
-import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, cpSync } from "node:fs";
+import { type Dirent, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, cpSync } from "node:fs";
 import { join } from "node:path";
 
 // ---------- Pure logic: the protected list ----------
@@ -121,15 +121,20 @@ export type CopyReport = { copied: string[]; rejected: string[] };
 /** Copy regular files only, rejecting symlinks: nothing from the candidate can arrive as a link. */
 export function copyRegularFiles(src: string, dst: string): CopyReport {
   const report: CopyReport = { copied: [], rejected: [] };
-  if (!existsSync(src)) return report;
-  for (const entry of readdirSync(src, { withFileTypes: true })) {
+  let entries: Dirent[];
+  try {
+    entries = readdirSync(src, { withFileTypes: true });
+  } catch {
+    return report;
+  }
+  for (const entry of entries) {
     const s = join(src, entry.name);
     const d = join(dst, entry.name);
     if (entry.isDirectory()) {
       const sub = copyRegularFiles(s, d);
       report.copied.push(...sub.copied.map((f) => `${entry.name}/${f}`));
       report.rejected.push(...sub.rejected.map((f) => `${entry.name}/${f}`));
-    } else if (entry.isSymbolicLink() || lstatSync(s).isSymbolicLink()) {
+    } else if (entry.isSymbolicLink()) {
       report.rejected.push(entry.name);
     } else {
       mkdirSync(dst, { recursive: true });
@@ -140,24 +145,38 @@ export function copyRegularFiles(src: string, dst: string): CopyReport {
   return report;
 }
 
+/** One stat attempt per side: no check-then-use gap for a racing filesystem. */
+const statOf = (p: string): { ok: boolean; dir: boolean } => {
+  try {
+    return { ok: true, dir: lstatSync(p).isDirectory() };
+  } catch {
+    return { ok: false, dir: false };
+  }
+};
+
+/** One read attempt; a path that cannot be read reads as null. */
+const readOf = (p: string): string | null => {
+  try {
+    return readFileSync(p, "utf8");
+  } catch {
+    return null;
+  }
+};
+
 /** Files that differ between two trees (changed, added or missing). Empty means identical. */
 export function treeDiff(a: string, b: string, prefix = ""): string[] {
   const out: string[] = [];
-  const ea = existsSync(a);
-  const eb = existsSync(b);
-  if (!ea && !eb) return out;
-  if (ea !== eb) {
+  const sa = statOf(a);
+  const sb = statOf(b);
+  if (!sa.ok && !sb.ok) return out;
+  if (sa.ok !== sb.ok || sa.dir !== sb.dir) {
     out.push(prefix.replace(/\/$/, ""));
     return out;
   }
-  const da = lstatSync(a).isDirectory();
-  const db = lstatSync(b).isDirectory();
-  if (da !== db) {
-    out.push(prefix.replace(/\/$/, ""));
-    return out;
-  }
-  if (!da) {
-    if (readFileSync(a, "utf8") !== readFileSync(b, "utf8")) out.push(prefix.replace(/\/$/, ""));
+  if (!sa.dir) {
+    const ca = readOf(a);
+    const cb = readOf(b);
+    if (ca !== null && cb !== null && ca !== cb) out.push(prefix.replace(/\/$/, ""));
     return out;
   }
   for (const name of new Set([...readdirSync(a), ...readdirSync(b)])) {
