@@ -1,0 +1,47 @@
+# author: Stephen Eaton
+# The BP-0195 phase-1 harness gate (pilot plan #418, setup #420). Advisory while the pilot runs:
+# nothing here is a required check until the owner adds it to the ruleset.
+# This job runs no code from the pull request: the trusted checkout (default branch) executes;
+# the candidate checkout is data only. The workflow file itself comes from the pull request's
+# merge commit, so edits to it are defended by code-owner review, not by this job (#418 section 5).
+name: Harness gate
+on:
+  pull_request:
+  pull_request_review:
+permissions: {}
+jobs:
+  harness-gate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read        # both checkouts
+      pull-requests: read   # the review list
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Explicit head, NOT the default test merge commit; full history so the merge base exists.
+          ref: '${{ github.event.pull_request.head.sha }}'
+          path: candidate
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: '${{ github.event.repository.default_branch }}'
+          path: trusted
+          persist-credentials: false
+      - name: The gate cannot judge the pull request that adds it
+        # On this branch's own pull request, main has no scripts/gate.ts yet. The honest result is
+        # red with this message — never a pass that looks like a real one.
+        run: |
+          test -f trusted/scripts/gate.ts || { echo "::error::scripts/gate.ts is not on the default branch yet, so the harness gate cannot evaluate this pull request. This run is red by design."; exit 1; }
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version: 1.4.5 }
+      - run: bun install --frozen-lockfile --ignore-scripts
+        working-directory: trusted
+      - run: bun scripts/gate.ts
+        working-directory: trusted
+        env:
+          GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}'
+          GATE_CANDIDATE_DIR: '../candidate'
+          GATE_BASE_SHA: '${{ github.event.pull_request.base.sha }}'
+          GATE_HEAD_SHA: '${{ github.event.pull_request.head.sha }}'
+          GATE_PR_NUMBER: '${{ github.event.pull_request.number }}'
