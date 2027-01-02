@@ -20,8 +20,12 @@ export interface InjectResult {
   skipped: string[];
 }
 
-/** One table cell: a pipe would end the cell, and a newline would break the row. */
-const cell = (s: string) => s.replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
+/**
+ * One table cell. A backslash is escaped first, then pipes: escaping only the pipe would let a
+ * literal backslash before it re-open the escaped pipe (`\\|` renders one backslash and a real
+ * cell boundary), and a newline would break the row.
+ */
+const cell = (s: string) => s.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
 
 /**
  * The Members section as Markdown, mirroring the rendered page (#405): the same lead sentence, one

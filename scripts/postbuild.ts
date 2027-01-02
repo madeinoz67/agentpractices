@@ -1,6 +1,6 @@
 // author: Stephen Eaton
 // Post-build: emit agent-facing outputs into dist/. Run after `astro build`.
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { loadTaxonomy } from './lib/taxonomy';
 import { blueprintMembers, loadPractices } from './lib/practices';
@@ -47,13 +47,17 @@ const blueprints = ps
   .filter((b) => b.slots.length > 0);
 let llmsOutputs = 0;
 if (blueprints.length) {
-  const setDir = join(OUT, '_llms-txt');
-  const sets = existsSync(setDir) ? readdirSync(setDir).filter((f) => f.endsWith('.txt')).map((f) => `_llms-txt/${f}`) : [];
+  // Single-attempt reads (CodeQL TOCTOU): a path that cannot be read is skipped, never pre-checked
+  // with existsSync — the same shape scripts/gate.ts settled on for its CodeQL findings.
+  let sets: string[] = [];
+  try {
+    sets = readdirSync(join(OUT, '_llms-txt')).filter((f) => f.endsWith('.txt')).map((f) => `_llms-txt/${f}`);
+  } catch { /* this build wrote no per-domain sets */ }
   for (const rel of ['llms-full.txt', 'llms-small.txt', ...sets]) {
-    const file = join(OUT, rel);
-    if (!existsSync(file)) continue;
-    const res = injectBlueprintMembers(readFileSync(file, 'utf8'), blueprints, BASE_URL);
-    if (res.injected) { writeFileSync(file, res.content); llmsOutputs++; }
+    let raw: string;
+    try { raw = readFileSync(join(OUT, rel), 'utf8'); } catch { continue; }
+    const res = injectBlueprintMembers(raw, blueprints, BASE_URL);
+    if (res.injected) { writeFileSync(join(OUT, rel), res.content); llmsOutputs++; }
     for (const s of res.skipped) console.warn(`postbuild: llms members: ${s}`);
   }
 }

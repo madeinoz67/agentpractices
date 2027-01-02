@@ -11,7 +11,7 @@ const slots: BlueprintSlotRows[] = [
     slot: 'Check',
     members: [
       { phase: 1, id: 'BP-9101', title: 'Member A', slug: 'operations/evaluation/member-a', need: 'required', status: 'adopted', why: 'the controller decides done' },
-      { phase: 2, id: 'BP-9102', title: 'Member B', slug: 'operations/evaluation/member-b', need: 'optional', status: 'draft', why: 'a pipe | in the why' },
+      { phase: 2, id: 'BP-9102', title: 'Member B', slug: 'operations/evaluation/member-b', need: 'optional', status: 'draft', why: 'a pipe | and a backslash \\ in the why' },
     ],
   },
 ];
@@ -27,9 +27,9 @@ describe('membersSectionMarkdown (#409)', () => {
     expect(md).toContain('| 1 | [BP-9101 Member A](https://example.org/operations/evaluation/member-a/) | required | adopted | the controller decides done |');
   });
 
-  test('a pipe in a cell is escaped and whitespace collapsed, so the row stays one row', () => {
+  test('a pipe in a cell is escaped (backslashes first, so a literal backslash cannot re-open it) and whitespace collapsed', () => {
     const md = membersSectionMarkdown(slots, 'https://example.org/');
-    expect(md).toContain('| 2 | [BP-9102 Member B](https://example.org/operations/evaluation/member-b/) | optional | draft | a pipe \\| in the why |');
+    expect(md).toContain('| 2 | [BP-9102 Member B](https://example.org/operations/evaluation/member-b/) | optional | draft | a pipe \\| and a backslash \\\\ in the why |');
   });
 });
 
