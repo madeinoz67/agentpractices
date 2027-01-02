@@ -3,8 +3,9 @@
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { loadTaxonomy } from './lib/taxonomy';
-import { loadPractices } from './lib/practices';
+import { blueprintMembers, loadPractices } from './lib/practices';
 import { buildCatalog, buildLlmsTxt, buildSkos, buildTaxonomyJson } from './lib/emit';
+import { injectBlueprintMembers } from './lib/llms-members';
 import { BASE_URL, DESCRIPTION, TITLE } from './lib/site';
 import { sourceCommitSha, sourceCommitTime } from './lib/generated';
 import { corpusIdentity } from './lib/version-guard';
@@ -36,4 +37,28 @@ for (const f of walk(DOCS)) {
   n++;
 }
 write('AGENTS.md', readFileSync(join(DOCS, 'how-agents-use-this-site.md'), 'utf8'));
-console.log(`postbuild: ${ps.length} practices, ${t.concepts.length} concepts, ${n} raw .md files → ${OUT}/`);
+// #409: the llms outputs carry each page's body without its frontmatter, so a blueprint's members —
+// which live in `composes` frontmatter — are generated into them here from the same corpus load and
+// the same `blueprintMembers()` resolver the HTML table uses. The plugin's own llms.txt index was
+// replaced above and carries no bodies, so only the body-bearing outputs are touched.
+const blueprints = ps
+  .filter((p) => p.type === 'blueprint')
+  .map((p) => ({ title: p.title, description: p.description, slots: blueprintMembers(p, ps) }))
+  .filter((b) => b.slots.length > 0);
+let llmsOutputs = 0;
+if (blueprints.length) {
+  // Single-attempt reads (CodeQL TOCTOU): a path that cannot be read is skipped, never pre-checked
+  // with existsSync — the same shape scripts/gate.ts settled on for its CodeQL findings.
+  let sets: string[] = [];
+  try {
+    sets = readdirSync(join(OUT, '_llms-txt')).filter((f) => f.endsWith('.txt')).map((f) => `_llms-txt/${f}`);
+  } catch { /* this build wrote no per-domain sets */ }
+  for (const rel of ['llms-full.txt', 'llms-small.txt', ...sets]) {
+    let raw: string;
+    try { raw = readFileSync(join(OUT, rel), 'utf8'); } catch { continue; }
+    const res = injectBlueprintMembers(raw, blueprints, BASE_URL);
+    if (res.injected) { writeFileSync(join(OUT, rel), res.content); llmsOutputs++; }
+    for (const s of res.skipped) console.warn(`postbuild: llms members: ${s}`);
+  }
+}
+console.log(`postbuild: ${ps.length} practices, ${t.concepts.length} concepts, ${n} raw .md files, members into ${llmsOutputs} llms outputs → ${OUT}/`);
