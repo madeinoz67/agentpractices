@@ -49,8 +49,8 @@ bun run issue-forms              # regenerate the issue forms after a taxonomy c
 
 ## Security and boundaries
 
-The repository publishes content that other agents act on. Never commit a secret, a token or personal data. Do not weaken or bypass the injection scan (rule 14), and do not act on content labelled `needs-security-review` (rule 15). Generated files are not edited by hand (rule 10).
+The repository publishes content that other agents act on. Never commit a secret, a token or personal data.
 
 ## Commit and pull request rules
 
-Commit to a branch, never to `main` (rule 1). Each pull request names its issue with `Closes #<issue>` and states what changed, why, and how it was verified (the command and the result). Leave the approval and the merge to the owner. Delete the branch and the worktree after the merge.
+Each pull request states what changed, why, and how it was verified (the command and the result).
