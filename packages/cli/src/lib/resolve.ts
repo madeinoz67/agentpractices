@@ -44,7 +44,7 @@ interface Followed {
   chain: { from: string; to: string }[];
 }
 
-function follow(
+export function follow(
   start: CatalogEntry,
   cat: LoadedCatalog,
   explicit: boolean,
@@ -112,6 +112,12 @@ export function resolveSelection(m: Manifest, cat: LoadedCatalog): Resolution {
     if (!cat.byId.has(id)) throw new ConfigError(`select.include: ${id} is not in the catalogue`);
     if (m.practice[id]?.mode === 'off') throw new ConfigError(`select.include names ${id}, but its practice table is mode = "off"`);
   }
+  // #406: select.blueprints may name only real blueprints; the catalogue is where the type is known.
+  for (const id of m.select.blueprints) {
+    const entry = cat.byId.get(id);
+    if (!entry) throw new ConfigError(`select.blueprints: ${id} is not in the catalogue`);
+    if (entry.type !== 'blueprint') throw new ConfigError(`select.blueprints: ${id} is not a blueprint`);
+  }
   for (const id of m.select.exclude) {
     if (!cat.byId.has(id)) throw new ConfigError(`select.exclude: ${id} is not in the catalogue`);
   }
@@ -159,7 +165,9 @@ export function resolveSelection(m: Manifest, cat: LoadedCatalog): Resolution {
 
   for (const entry of cat.catalog.practices) {
     if (excludedMap.has(entry.id)) continue;
-    const explicit = m.select.include.includes(entry.id);
+    // A blueprint in select.blueprints is an explicit ask, as include is: it selects a draft
+    // blueprint without switching the channel (#406 decision 8).
+    const explicit = m.select.include.includes(entry.id) || m.select.blueprints.includes(entry.id);
     if (!explicit && !matches(entry)) continue;
 
     if (entry.status === 'deprecated') {

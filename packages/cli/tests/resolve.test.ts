@@ -53,10 +53,11 @@ const manifest = (over: Partial<Manifest> = {}): Manifest => ({
   schema: 1,
   catalog: 'https://example.test/catalog.json',
   channel: 'include-draft',
-  select: { domains: [], roles: [], stage: [], include: [], exclude: [] },
+  select: { domains: [], roles: [], stage: [], include: [], exclude: [], blueprints: [] },
   update: { patch: 'auto', minor: 'pr', major: 'manual' },
   roles: {},
   practice: {},
+  blueprint: {},
   waiver: [],
   ...over,
 });

@@ -1,7 +1,7 @@
 // author: Stephen Eaton
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { verifyPractice, type LoadedCatalog } from './catalog';
+import { verifyPractice, type CatalogEntry, type LoadedCatalog } from './catalog';
 import { ConfigError, IntegrityError, StaleError } from './errors';
 import { writeAtomic } from './fs';
 import { practiceFromMarkdown } from './frontmatter';
@@ -15,7 +15,7 @@ import {
   type Mode,
   type Waiver,
 } from './manifest';
-import type { Resolution, ResolvedPractice } from './resolve';
+import { follow, type Resolution, type ResolvedPractice } from './resolve';
 import type { Keyword, Rule } from './rules';
 import { semverLevel } from './semver';
 import { resolvePracticeUrl, type Transport } from './transport';
@@ -254,6 +254,8 @@ interface Job {
   mode: 'fetch' | 'keep';
   existing?: LockedPractice;
   level?: 'none' | 'patch' | 'minor' | 'major';
+  /** The verified vendored bytes of a kept practice, read once; the expansion parses members from them. */
+  vendoredRaw?: string;
 }
 
 function invalidateMajor(m: Manifest, id: string): { manifest: Manifest; changed: boolean; tightened: number; bound: number; waivers: number } {
@@ -283,18 +285,15 @@ export async function planLock(opts: PlanLockOptions): Promise<LockPlan> {
   const upgraded: string[] = [];
   const kept: string[] = [];
   const fetched = new Map<string, { raw: string }>();
-  const removed = existing
-    ? Object.keys(existing.practices).filter((id) => !resolution.practices.some((p) => p.entry.id === id))
-    : [];
 
   const jobs: Job[] = [];
-  for (const res of resolution.practices) {
+  const jobById = new Map<string, Job>();
+
+  /** The one keep-or-fetch decision every selected practice goes through, blueprint members included (#406). */
+  const decide = async (res: ResolvedPractice): Promise<Job> => {
     const entry = res.entry;
     const ex = existing?.practices[entry.id];
-    if (!ex) {
-      jobs.push({ res, mode: 'fetch' });
-      continue;
-    }
+    if (!ex) return { res, mode: 'fetch' };
     const level = semverLevel(ex.version, entry.version);
     if (level === 'older') {
       throw new IntegrityError(`${entry.id}: catalogue version ${entry.version} is older than the locked ${ex.version}`);
@@ -309,8 +308,7 @@ export async function planLock(opts: PlanLockOptions): Promise<LockPlan> {
       if (level !== 'major' && !policyAllows) {
         warnings.push(`${entry.id}: ${level} update ${ex.version} -> ${entry.version} skipped; policy ${policy}`);
       } else {
-        jobs.push({ res, mode: 'fetch', existing: ex, level });
-        continue;
+        return { res, mode: 'fetch', existing: ex, level };
       }
     }
     if (level === 'none' && entry.content_hash !== ex.content_hash) {
@@ -323,15 +321,121 @@ export async function planLock(opts: PlanLockOptions): Promise<LockPlan> {
       }
     }
     try {
-      await readVendored(root, existing!, entry.id);
-      jobs.push({ res, mode: 'keep', existing: ex, level });
+      const vendoredRaw = await readVendored(root, existing!, entry.id);
+      return { res, mode: 'keep', existing: ex, level, vendoredRaw };
     } catch {
       if (level !== 'none') {
         throw new IntegrityError(`${entry.id}@${ex.version}: vendored file is missing or corrupt and the catalogue only serves ${entry.version}`);
       }
-      jobs.push({ res, mode: 'fetch', existing: ex, level: 'none' });
+      return { res, mode: 'fetch', existing: ex, level: 'none' };
+    }
+  };
+
+  const take = async (res: ResolvedPractice) => {
+    const job = await decide(res);
+    jobs.push(job);
+    jobById.set(res.entry.id, job);
+  };
+
+  for (const res of resolution.practices) await take(res);
+
+  // #406: select.blueprints expands the members of each selected blueprint. The expansion runs
+  // here, after the keep-or-fetch decision for the blueprint, because only the plan knows which
+  // version it will hold: a kept-at-older-version blueprint contributes the members of its held
+  // version, read from the verified vendored page, and everything else contributes the catalogue's.
+  // The members then go through the same decide() as any other practice — one path, no second one.
+  // Any failure here throws before anything is written.
+  if (manifest.select.blueprints.length) {
+    const excludedIds = new Set(resolution.excluded.map((e) => e.id));
+    const reasonOf = new Map(resolution.excluded.map((e) => [e.id, e.reason]));
+    const cfgOf = (bpId: string) => manifest.blueprint[bpId] ?? { phase: 1, optional: false };
+    // member ID → per-blueprint listings, so a member shared by two blueprints installs once,
+    // `required` wins over `optional`, and `selected_by` records every admitting blueprint.
+    const listings = new Map<string, { bp: string; phase: number; need: string; entry: CatalogEntry }[]>();
+    const noticedExclusion = new Set<string>();
+
+    for (const bpId of manifest.select.blueprints) {
+      const job = jobById.get(bpId);
+      if (!job) continue; // resolveSelection rejects unknown IDs; a blueprint filtered out cannot be explicit-listed
+      let composes = job.res.entry.composes;
+      if (job.mode === 'keep' && job.level !== undefined && job.level !== 'none' && job.existing) {
+        // The held version: its member list comes from the vendored page pass 1 verified and read.
+        // For the expansion a page that cannot be parsed is an error, and nothing is written
+        // (#406 point 7) — practiceFromMarkdown throws before any write happens.
+        composes = practiceFromMarkdown(job.vendoredRaw ?? '').composes;
+      }
+      const cfg = cfgOf(bpId);
+      for (const slot of composes ?? []) {
+        for (const m of slot.members) {
+          let memberEntry = catalog.byId.get(m.id);
+          if (!memberEntry) throw new ConfigError(`blueprint ${bpId}: member ${m.id} is not in the catalogue`);
+          if (memberEntry.status === 'deprecated') {
+            // A member can deprecate after the blueprint is published; follow the successor chain,
+            // as resolveSelection does for any selected practice. No successor is an error.
+            const followed = await follow(memberEntry, catalog, true, manifest.channel, warnings);
+            if (!followed) continue; // unreachable: explicit follow throws instead of returning null
+            memberEntry = followed.final;
+          }
+          if (excludedIds.has(memberEntry.id) || excludedIds.has(m.id)) {
+            if (m.need === 'required' && !noticedExclusion.has(m.id)) {
+              noticedExclusion.add(m.id);
+              warnings.push(
+                `blueprint ${bpId}: required member ${m.id} is excluded by the manifest: ${reasonOf.get(memberEntry.id) ?? reasonOf.get(m.id) ?? ''}; the other members are installed`,
+              );
+            }
+            continue;
+          }
+          const listing = listings.get(memberEntry.id) ?? [];
+          listing.push({ bp: bpId, phase: m.phase, need: m.need, entry: memberEntry });
+          listings.set(memberEntry.id, listing);
+        }
+      }
+    }
+
+    for (const [memberId, sources] of listings) {
+      const required = sources.some((s) => s.need === 'required'); // required wins over optional
+      const admitting = sources.filter((s) => {
+        const cfg = cfgOf(s.bp);
+        return s.phase <= cfg.phase && (s.need === 'required' || cfg.optional);
+      });
+      if (!admitting.length) continue; // left out by the phase stop or the optional switch: not missing (#406 point 8)
+      const entry = sources[0].entry;
+      const tag = (bp: string) => `blueprint:${bp}`;
+      // A member already selected (by include or a filter) keeps its job; an explicit include is
+      // also the override that lets a draft member install on the adopted channel (#406 decision 2).
+      const existingJob = jobById.get(memberId);
+      if (existingJob) {
+        for (const bp of admitting.map((s) => s.bp)) {
+          if (!existingJob.res.selectedBy.includes(tag(bp))) existingJob.res.selectedBy.push(tag(bp));
+        }
+        continue;
+      }
+      if (entry.status === 'draft' && manifest.channel !== 'include-draft') {
+        if (required) {
+          throw new ConfigError(
+            `${memberId}: blueprint ${admitting.map((s) => s.bp).join(', ')} needs ${memberId} as a required member, but it is draft and the channel is "adopted"; add "${memberId}" to select.include to lock it explicitly, or set channel = "include-draft"`,
+          );
+        }
+        warnings.push(
+          `${memberId}: optional member of blueprint ${admitting.map((s) => s.bp).join(', ')} is draft and the channel is "adopted"; not installed`,
+        );
+        continue;
+      }
+      const cfg = manifest.practice[memberId];
+      const res: ResolvedPractice = {
+        entry,
+        selectedBy: admitting.map((s) => tag(s.bp)).sort(),
+        mode: (cfg?.mode === 'off' ? 'enforce' : cfg?.mode) ?? 'enforce',
+        tighten: cfg?.tighten ?? [],
+        enforce: cfg?.enforce ?? [],
+      };
+      await take(res);
     }
   }
+
+  const removed = existing
+    ? Object.keys(existing.practices).filter((id) => !jobById.has(id))
+    : [];
 
   const toFetch = jobs.filter((j) => j.mode === 'fetch');
   const fetchedResults = await mapPool(toFetch, 8, async (job) => {
@@ -431,6 +535,10 @@ export async function planLock(opts: PlanLockOptions): Promise<LockPlan> {
   for (const job of jobs) {
     const res = job.res;
     const id = res.entry.id;
+    // #406 decision 8: a blueprint in select.blueprints had its members expanded above — members
+    // left out by the phase stop or the optional switch are not "missing". The warning stands only
+    // for a blueprint selected through include or a filter, which locks its page alone.
+    if (manifest.select.blueprints.includes(id)) continue;
     let composes = res.entry.composes;
     if (job.mode === 'keep' && job.level !== undefined && job.level !== 'none' && job.existing) {
       try {

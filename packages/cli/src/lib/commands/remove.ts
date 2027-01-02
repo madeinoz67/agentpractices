@@ -49,13 +49,20 @@ export async function runRemove(parsed: ParsedArgv): Promise<number> {
       throw new ConfigError(`${id} is already excluded`);
     }
     const inInclude = next.select.include.includes(id);
+    const inBlueprints = next.select.blueprints.includes(id);
     const stillMatches = matchesFilters(entry, next);
     const inLock = !!existing?.practices[id];
-    if (!inInclude && !stillMatches && !inLock) throw new ConfigError(`${id} is not selected`);
+    if (!inInclude && !inBlueprints && !stillMatches && !inLock) throw new ConfigError(`${id} is not selected`);
     if (inInclude) {
       next.select.include = next.select.include.filter((x) => x !== id);
-      removed.push(id);
     }
+    // #406: removing a blueprint also drops its select.blueprints entry and tuning table, so the
+    // manifest the command writes stays valid (a blueprint entry there must not be excluded or off).
+    if (inBlueprints) {
+      next.select.blueprints = next.select.blueprints.filter((x) => x !== id);
+      delete next.blueprint[id];
+    }
+    if (inInclude || inBlueprints) removed.push(id);
     if (stillMatches || (!inInclude && inLock)) {
       if (!reason?.trim()) throw new UsageError(`${id} is still selected by a filter; pass --reason <text>`);
       if (!next.select.exclude.includes(id)) next.select.exclude.push(id);

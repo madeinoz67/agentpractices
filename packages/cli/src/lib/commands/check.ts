@@ -172,8 +172,33 @@ export async function check(opts: CheckOptions): Promise<CheckResult> {
         } else throw e;
       }
       if (resolution) {
-        const selected = new Set(resolution.practices.map((p) => p.entry.id));
         const locked = new Set(Object.keys(lock.practices));
+        // Online: the lock must equal what the manifest and catalogue produce. With blueprint
+        // member expansion (#406) the produced set is not the bare selection, so the plan runs
+        // first and membership is compared against the planned lock.
+        let expectedKeys: Set<string> | null = null;
+        try {
+          const expected = await planLock({
+            root,
+            manifest,
+            manifestRaw,
+            catalog,
+            resolution,
+            existing: lock,
+            transport,
+            upgrade: false,
+            allowMajor: false,
+            today,
+          });
+          expectedKeys = new Set(Object.keys(expected.lock.practices));
+          if (!locksEqual(expected.lock, lock, { ignoreCatalogMetadata: true })) {
+            add('stale', 'E_LOCK_DRIFT', 'the lock differs from what the manifest and catalogue produce; run `agentpractices lock`');
+          }
+        } catch (e) {
+          if (e instanceof CliError) add(e.exitCode === 3 ? 'integrity' : 'config', 'E_LOCK_DRIFT', e.message);
+          else throw e;
+        }
+        const selected = expectedKeys ?? new Set(resolution.practices.map((p) => p.entry.id));
         for (const id of selected) {
           if (!locked.has(id)) add('stale', 'E_SELECT', `${id} now matches the manifest but is not in the lock`);
         }
@@ -212,27 +237,6 @@ export async function check(opts: CheckOptions): Promise<CheckResult> {
             'W_UNAUTHENTICATED',
             `${id}@${lock.practices[id].version} is behind the catalogue (${entry.version}); its bytes cannot be authenticated against the current catalogue`,
           );
-        }
-        // Online: the lock must equal what the manifest and catalogue produce.
-        try {
-          const expected = await planLock({
-            root,
-            manifest,
-            manifestRaw,
-            catalog,
-            resolution,
-            existing: lock,
-            transport,
-            upgrade: false,
-            allowMajor: false,
-            today,
-          });
-          if (!locksEqual(expected.lock, lock, { ignoreCatalogMetadata: true })) {
-            add('stale', 'E_LOCK_DRIFT', 'the lock differs from what the manifest and catalogue produce; run `agentpractices lock`');
-          }
-        } catch (e) {
-          if (e instanceof CliError) add(e.exitCode === 3 ? 'integrity' : 'config', 'E_LOCK_DRIFT', e.message);
-          else throw e;
         }
       }
     } catch (e) {

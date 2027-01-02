@@ -96,7 +96,8 @@ describe('parseManifest', () => {
   test('applies defaults', () => {
     const m = parseManifest(base(''));
     expect(m.channel).toBe('adopted');
-    expect(m.select).toEqual({ domains: [], roles: [], stage: [], include: [], exclude: [] });
+    expect(m.select).toEqual({ domains: [], roles: [], stage: [], include: [], exclude: [], blueprints: [] });
+    expect(m.blueprint).toEqual({});
     expect(m.update).toEqual({ patch: 'auto', minor: 'pr', major: 'manual' });
     expect(m.roles).toEqual({});
     expect(m.practice).toEqual({});

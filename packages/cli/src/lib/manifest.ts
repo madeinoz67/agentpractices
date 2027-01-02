@@ -27,14 +27,24 @@ export interface Waiver {
   approved_by: string;
 }
 
+/** Per-blueprint tuning for `select.blueprints` (#406): the phase stop and the optional switch. */
+export interface BlueprintConfig {
+  /** Install the members with `phase` less than or equal to this number. Default 1. */
+  phase: number;
+  /** Also install the optional members inside the stop. Default false. */
+  optional: boolean;
+}
+
 export interface Manifest {
   schema: 1;
   catalog: string;
   channel: Channel;
-  select: { domains: string[]; roles: string[]; stage: Stage[]; include: string[]; exclude: string[] };
+  select: { domains: string[]; roles: string[]; stage: Stage[]; include: string[]; exclude: string[]; blueprints: string[] };
   update: { patch: Policy; minor: Policy; major: Policy };
   roles: Record<string, string[]>;
   practice: Record<string, PracticeConfig>;
+  /** Tuning for the blueprints in `select.blueprints`; an ID there with no table uses the defaults. */
+  blueprint: Record<string, BlueprintConfig>;
   waiver: Waiver[];
 }
 
@@ -121,9 +131,9 @@ function parsePracticeConfig(id: string, v: unknown): PracticeConfig {
 }
 
 function parseSelect(v: unknown): Manifest['select'] {
-  if (v === undefined) return { domains: [], roles: [], stage: [], include: [], exclude: [] };
+  if (v === undefined) return { domains: [], roles: [], stage: [], include: [], exclude: [], blueprints: [] };
   if (!isObject(v)) throw new ConfigError('manifest.select must be a table');
-  checkKeys(v, ['domains', 'roles', 'stage', 'include', 'exclude'], 'select');
+  checkKeys(v, ['domains', 'roles', 'stage', 'include', 'exclude', 'blueprints'], 'select');
   const domains = strArray(v.domains, 'select.domains');
   for (const d of domains) if (!DOMAIN.test(d)) throw new ConfigError(`select.domains: ${d} is not a D.* filter`);
   const roles = strArray(v.roles, 'select.roles');
@@ -137,7 +147,33 @@ function parseSelect(v: unknown): Manifest['select'] {
   for (const id of [...include, ...exclude]) {
     if (!ID.test(id)) throw new ConfigError(`select.include/exclude: ${id} is not BP-NNNN`);
   }
-  return { domains, roles, stage, include, exclude };
+  const blueprints = strArray(v.blueprints, 'select.blueprints');
+  for (const id of blueprints) {
+    if (!ID.test(id)) throw new ConfigError(`select.blueprints: ${id} is not BP-NNNN`);
+  }
+  return { domains, roles, stage, include, exclude, blueprints };
+}
+
+/** The `[blueprint."BP-NNNN"]` tables: the phase stop and the optional switch for one selected blueprint (#406). */
+function parseBlueprint(v: unknown, select: Manifest['select']): Record<string, BlueprintConfig> {
+  if (v === undefined) return {};
+  if (!isObject(v)) throw new ConfigError('manifest.blueprint must be a table');
+  const out: Record<string, BlueprintConfig> = {};
+  for (const [id, cfg] of Object.entries(v)) {
+    const path = `blueprint."${id}"`;
+    if (!ID.test(id)) throw new ConfigError(`blueprint: ${id} is not BP-NNNN`);
+    if (!select.blueprints.includes(id)) {
+      throw new ConfigError(`${path}: ${id} is configured here, but it is not in select.blueprints`);
+    }
+    if (!isObject(cfg)) throw new ConfigError(`${path} must be a table`);
+    checkKeys(cfg, ['phase', 'optional'], path);
+    const phase = cfg.phase === undefined ? 1 : positiveInt(cfg.phase, `${path}.phase`);
+    if (typeof cfg.optional !== 'undefined' && typeof cfg.optional !== 'boolean') {
+      throw new ConfigError(`${path}.optional must be true or false`);
+    }
+    out[id] = { phase, optional: cfg.optional ?? false };
+  }
+  return out;
 }
 
 function parseUpdate(v: unknown): Manifest['update'] {
@@ -227,7 +263,7 @@ export function parseManifest(raw: string): Manifest {
     throw new ConfigError(`invalid TOML: ${(e as Error).message}`);
   }
   if (!isObject(data)) throw new ConfigError('manifest must be a TOML table');
-  checkKeys(data, ['schema', 'catalog', 'channel', 'select', 'update', 'roles', 'practice', 'waiver'], 'manifest');
+  checkKeys(data, ['schema', 'catalog', 'channel', 'select', 'update', 'roles', 'practice', 'blueprint', 'waiver'], 'manifest');
 
   if (data.schema !== 1) throw new ConfigError('manifest.schema must be 1');
   if (typeof data.catalog !== 'string') throw new ConfigError('manifest.catalog must be a URL');
@@ -246,6 +282,7 @@ export function parseManifest(raw: string): Manifest {
   const update = parseUpdate(data.update);
   const roles = parseRoles(data.roles);
   const practice = parsePractices(data.practice);
+  const blueprint = parseBlueprint(data.blueprint, select);
   const waiver = parseWaivers(data.waiver);
 
   const overlap = select.include.filter((id) => select.exclude.includes(id));
@@ -256,8 +293,18 @@ export function parseManifest(raw: string): Manifest {
       throw new ConfigError(`select.exclude: ${id} needs [practice."${id}"] with mode = "off" and a reason`);
     }
   }
+  // #406: a blueprint is installed through select.blueprints, so an exclusion or mode "off" on it
+  // would say yes and no at once. Reject it here, where both halves are in hand.
+  for (const id of select.blueprints) {
+    if (select.exclude.includes(id)) {
+      throw new ConfigError(`select.blueprints and select.exclude both name ${id}`);
+    }
+    if (practice[id]?.mode === 'off') {
+      throw new ConfigError(`select.blueprints names ${id}, but its practice table has mode = "off"`);
+    }
+  }
 
-  return { schema: 1, catalog: data.catalog, channel, select, update, roles, practice, waiver };
+  return { schema: 1, catalog: data.catalog, channel, select, update, roles, practice, blueprint, waiver };
 }
 
 /** Time-dependent checks, kept separate so parsing is deterministic. */
@@ -291,6 +338,7 @@ export function writeManifest(m: Manifest): string {
     ['stage', m.select.stage],
     ['include', m.select.include],
     ['exclude', m.select.exclude],
+    ['blueprints', m.select.blueprints],
   ];
   if (select.some(([, v]) => v.length)) {
     lines.push('', '[select]');
@@ -320,6 +368,14 @@ export function writeManifest(m: Manifest): string {
       for (const b of bindings) lines.push(`  { rule = ${b.rule}, check = ${q(b.check)} },`);
       lines.push(']');
     }
+  }
+
+  // #406: the phase stop and the optional switch for each selected blueprint.
+  for (const id of Object.keys(m.blueprint).sort()) {
+    const cfg = m.blueprint[id];
+    lines.push('', `[blueprint.${q(id)}]`);
+    lines.push(`phase = ${cfg.phase}`);
+    lines.push(`optional = ${cfg.optional ? 'true' : 'false'}`);
   }
 
   const waivers = [...m.waiver].sort((a, b) => a.practice.localeCompare(b.practice) || a.rule - b.rule);
