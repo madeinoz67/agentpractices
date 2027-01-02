@@ -5,7 +5,7 @@ Pin the [agentpractices.dev](https://agentpractices.dev/) practices that govern 
 A project declares the practices that govern it in a hand-edited manifest, `agentpractices.toml`. The CLI resolves that manifest into a generated lock, `agentpractices.lock.json`, and pinned Markdown in `.agentpractices/BP-NNNN@<version>.md`. Agents read the pinned copies, never the live site.
 
 ```sh
-bunx agentpractices@1.0.1 init
+bunx agentpractices@1.2.0 init
 git add agentpractices.toml agentpractices.lock.json .agentpractices .gitattributes
 ```
 
@@ -20,7 +20,7 @@ Phase 1 ships six commands: `init`, `add`, `remove`, `lock`, `sync` and `check`.
 | `init [--catalog <url>] [--dry-run]` | Inspect the repository, write the manifest, vendor the selected practices, write the lock and add `.gitattributes` LF rules |
 | `add <id…> [--mode enforce\|advise] [--bind <rule>=<check>]` | Add practices to `[select].include`, set the mode and add bindings, then relock. A deprecated practice cannot take `--mode` or `--bind`; configure its successor |
 | `add --domain <d> \| --role <r> \| --stage <s>` | Widen the selection filters, relock, and report what newly resolved |
-| `remove <id…> [--reason <text>]` | Drop explicit includes; when a filter still selects the practice, add it to `exclude` with `mode = "off"` and the reason. It also removes the practice's waivers |
+| `remove <id…> [--reason <text>]` | Drop explicit includes; when a filter still selects the practice, add it to `exclude` with `mode = "off"` and the reason. On a blueprint it also drops the `select.blueprints` entry and the tuning table. It also removes the practice's waivers |
 | `lock [--upgrade] [--upgrade-practice <id>] [--allow major] [--locked]` | Resolve the manifest into the lock; `--locked` writes nothing and fails when the lock would change. An unreadable existing lock is rebuilt with a warning |
 | `sync [--frozen]` | Make `.agentpractices/` match the lock; `--frozen` works offline and never fetches |
 | `check [--locked\|--frozen] [--quiet]` | Validate the lock, the vendored bytes, bindings, waivers and catalogue freshness. Never writes |
@@ -89,6 +89,27 @@ expires     = "2027-03-31"
 approved_by = "madeinoz67"
 ```
 
+### Blueprints (`select.blueprints`)
+
+A blueprint assembles other practices into one working system. Listing it in `select.blueprints` installs its members, not only its page; a blueprint reached through `include` or a filter locks its page only and keeps the missing-member warning.
+
+```toml
+[select]
+blueprints = ["BP-0195"]
+
+[blueprint."BP-0195"]
+phase = 2        # the stop: members with phase <= this install. Default 1.
+optional = true  # also install optional members inside the stop. Default false.
+```
+
+- The defaults install each member with `need = "required"` and `phase` less than or equal to the stop. Members left out by the stop or the optional switch are not "missing" and warn nothing.
+- A member shared by two blueprints installs once, `required` wins over `optional`, and `selected_by` records every admitting blueprint as `blueprint:BP-NNNN`.
+- An excluded member is not installed; when it was `required`, one line names it and the recorded reason. A deprecated member follows its successor.
+- On the `adopted` channel a `required` member that is still draft stops the lock with an error naming the member; add it to `select.include` to lock it explicitly (the same override a single practice has) or set `channel = "include-draft"`. A draft blueprint in `select.blueprints` counts as an explicit selection.
+- The members always come from the blueprint version the lock will hold: a blueprint kept at an older version contributes the members of that version, read from its verified vendored page; a page that cannot be parsed is an error and nothing is written.
+- `remove` on a blueprint drops its `select.blueprints` entry and its tuning table.
+- A manifest that uses the new key needs CLI **1.2.0** or later; an older CLI stops with `select: unknown key blueprints`. Upgrade the CLI before adding the key.
+
 The lock is generated, sorted and never hand-edited. It pins each practice's version, the catalogue's `content_hash`, the vendored file's `file_sha256`, the vendored path, the parsed `rules`, the effective `mode`, `tighten` and `enforce`, and the `selected_by` reasons. It records the catalogue's top-level metadata and `manifest_sha256`.
 
 Protect `agentpractices.toml`, `agentpractices.lock.json` and `.agentpractices/` with CODEOWNERS; phase 1 `init` does not install that touchpoint. `add` and `remove` rewrite the manifest canonically; comments between tables are not preserved.
@@ -109,11 +130,11 @@ Protect `agentpractices.toml`, `agentpractices.lock.json` and `.agentpractices/`
 
 The same build ships three ways at the same version as the `use-practices` plugin:
 
-- npm: `bunx agentpractices@1.0.1`
+- npm: `bunx agentpractices@1.2.0`
 - the `use-practices` Claude Code plugin (bundled single-file JS)
 - compiled release binaries attached to GitHub releases, with a `SHA256SUMS` file
 
-A release tag `v1.0.1` must match `packages/cli/package.json`'s version. Publishing uses npm Trusted Publishing (OIDC) from `release.yml`; configure the trusted publisher on npmjs.com. No long-lived npm token is used.
+A release tag `v1.2.0` must match `packages/cli/package.json`'s version. Publishing uses npm Trusted Publishing (OIDC) from `release.yml`; configure the trusted publisher on npmjs.com. No long-lived npm token is used.
 
 ## Develop
 

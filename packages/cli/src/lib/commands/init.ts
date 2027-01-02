@@ -124,10 +124,11 @@ export async function runInit(parsed: ParsedArgv): Promise<number> {
     schema: 1,
     catalog: catalogUrl,
     channel: 'include-draft',
-    select: { domains: proposed.domains, roles: proposed.roles, stage: proposed.stage, include: [], exclude: [] },
+    select: { domains: proposed.domains, roles: proposed.roles, stage: proposed.stage, include: [], exclude: [], blueprints: [] },
     update: { patch: 'auto', minor: 'pr', major: 'manual' },
     roles: {},
     practice: {},
+    blueprint: {},
     waiver: [],
   };
   const manifestRaw = writeManifest(manifest);

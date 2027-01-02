@@ -3,7 +3,7 @@ name: use-practices
 description: Pin the agentpractices.dev practices that govern this repository in a hand-edited manifest and a generated lock, vendor the exact versions agents read, and gate work on a stale, tampered or expired state. USE WHEN adopting practices in a repo, adding or removing a practice, locking or syncing, checking a lock in CI or a worktree, citing a rule as BP-NNNN rN, or preparing a reviewer conformance table. NOT FOR writing new practices (use create-practice), or editing agentpractices.lock.json or .agentpractices/ by hand.
 compatibility: Requires Bun 1.4.5 or later to run scripts/agentpractices.js.
 metadata:
-  version: 1.1.0
+  version: 1.2.0
 ---
 
 # Use practices
@@ -52,6 +52,25 @@ bun <skill base directory>/scripts/agentpractices.js remove BP-0107 --reason "no
 ```
 
 `remove` needs `--reason` when a selection filter still matches the practice, because the CLI then records an exclusion in the manifest. A practice that a filter still selects cannot be removed silently. `remove` also drops the practice's waivers. A deprecated practice cannot take `--mode` or `--bind`; configure its successor. `add` and `remove` rewrite the manifest canonically; comments between tables are not preserved.
+
+## Blueprints
+
+A blueprint assembles other practices into one working system. Selecting it in `select.blueprints` installs its members, not only its page. Listing a blueprint in `select.include`, or matching it with a filter, locks the page only and keeps the missing-member warning.
+
+```toml
+[select]
+blueprints = ["BP-0195"]
+
+[blueprint."BP-0195"]
+phase = 2        # the stop: members with phase <= this install. Default 1.
+optional = true  # also install optional members inside the stop. Default false.
+```
+
+The defaults install the members with `need = "required"` and `phase` less than or equal to the stop. Members left out by the stop or the optional switch are not missing and warn nothing. A member shared by two blueprints installs once, `required` wins over `optional`, and `selected_by` records every admitting blueprint as `blueprint:BP-NNNN`. An excluded member is not installed; when it was `required`, one line names it and the recorded reason. A deprecated member follows its successor.
+
+On the `adopted` channel, a `required` member that is still draft stops the lock with an error that names the member. Add that member to `select.include` to lock it explicitly (the same override a single practice has), or set `channel = "include-draft"`. A draft blueprint listed in `select.blueprints` counts as an explicit selection, as `include` does. The members always come from the blueprint version the lock will hold: a blueprint kept at an older version contributes the members of that version, read from its vendored page.
+
+`remove` on a blueprint drops its `select.blueprints` entry and its tuning table. **A manifest that uses the new key needs CLI 1.2.0 or later**; an older CLI stops with `select: unknown key blueprints`. Upgrade the CLI before adding the key.
 
 ## Lock, sync and check
 

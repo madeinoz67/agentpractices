@@ -15434,10 +15434,10 @@ function parsePracticeConfig(id, v) {
 }
 function parseSelect(v) {
   if (v === undefined)
-    return { domains: [], roles: [], stage: [], include: [], exclude: [] };
+    return { domains: [], roles: [], stage: [], include: [], exclude: [], blueprints: [] };
   if (!isObject2(v))
     throw new ConfigError("manifest.select must be a table");
-  checkKeys(v, ["domains", "roles", "stage", "include", "exclude"], "select");
+  checkKeys(v, ["domains", "roles", "stage", "include", "exclude", "blueprints"], "select");
   const domains = strArray2(v.domains, "select.domains");
   for (const d of domains)
     if (!DOMAIN2.test(d))
@@ -15457,7 +15457,36 @@ function parseSelect(v) {
     if (!ID3.test(id))
       throw new ConfigError(`select.include/exclude: ${id} is not BP-NNNN`);
   }
-  return { domains, roles, stage, include, exclude };
+  const blueprints = strArray2(v.blueprints, "select.blueprints");
+  for (const id of blueprints) {
+    if (!ID3.test(id))
+      throw new ConfigError(`select.blueprints: ${id} is not BP-NNNN`);
+  }
+  return { domains, roles, stage, include, exclude, blueprints };
+}
+function parseBlueprint(v, select) {
+  if (v === undefined)
+    return {};
+  if (!isObject2(v))
+    throw new ConfigError("manifest.blueprint must be a table");
+  const out = {};
+  for (const [id, cfg] of Object.entries(v)) {
+    const path = `blueprint."${id}"`;
+    if (!ID3.test(id))
+      throw new ConfigError(`blueprint: ${id} is not BP-NNNN`);
+    if (!select.blueprints.includes(id)) {
+      throw new ConfigError(`${path}: ${id} is configured here, but it is not in select.blueprints`);
+    }
+    if (!isObject2(cfg))
+      throw new ConfigError(`${path} must be a table`);
+    checkKeys(cfg, ["phase", "optional"], path);
+    const phase = cfg.phase === undefined ? 1 : positiveInt(cfg.phase, `${path}.phase`);
+    if (typeof cfg.optional !== "undefined" && typeof cfg.optional !== "boolean") {
+      throw new ConfigError(`${path}.optional must be true or false`);
+    }
+    out[id] = { phase, optional: cfg.optional ?? false };
+  }
+  return out;
 }
 function parseUpdate(v) {
   if (v === undefined)
@@ -15556,7 +15585,7 @@ function parseManifest(raw) {
   }
   if (!isObject2(data))
     throw new ConfigError("manifest must be a TOML table");
-  checkKeys(data, ["schema", "catalog", "channel", "select", "update", "roles", "practice", "waiver"], "manifest");
+  checkKeys(data, ["schema", "catalog", "channel", "select", "update", "roles", "practice", "blueprint", "waiver"], "manifest");
   if (data.schema !== 1)
     throw new ConfigError("manifest.schema must be 1");
   if (typeof data.catalog !== "string")
@@ -15575,6 +15604,7 @@ function parseManifest(raw) {
   const update = parseUpdate(data.update);
   const roles = parseRoles(data.roles);
   const practice = parsePractices(data.practice);
+  const blueprint = parseBlueprint(data.blueprint, select);
   const waiver = parseWaivers(data.waiver);
   const overlap = select.include.filter((id) => select.exclude.includes(id));
   if (overlap.length)
@@ -15585,7 +15615,15 @@ function parseManifest(raw) {
       throw new ConfigError(`select.exclude: ${id} needs [practice."${id}"] with mode = "off" and a reason`);
     }
   }
-  return { schema: 1, catalog: data.catalog, channel, select, update, roles, practice, waiver };
+  for (const id of select.blueprints) {
+    if (select.exclude.includes(id)) {
+      throw new ConfigError(`select.blueprints and select.exclude both name ${id}`);
+    }
+    if (practice[id]?.mode === "off") {
+      throw new ConfigError(`select.blueprints names ${id}, but its practice table has mode = "off"`);
+    }
+  }
+  return { schema: 1, catalog: data.catalog, channel, select, update, roles, practice, blueprint, waiver };
 }
 function validateManifest(m, opts = {}) {
   const today = opts.today ?? new Date().toISOString().slice(0, 10);
@@ -15614,7 +15652,8 @@ function writeManifest(m) {
     ["roles", m.select.roles],
     ["stage", m.select.stage],
     ["include", m.select.include],
-    ["exclude", m.select.exclude]
+    ["exclude", m.select.exclude],
+    ["blueprints", m.select.blueprints]
   ];
   if (select.some(([, v]) => v.length)) {
     lines.push("", "[select]");
@@ -15647,6 +15686,12 @@ function writeManifest(m) {
         lines.push(`  { rule = ${b.rule}, check = ${q(b.check)} },`);
       lines.push("]");
     }
+  }
+  for (const id of Object.keys(m.blueprint).sort()) {
+    const cfg = m.blueprint[id];
+    lines.push("", `[blueprint.${q(id)}]`);
+    lines.push(`phase = ${cfg.phase}`);
+    lines.push(`optional = ${cfg.optional ? "true" : "false"}`);
   }
   const waivers = [...m.waiver].sort((a, b) => a.practice.localeCompare(b.practice) || a.rule - b.rule);
   for (const w of waivers) {
@@ -15819,6 +15864,183 @@ function writeAtomic(path, text) {
 // packages/cli/src/lib/lock.ts
 import { existsSync as existsSync2, readFileSync as readFileSync2 } from "fs";
 import { join as join3 } from "path";
+
+// packages/cli/src/lib/resolve.ts
+var domainMatches = (domain, filter) => {
+  if (filter.endsWith(".*")) {
+    const base = filter.slice(0, -2);
+    return domain === base || domain.startsWith(base + ".");
+  }
+  return domain === filter;
+};
+var roleMatches = (roles, filter) => roles.includes(filter) || roles.includes("any");
+var stageMatches = (stages, filters) => filters.length === 0 || stages.some((s) => filters.includes(s));
+var rank = (reason) => reason === "explicit" ? 0 : reason.startsWith("superseded:") ? 1 : reason.startsWith("domain:") ? 2 : 3;
+var ordered = (reasons) => [...new Set(reasons)].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+function follow(start, cat, explicit, channel, warnings) {
+  const chain = [];
+  let current = start;
+  const seen = new Set([current.id]);
+  while (current.status === "deprecated") {
+    const nextId = current.superseded_by;
+    if (!nextId) {
+      if (explicit)
+        throw new ConfigError(`${current.id} is deprecated with no successor`);
+      warnings.push(`${current.id} is deprecated with no successor; dropped`);
+      return null;
+    }
+    const next = cat.byId.get(nextId);
+    if (!next)
+      throw new ConfigError(`${current.id} is deprecated but its successor ${nextId} is not in the catalogue`);
+    if (seen.has(next.id))
+      throw new ConfigError(`supersession cycle: ${[...seen, next.id].join(" -> ")}`);
+    seen.add(next.id);
+    chain.push({ from: current.id, to: next.id });
+    current = next;
+  }
+  if (current.status === "draft" && channel !== "include-draft") {
+    warnings.push(`${start.id} supersedes to ${current.id}, which is draft; kept because ${start.id} is deprecated`);
+  }
+  if (current.status !== "adopted" && current.status !== "draft") {
+    throw new ConfigError(`${current.id}: unknown catalogue status ${current.status}`);
+  }
+  return { final: current, chain };
+}
+function resolveSelection(m, cat) {
+  const warnings = [...cat.warnings];
+  const superseded = [];
+  const supersededSeen = new Set;
+  const recordChain = (chain) => {
+    for (const hop of chain) {
+      const key = `${hop.from}->${hop.to}`;
+      if (supersededSeen.has(key))
+        continue;
+      supersededSeen.add(key);
+      superseded.push(hop);
+    }
+  };
+  const excludedMap = new Map;
+  const selected = new Map;
+  const domainKnown = (base) => cat.vocabulary.domains.includes(base) || cat.vocabulary.domains.some((d) => d.startsWith(base + "."));
+  for (const filter of m.select.domains) {
+    const base = filter.endsWith(".*") ? filter.slice(0, -2) : filter;
+    if (!domainKnown(base))
+      throw new ConfigError(`select.domains: unknown domain ${base}`);
+  }
+  for (const role of m.select.roles) {
+    if (!cat.vocabulary.roles.includes(role))
+      throw new ConfigError(`select.roles: unknown role ${role}`);
+  }
+  for (const stage of m.select.stage) {
+    if (!cat.vocabulary.stages.includes(stage))
+      throw new ConfigError(`select.stage: unknown stage ${stage}`);
+  }
+  for (const id of m.select.include) {
+    if (!cat.byId.has(id))
+      throw new ConfigError(`select.include: ${id} is not in the catalogue`);
+    if (m.practice[id]?.mode === "off")
+      throw new ConfigError(`select.include names ${id}, but its practice table is mode = "off"`);
+  }
+  for (const id of m.select.blueprints) {
+    const entry = cat.byId.get(id);
+    if (!entry)
+      throw new ConfigError(`select.blueprints: ${id} is not in the catalogue`);
+    if (entry.type !== "blueprint")
+      throw new ConfigError(`select.blueprints: ${id} is not a blueprint`);
+  }
+  for (const id of m.select.exclude) {
+    if (!cat.byId.has(id))
+      throw new ConfigError(`select.exclude: ${id} is not in the catalogue`);
+  }
+  for (const [id, cfg] of Object.entries(m.practice)) {
+    if (!cat.byId.has(id))
+      throw new ConfigError(`practice."${id}": ${id} is not in the catalogue`);
+    if (cfg.mode === "off")
+      excludedMap.set(id, cfg.reason ?? "");
+  }
+  for (const id of m.select.exclude) {
+    const cfg = m.practice[id];
+    if (!cfg || cfg.mode !== "off" || !cfg.reason?.trim()) {
+      throw new ConfigError(`select.exclude: ${id} needs [practice."${id}"] with mode = "off" and a reason`);
+    }
+    excludedMap.set(id, cfg.reason);
+  }
+  for (const role of Object.keys(m.roles)) {
+    if (!cat.vocabulary.roles.includes(role))
+      throw new ConfigError(`roles: unknown catalogue role ${role}`);
+  }
+  const add = (entry, reasons) => {
+    const current = selected.get(entry.id);
+    if (current) {
+      for (const reason of reasons)
+        current.reasons.add(reason);
+      return;
+    }
+    selected.set(entry.id, { entry, reasons: new Set(reasons) });
+  };
+  const reasonsFor = (entry, explicit) => {
+    const reasons = [];
+    if (explicit)
+      reasons.push("explicit");
+    if (m.select.domains.length) {
+      for (const filter of m.select.domains)
+        if (domainMatches(entry.domain, filter))
+          reasons.push(`domain:${filter}`);
+    } else {
+      reasons.push("all");
+    }
+    return reasons;
+  };
+  const matches = (entry) => {
+    const domainOk = m.select.domains.length === 0 || m.select.domains.some((f) => domainMatches(entry.domain, f));
+    const roleOk = m.select.roles.length === 0 || m.select.roles.some((r) => roleMatches(entry.roles, r));
+    const stageOk = m.select.stage.length === 0 || stageMatches(entry.stage, m.select.stage);
+    return domainOk && roleOk && stageOk;
+  };
+  for (const entry of cat.catalog.practices) {
+    if (excludedMap.has(entry.id))
+      continue;
+    const explicit = m.select.include.includes(entry.id) || m.select.blueprints.includes(entry.id);
+    if (!explicit && !matches(entry))
+      continue;
+    if (entry.status === "deprecated") {
+      const followed = follow(entry, cat, explicit, m.channel, warnings);
+      if (!followed)
+        continue;
+      recordChain(followed.chain);
+      if (excludedMap.has(followed.final.id)) {
+        warnings.push(`${entry.id} supersedes to ${followed.final.id}, which is excluded; dropped`);
+        continue;
+      }
+      add(followed.final, [...reasonsFor(entry, explicit), `superseded:${entry.id}`]);
+      continue;
+    }
+    if (entry.status === "draft" && !explicit && m.channel !== "include-draft")
+      continue;
+    if (entry.status !== "adopted" && entry.status !== "draft") {
+      throw new ConfigError(`${entry.id}: unknown catalogue status ${entry.status}`);
+    }
+    add(entry, reasonsFor(entry, explicit));
+  }
+  for (const [id, cfg] of Object.entries(m.practice)) {
+    if (cfg.mode === "off")
+      continue;
+    if (!selected.has(id))
+      warnings.push(`practice."${id}": configuration is present but the practice is not selected`);
+  }
+  const practices = [...selected.values()].map(({ entry, reasons }) => {
+    const cfg = m.practice[entry.id];
+    return {
+      entry,
+      selectedBy: ordered(reasons),
+      mode: (cfg?.mode === "off" ? "enforce" : cfg?.mode) ?? "enforce",
+      tighten: cfg?.tighten ?? [],
+      enforce: cfg?.enforce ?? []
+    };
+  }).sort((a, b) => a.entry.id.localeCompare(b.entry.id));
+  const excluded = [...excludedMap.entries()].map(([id, reason]) => ({ id, reason })).sort((a, b) => a.id.localeCompare(b.id));
+  return { practices, excluded, warnings, superseded };
+}
 
 // packages/cli/src/lib/vendored.ts
 import {
@@ -16143,15 +16365,13 @@ async function planLock(opts) {
   const upgraded = [];
   const kept = [];
   const fetched = new Map;
-  const removed = existing ? Object.keys(existing.practices).filter((id) => !resolution.practices.some((p) => p.entry.id === id)) : [];
   const jobs = [];
-  for (const res of resolution.practices) {
+  const jobById = new Map;
+  const decide = async (res) => {
     const entry = res.entry;
     const ex = existing?.practices[entry.id];
-    if (!ex) {
-      jobs.push({ res, mode: "fetch" });
-      continue;
-    }
+    if (!ex)
+      return { res, mode: "fetch" };
     const level = semverLevel(ex.version, entry.version);
     if (level === "older") {
       throw new IntegrityError(`${entry.id}: catalogue version ${entry.version} is older than the locked ${ex.version}`);
@@ -16166,8 +16386,7 @@ async function planLock(opts) {
       if (level !== "major" && !policyAllows) {
         warnings.push(`${entry.id}: ${level} update ${ex.version} -> ${entry.version} skipped; policy ${policy}`);
       } else {
-        jobs.push({ res, mode: "fetch", existing: ex, level });
-        continue;
+        return { res, mode: "fetch", existing: ex, level };
       }
     }
     if (level === "none" && entry.content_hash !== ex.content_hash) {
@@ -16180,15 +16399,98 @@ async function planLock(opts) {
       }
     }
     try {
-      await readVendored(root, existing, entry.id);
-      jobs.push({ res, mode: "keep", existing: ex, level });
+      const vendoredRaw = await readVendored(root, existing, entry.id);
+      return { res, mode: "keep", existing: ex, level, vendoredRaw };
     } catch {
       if (level !== "none") {
         throw new IntegrityError(`${entry.id}@${ex.version}: vendored file is missing or corrupt and the catalogue only serves ${entry.version}`);
       }
-      jobs.push({ res, mode: "fetch", existing: ex, level: "none" });
+      return { res, mode: "fetch", existing: ex, level: "none" };
+    }
+  };
+  const take = async (res) => {
+    const job = await decide(res);
+    jobs.push(job);
+    jobById.set(res.entry.id, job);
+  };
+  for (const res of resolution.practices)
+    await take(res);
+  if (manifest.select.blueprints.length) {
+    const excludedIds = new Set(resolution.excluded.map((e) => e.id));
+    const reasonOf = new Map(resolution.excluded.map((e) => [e.id, e.reason]));
+    const cfgOf = (bpId) => manifest.blueprint[bpId] ?? { phase: 1, optional: false };
+    const listings = new Map;
+    const noticedExclusion = new Set;
+    for (const bpId of manifest.select.blueprints) {
+      const job = jobById.get(bpId);
+      if (!job)
+        continue;
+      let composes = job.res.entry.composes;
+      if (job.mode === "keep" && job.level !== undefined && job.level !== "none" && job.existing) {
+        composes = practiceFromMarkdown(job.vendoredRaw ?? "").composes;
+      }
+      const cfg = cfgOf(bpId);
+      for (const slot of composes ?? []) {
+        for (const m of slot.members) {
+          let memberEntry = catalog.byId.get(m.id);
+          if (!memberEntry)
+            throw new ConfigError(`blueprint ${bpId}: member ${m.id} is not in the catalogue`);
+          if (memberEntry.status === "deprecated") {
+            const followed = await follow(memberEntry, catalog, true, manifest.channel, warnings);
+            if (!followed)
+              continue;
+            memberEntry = followed.final;
+          }
+          if (excludedIds.has(memberEntry.id) || excludedIds.has(m.id)) {
+            if (m.need === "required" && !noticedExclusion.has(m.id)) {
+              noticedExclusion.add(m.id);
+              warnings.push(`blueprint ${bpId}: required member ${m.id} is excluded by the manifest: ${reasonOf.get(memberEntry.id) ?? reasonOf.get(m.id) ?? ""}; the other members are installed`);
+            }
+            continue;
+          }
+          const listing = listings.get(memberEntry.id) ?? [];
+          listing.push({ bp: bpId, phase: m.phase, need: m.need, entry: memberEntry });
+          listings.set(memberEntry.id, listing);
+        }
+      }
+    }
+    for (const [memberId, sources] of listings) {
+      const required = sources.some((s) => s.need === "required");
+      const admitting = sources.filter((s) => {
+        const cfg = cfgOf(s.bp);
+        return s.phase <= cfg.phase && (s.need === "required" || cfg.optional);
+      });
+      if (!admitting.length)
+        continue;
+      const entry = sources[0].entry;
+      const tag = (bp) => `blueprint:${bp}`;
+      const existingJob = jobById.get(memberId);
+      if (existingJob) {
+        for (const bp of admitting.map((s) => s.bp)) {
+          if (!existingJob.res.selectedBy.includes(tag(bp)))
+            existingJob.res.selectedBy.push(tag(bp));
+        }
+        continue;
+      }
+      if (entry.status === "draft" && manifest.channel !== "include-draft") {
+        if (required) {
+          throw new ConfigError(`${memberId}: blueprint ${admitting.map((s) => s.bp).join(", ")} needs ${memberId} as a required member, but it is draft and the channel is "adopted"; add "${memberId}" to select.include to lock it explicitly, or set channel = "include-draft"`);
+        }
+        warnings.push(`${memberId}: optional member of blueprint ${admitting.map((s) => s.bp).join(", ")} is draft and the channel is "adopted"; not installed`);
+        continue;
+      }
+      const cfg = manifest.practice[memberId];
+      const res = {
+        entry,
+        selectedBy: admitting.map((s) => tag(s.bp)).sort(),
+        mode: (cfg?.mode === "off" ? "enforce" : cfg?.mode) ?? "enforce",
+        tighten: cfg?.tighten ?? [],
+        enforce: cfg?.enforce ?? []
+      };
+      await take(res);
     }
   }
+  const removed = existing ? Object.keys(existing.practices).filter((id) => !jobById.has(id)) : [];
   const toFetch = jobs.filter((j) => j.mode === "fetch");
   const fetchedResults = await mapPool(toFetch, 8, async (job) => {
     const entry = job.res.entry;
@@ -16275,6 +16577,8 @@ async function planLock(opts) {
   for (const job of jobs) {
     const res = job.res;
     const id = res.entry.id;
+    if (manifest.select.blueprints.includes(id))
+      continue;
     let composes = res.entry.composes;
     if (job.mode === "keep" && job.level !== undefined && job.level !== "none" && job.existing) {
       try {
@@ -16376,176 +16680,6 @@ async function applyLock(plan, root, hooks = {}) {
     deleted,
     warnings
   };
-}
-
-// packages/cli/src/lib/resolve.ts
-var domainMatches = (domain, filter) => {
-  if (filter.endsWith(".*")) {
-    const base = filter.slice(0, -2);
-    return domain === base || domain.startsWith(base + ".");
-  }
-  return domain === filter;
-};
-var roleMatches = (roles, filter) => roles.includes(filter) || roles.includes("any");
-var stageMatches = (stages, filters) => filters.length === 0 || stages.some((s) => filters.includes(s));
-var rank = (reason) => reason === "explicit" ? 0 : reason.startsWith("superseded:") ? 1 : reason.startsWith("domain:") ? 2 : 3;
-var ordered = (reasons) => [...new Set(reasons)].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
-function follow(start, cat, explicit, channel, warnings) {
-  const chain = [];
-  let current = start;
-  const seen = new Set([current.id]);
-  while (current.status === "deprecated") {
-    const nextId = current.superseded_by;
-    if (!nextId) {
-      if (explicit)
-        throw new ConfigError(`${current.id} is deprecated with no successor`);
-      warnings.push(`${current.id} is deprecated with no successor; dropped`);
-      return null;
-    }
-    const next = cat.byId.get(nextId);
-    if (!next)
-      throw new ConfigError(`${current.id} is deprecated but its successor ${nextId} is not in the catalogue`);
-    if (seen.has(next.id))
-      throw new ConfigError(`supersession cycle: ${[...seen, next.id].join(" -> ")}`);
-    seen.add(next.id);
-    chain.push({ from: current.id, to: next.id });
-    current = next;
-  }
-  if (current.status === "draft" && channel !== "include-draft") {
-    warnings.push(`${start.id} supersedes to ${current.id}, which is draft; kept because ${start.id} is deprecated`);
-  }
-  if (current.status !== "adopted" && current.status !== "draft") {
-    throw new ConfigError(`${current.id}: unknown catalogue status ${current.status}`);
-  }
-  return { final: current, chain };
-}
-function resolveSelection(m, cat) {
-  const warnings = [...cat.warnings];
-  const superseded = [];
-  const supersededSeen = new Set;
-  const recordChain = (chain) => {
-    for (const hop of chain) {
-      const key = `${hop.from}->${hop.to}`;
-      if (supersededSeen.has(key))
-        continue;
-      supersededSeen.add(key);
-      superseded.push(hop);
-    }
-  };
-  const excludedMap = new Map;
-  const selected = new Map;
-  const domainKnown = (base) => cat.vocabulary.domains.includes(base) || cat.vocabulary.domains.some((d) => d.startsWith(base + "."));
-  for (const filter of m.select.domains) {
-    const base = filter.endsWith(".*") ? filter.slice(0, -2) : filter;
-    if (!domainKnown(base))
-      throw new ConfigError(`select.domains: unknown domain ${base}`);
-  }
-  for (const role of m.select.roles) {
-    if (!cat.vocabulary.roles.includes(role))
-      throw new ConfigError(`select.roles: unknown role ${role}`);
-  }
-  for (const stage of m.select.stage) {
-    if (!cat.vocabulary.stages.includes(stage))
-      throw new ConfigError(`select.stage: unknown stage ${stage}`);
-  }
-  for (const id of m.select.include) {
-    if (!cat.byId.has(id))
-      throw new ConfigError(`select.include: ${id} is not in the catalogue`);
-    if (m.practice[id]?.mode === "off")
-      throw new ConfigError(`select.include names ${id}, but its practice table is mode = "off"`);
-  }
-  for (const id of m.select.exclude) {
-    if (!cat.byId.has(id))
-      throw new ConfigError(`select.exclude: ${id} is not in the catalogue`);
-  }
-  for (const [id, cfg] of Object.entries(m.practice)) {
-    if (!cat.byId.has(id))
-      throw new ConfigError(`practice."${id}": ${id} is not in the catalogue`);
-    if (cfg.mode === "off")
-      excludedMap.set(id, cfg.reason ?? "");
-  }
-  for (const id of m.select.exclude) {
-    const cfg = m.practice[id];
-    if (!cfg || cfg.mode !== "off" || !cfg.reason?.trim()) {
-      throw new ConfigError(`select.exclude: ${id} needs [practice."${id}"] with mode = "off" and a reason`);
-    }
-    excludedMap.set(id, cfg.reason);
-  }
-  for (const role of Object.keys(m.roles)) {
-    if (!cat.vocabulary.roles.includes(role))
-      throw new ConfigError(`roles: unknown catalogue role ${role}`);
-  }
-  const add = (entry, reasons) => {
-    const current = selected.get(entry.id);
-    if (current) {
-      for (const reason of reasons)
-        current.reasons.add(reason);
-      return;
-    }
-    selected.set(entry.id, { entry, reasons: new Set(reasons) });
-  };
-  const reasonsFor = (entry, explicit) => {
-    const reasons = [];
-    if (explicit)
-      reasons.push("explicit");
-    if (m.select.domains.length) {
-      for (const filter of m.select.domains)
-        if (domainMatches(entry.domain, filter))
-          reasons.push(`domain:${filter}`);
-    } else {
-      reasons.push("all");
-    }
-    return reasons;
-  };
-  const matches = (entry) => {
-    const domainOk = m.select.domains.length === 0 || m.select.domains.some((f) => domainMatches(entry.domain, f));
-    const roleOk = m.select.roles.length === 0 || m.select.roles.some((r) => roleMatches(entry.roles, r));
-    const stageOk = m.select.stage.length === 0 || stageMatches(entry.stage, m.select.stage);
-    return domainOk && roleOk && stageOk;
-  };
-  for (const entry of cat.catalog.practices) {
-    if (excludedMap.has(entry.id))
-      continue;
-    const explicit = m.select.include.includes(entry.id);
-    if (!explicit && !matches(entry))
-      continue;
-    if (entry.status === "deprecated") {
-      const followed = follow(entry, cat, explicit, m.channel, warnings);
-      if (!followed)
-        continue;
-      recordChain(followed.chain);
-      if (excludedMap.has(followed.final.id)) {
-        warnings.push(`${entry.id} supersedes to ${followed.final.id}, which is excluded; dropped`);
-        continue;
-      }
-      add(followed.final, [...reasonsFor(entry, explicit), `superseded:${entry.id}`]);
-      continue;
-    }
-    if (entry.status === "draft" && !explicit && m.channel !== "include-draft")
-      continue;
-    if (entry.status !== "adopted" && entry.status !== "draft") {
-      throw new ConfigError(`${entry.id}: unknown catalogue status ${entry.status}`);
-    }
-    add(entry, reasonsFor(entry, explicit));
-  }
-  for (const [id, cfg] of Object.entries(m.practice)) {
-    if (cfg.mode === "off")
-      continue;
-    if (!selected.has(id))
-      warnings.push(`practice."${id}": configuration is present but the practice is not selected`);
-  }
-  const practices = [...selected.values()].map(({ entry, reasons }) => {
-    const cfg = m.practice[entry.id];
-    return {
-      entry,
-      selectedBy: ordered(reasons),
-      mode: (cfg?.mode === "off" ? "enforce" : cfg?.mode) ?? "enforce",
-      tighten: cfg?.tighten ?? [],
-      enforce: cfg?.enforce ?? []
-    };
-  }).sort((a, b) => a.entry.id.localeCompare(b.entry.id));
-  const excluded = [...excludedMap.entries()].map(([id, reason]) => ({ id, reason })).sort((a, b) => a.id.localeCompare(b.id));
-  return { practices, excluded, warnings, superseded };
 }
 
 // packages/cli/src/lib/commands/commit.ts
@@ -16854,8 +16988,32 @@ async function check(opts) {
           throw e;
       }
       if (resolution) {
-        const selected = new Set(resolution.practices.map((p) => p.entry.id));
         const locked = new Set(Object.keys(lock.practices));
+        let expectedKeys = null;
+        try {
+          const expected = await planLock({
+            root,
+            manifest,
+            manifestRaw,
+            catalog,
+            resolution,
+            existing: lock,
+            transport,
+            upgrade: false,
+            allowMajor: false,
+            today
+          });
+          expectedKeys = new Set(Object.keys(expected.lock.practices));
+          if (!locksEqual(expected.lock, lock, { ignoreCatalogMetadata: true })) {
+            add("stale", "E_LOCK_DRIFT", "the lock differs from what the manifest and catalogue produce; run `agentpractices lock`");
+          }
+        } catch (e) {
+          if (e instanceof CliError)
+            add(e.exitCode === 3 ? "integrity" : "config", "E_LOCK_DRIFT", e.message);
+          else
+            throw e;
+        }
+        const selected = expectedKeys ?? new Set(resolution.practices.map((p) => p.entry.id));
         for (const id of selected) {
           if (!locked.has(id))
             add("stale", "E_SELECT", `${id} now matches the manifest but is not in the lock`);
@@ -16888,28 +17046,6 @@ async function check(opts) {
             add("info", "I_UPDATE", `${id}: ${level} update ${entry.version} available; policy ${policy}`);
           }
           add("info", "W_UNAUTHENTICATED", `${id}@${lock.practices[id].version} is behind the catalogue (${entry.version}); its bytes cannot be authenticated against the current catalogue`);
-        }
-        try {
-          const expected = await planLock({
-            root,
-            manifest,
-            manifestRaw,
-            catalog,
-            resolution,
-            existing: lock,
-            transport,
-            upgrade: false,
-            allowMajor: false,
-            today
-          });
-          if (!locksEqual(expected.lock, lock, { ignoreCatalogMetadata: true })) {
-            add("stale", "E_LOCK_DRIFT", "the lock differs from what the manifest and catalogue produce; run `agentpractices lock`");
-          }
-        } catch (e) {
-          if (e instanceof CliError)
-            add(e.exitCode === 3 ? "integrity" : "config", "E_LOCK_DRIFT", e.message);
-          else
-            throw e;
         }
       }
     } catch (e) {
@@ -17047,10 +17183,11 @@ async function runInit(parsed) {
     schema: 1,
     catalog: catalogUrl,
     channel: "include-draft",
-    select: { domains: proposed.domains, roles: proposed.roles, stage: proposed.stage, include: [], exclude: [] },
+    select: { domains: proposed.domains, roles: proposed.roles, stage: proposed.stage, include: [], exclude: [], blueprints: [] },
     update: { patch: "auto", minor: "pr", major: "manual" },
     roles: {},
     practice: {},
+    blueprint: {},
     waiver: []
   };
   const manifestRaw = writeManifest(manifest);
@@ -17297,14 +17434,20 @@ async function runRemove(parsed) {
       throw new ConfigError(`${id} is already excluded`);
     }
     const inInclude = next.select.include.includes(id);
+    const inBlueprints = next.select.blueprints.includes(id);
     const stillMatches = matchesFilters(entry, next);
     const inLock = !!existing?.practices[id];
-    if (!inInclude && !stillMatches && !inLock)
+    if (!inInclude && !inBlueprints && !stillMatches && !inLock)
       throw new ConfigError(`${id} is not selected`);
     if (inInclude) {
       next.select.include = next.select.include.filter((x) => x !== id);
-      removed.push(id);
     }
+    if (inBlueprints) {
+      next.select.blueprints = next.select.blueprints.filter((x) => x !== id);
+      delete next.blueprint[id];
+    }
+    if (inInclude || inBlueprints)
+      removed.push(id);
     if (stillMatches || !inInclude && inLock) {
       if (!reason?.trim())
         throw new UsageError(`${id} is still selected by a filter; pass --reason <text>`);
@@ -17459,7 +17602,7 @@ async function runSync(parsed) {
 }
 
 // packages/cli/src/version.ts
-var VERSION2 = "1.1.0";
+var VERSION2 = "1.2.0";
 
 // packages/cli/src/cli.ts
 var DOCS = "https://agentpractices.dev/";
